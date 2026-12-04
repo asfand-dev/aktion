@@ -2290,21 +2290,15 @@ export function evaluate(expr: Expression, ctx: EvaluationContext): unknown {
         // expression built the closure — an event handler that never fires is
         // exactly the kind of dead code a coverage gate should surface.
         if (ctx.coverage) recordCoverageFunction(ctx.coverage, expr.loc);
-        const restoreLoopVars = new Map(ctx.loopVars);
+        const callerLoopVars = ctx.loopVars;
         const restoreAliases = ctx.stateAliases.slice();
-        // Restore the captured loop vars + alias frames for the body.
-        ctx.loopVars.clear();
-        for (const [k, v] of capturedLoopVars) ctx.loopVars.set(k, v);
+        // Run the body on its own copy of the captured loop vars, so nothing it
+        // binds reaches the caller's map, and swap the caller's map back after.
+        ctx.loopVars = new Map(capturedLoopVars);
         ctx.stateAliases.length = 0;
         for (const frame of capturedAliases) ctx.stateAliases.push(frame);
 
-        const restore: Array<{ name: string; had: boolean; prev: unknown }> = [];
         const bindLocal = (name: string, value: unknown) => {
-          restore.push({
-            name,
-            had: ctx.loopVars.has(name),
-            prev: ctx.loopVars.get(name),
-          });
           ctx.loopVars.set(name, value);
         };
         // A named function expression sees its own name (bound before the
@@ -2332,14 +2326,9 @@ export function evaluate(expr: Expression, ctx: EvaluationContext): unknown {
         try {
           return evaluate(lambdaBody, ctx);
         } finally {
-          for (const slot of restore) {
-            if (slot.had) ctx.loopVars.set(slot.name, slot.prev);
-            else ctx.loopVars.delete(slot.name);
-          }
           // Fully restore the caller's scope — drop our temporary
           // captured-frame substitution and put back whatever was there.
-          ctx.loopVars.clear();
-          for (const [k, v] of restoreLoopVars) ctx.loopVars.set(k, v);
+          ctx.loopVars = callerLoopVars;
           ctx.stateAliases.length = 0;
           for (const frame of restoreAliases) ctx.stateAliases.push(frame);
         }
@@ -4743,7 +4732,8 @@ export function evaluateUserComponent(
   // clobber a caller's same-named locals (issue #1). Deferred lambdas created
   // inside the body capture `loopVars` by copy at creation time, so they keep
   // working after the restore.
-  const savedLoopVars = new Map(ctx.loopVars);
+  const callerLoopVars = ctx.loopVars;
+  ctx.loopVars = new Map(callerLoopVars);
   // Bind component params in declaration order, with defaults for absent
   // values. Trailing positional becomes `children`.
   const bindComponentLocal = (name: string, value: unknown) => {
@@ -4904,8 +4894,7 @@ export function evaluateUserComponent(
     ctx.hookScope = prevHookScope;
     ctx.componentEffectStack.pop();
     ctx.stateAliases.pop();
-    ctx.loopVars.clear();
-    for (const [name, value] of savedLoopVars) ctx.loopVars.set(name, value);
+    ctx.loopVars = callerLoopVars;
   }
 }
 
@@ -5039,7 +5028,8 @@ function runDeclBodySync(
   // and are unaffected. This mirrors exactly what the lambda runner already
   // does (capture-by-copy + wholesale restore), so deferred closures created
   // inside the body keep working — they snapshot `loopVars` at creation time.
-  const savedLoopVars = new Map(ctx.loopVars);
+  const callerLoopVars = ctx.loopVars;
+  ctx.loopVars = new Map(callerLoopVars);
   for (let i = 0; i < params.length; i += 1) {
     const param = params[i]!;
     // `function f(...rest) {}` — gather the remaining args into an array.
@@ -5067,8 +5057,7 @@ function runDeclBodySync(
     }
     throw err;
   } finally {
-    ctx.loopVars.clear();
-    for (const [name, value] of savedLoopVars) ctx.loopVars.set(name, value);
+    ctx.loopVars = callerLoopVars;
   }
 }
 
@@ -5337,17 +5326,15 @@ function makeSyncActionCallable(decl: ActionDeclaration, ctx: EvaluationContext)
   );
   const capturedLoopVars = new Map(ctx.loopVars);
   return (...args: unknown[]) => {
-    const restoreLoopVars = new Map(ctx.loopVars);
+    const callerLoopVars = ctx.loopVars;
     const restoreAliases = ctx.stateAliases.slice();
-    ctx.loopVars.clear();
-    for (const [k, v] of capturedLoopVars) ctx.loopVars.set(k, v);
+    ctx.loopVars = new Map(capturedLoopVars);
     ctx.stateAliases.length = 0;
     for (const frame of capturedAliases) ctx.stateAliases.push(frame);
     try {
       return runActionDeclSync(decl, args, ctx);
     } finally {
-      ctx.loopVars.clear();
-      for (const [k, v] of restoreLoopVars) ctx.loopVars.set(k, v);
+      ctx.loopVars = callerLoopVars;
       ctx.stateAliases.length = 0;
       for (const frame of restoreAliases) ctx.stateAliases.push(frame);
     }
