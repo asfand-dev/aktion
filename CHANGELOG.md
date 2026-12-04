@@ -5,6 +5,13 @@ Each entry is dated and summarises what was added, changed, or fixed.
 
 ---
 
+## [0.12.2](https://github.com/asfand-dev/aktion/compare/v0.12.1...v0.12.2) (2026-12-04)
+
+
+### Performance Improvements
+
+* cut repeated work in compile, validation, theme, render and call paths ([#51](https://github.com/asfand-dev/aktion/issues/51)) ([37792c2](https://github.com/asfand-dev/aktion/commit/37792c2419e3ea7dfbcd39b6b0f9082c9cc79d83))
+
 ## 2026-12-04
 
 ### Faster Test Probes, Mounts And Calls
