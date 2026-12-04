@@ -39,6 +39,7 @@ import {
   type FrontendResult,
 } from "../compiler/index.js";
 import type { Program } from "../parser/types.js";
+import { copyTree } from "./copy-tree.js";
 import { printProgram } from "../tooling/formatter.js";
 import {
   tryCreateTypeScriptFrontend,
@@ -528,14 +529,14 @@ function memoizeFrontend(frontend: ModuleFrontend): ModuleFrontend {
       const hit = cache.get(path);
       if (hit?.source === source) {
         try {
-          return structuredClone(hit.result);
+          return copyTree(hit.result);
         } catch {
           cache.delete(path);
         }
       }
       const result = frontend.compile(source, path);
       try {
-        const stored = structuredClone(result);
+        const stored = copyTree(result);
         if (!cache.has(path) && cache.size >= MODULE_CACHE_MAX_ENTRIES) cache.clear();
         cache.set(path, { source, result: stored });
       } catch {
