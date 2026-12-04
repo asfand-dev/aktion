@@ -11,6 +11,7 @@ Each entry is dated and summarises what was added, changed, or fixed.
 
 - `compileAktionSource` and `compileAktionFile` now remember the compiled result of each module per path and text, so a test suite that links an inline probe for every test parses each imported module once instead of once per call. Every link still gets its own copy of the tree; pass `moduleCache: false` to compile every module from scratch. The cache also wraps any `frontends` you pass in (it is keyed by the frontend object), so a custom frontend that depends on state outside its `source` and `path` arguments should opt out.
 - Mounting a compiled program again no longer re-validates its component calls: the result is remembered per program and component library.
+- A program that declares `$theme({...})` now writes only the theme variables that changed on each render instead of clearing and rewriting all of them. A changed or dropped token, a `theme` attribute or `setTheme()` change, and a DevTools token edit all still end with the script's tokens applied.
 
 ## [0.12.1](https://github.com/asfand-dev/aktion/compare/v0.12.0...v0.12.1) (2026-11-25)
 
