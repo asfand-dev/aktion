@@ -506,14 +506,17 @@ export function createHttpResource(
   let generation = 0;
   const notify = () => ctx.notify?.();
 
-  const run = async (): Promise<void> => {
+  const run = async (isInitial = false): Promise<void> => {
     const runId = (generation += 1);
     if (controller) controller.abort();
     controller = new AbortController();
     const localController = controller;
     resource.state = resource.data === undefined ? "loading" : "stale";
     resource.loading = true;
-    notify();
+    // The bag is born in the "loading" state, so the creating evaluation already
+    // sees exactly what a re-render would show. Notifying here forced a full,
+    // non-memoized second render of the whole tree for every new resource.
+    if (!isInitial) notify();
 
     if (!ctx.http) {
       resource.error = { message: "http runtime not available" };
@@ -576,7 +579,7 @@ export function createHttpResource(
 
   // Kick off the initial fetch on the next tick so the synchronous
   // evaluation doesn't have to await.
-  void run();
+  void run(true);
   return resource;
 }
 
