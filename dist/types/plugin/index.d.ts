@@ -155,6 +155,18 @@ export interface CompileOptions extends AktionResolveOptions {
     frontends?: ModuleFrontends;
     /** Include each module's original text (`CompiledProgram.sourcesContent`). Default: true. */
     sourcesContent?: boolean;
+    /**
+     * Reuse the result of compiling a module whose path and text have not changed
+     * since an earlier {@link compileAktionSource} / {@link compileAktionFile} call
+     * in this process (default: true).
+     *
+     * A test suite that links an inline probe per test re-reads and re-parses the
+     * same imported modules every time; with this on, each imported module is
+     * parsed once and every later link gets its own copy of the parsed tree. The
+     * linker rewrites the trees it is given, so a hit is always a copy, never the
+     * stored object. Set to `false` to compile every module from scratch.
+     */
+    moduleCache?: boolean;
 }
 /**
  * Link an Aktion module from disk (`.aktion`, `.aktion.js` or `.aktion.ts`) into a {@link CompiledProgram}, without a

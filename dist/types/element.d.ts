@@ -137,6 +137,13 @@ export declare class AktionElement extends HTMLElement {
      */
     private scriptThemeKeys;
     /**
+     * Token values the in-script `$theme({...})` last wrote to the host, so a render
+     * writes only what changed. Anything else that rewrites token variables (a base
+     * theme, a DevTools edit) must empty it through {@link forgetScriptTheme} so the
+     * next render writes them again.
+     */
+    private scriptThemeApplied;
+    /**
      * Strict-mode guard for the "handler-only DOM write" hazard documented in
      * `src/renderer/renderer.ts`: a MutationObserver that queues every attribute
      * an event handler writes on the live DOM, so the next commit can report the
@@ -565,6 +572,7 @@ export declare class AktionElement extends HTMLElement {
      */
     private handleScrollRestoration;
     private applyThemeFromAttribute;
+    private forgetScriptTheme;
     /**
      * Reflect the host `dir` attribute onto the render root (X.1). Setting
      * `dir` on `rootEl` makes `direction` + CSS logical properties cascade to
@@ -590,6 +598,8 @@ export declare class AktionElement extends HTMLElement {
      * line snaps the renderer back to the underlying theme without a reload.
      */
     private applyScriptThemeOverrides;
+    /** The tokens the program's `$theme({...})` declares this render (empty when it declares none). */
+    private scriptThemeTokens;
     private scheduleRender;
     /**
      * Request a full (non-memoized) re-render. Used for changes the path

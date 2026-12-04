@@ -13529,6 +13529,19 @@ function mapPositionalArgs(spec, args) {
   return out;
 }
 function validateProgramSchema(program, library) {
+  let byLibrary = schemaErrorCache.get(program.statements);
+  const cached = byLibrary?.get(library);
+  if (cached) return [...cached];
+  const errors = computeSchemaErrors(program, library);
+  if (!byLibrary) {
+    byLibrary = /* @__PURE__ */ new WeakMap();
+    schemaErrorCache.set(program.statements, byLibrary);
+  }
+  byLibrary.set(library, errors);
+  return [...errors];
+}
+const schemaErrorCache = /* @__PURE__ */ new WeakMap();
+function computeSchemaErrors(program, library) {
   const errors = [];
   currentDeclaredComponents = collectDeclaredComponentNames(program);
   try {
@@ -36780,7 +36793,7 @@ const EVENT_PROPS = [
   "onended"
 ];
 function morphChildren(container, newRoot) {
-  const newChildren = newRoot.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? Array.from(newRoot.childNodes) : [newRoot];
+  const newChildren = newRoot.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? childrenOf(newRoot) : [newRoot];
   reconcileChildren(container, newChildren);
 }
 function morphNode(oldNode, newNode) {
@@ -36818,7 +36831,7 @@ function patchElement(oldEl, newEl) {
   syncAttributes(oldEl, newEl);
   syncEventHandlers(oldEl, newEl);
   const desiredSelectValue = oldEl instanceof HTMLSelectElement && newEl instanceof HTMLSelectElement ? newEl.value : null;
-  reconcileChildren(oldEl, Array.from(newEl.childNodes));
+  reconcileChildren(oldEl, childrenOf(newEl));
   syncFormState(oldEl, newEl, desiredSelectValue);
 }
 const FLOATING_OWNED_ATTRS = /* @__PURE__ */ new Set(["popover", "style", "data-floating-side"]);
@@ -36939,15 +36952,19 @@ function isFocused(el2) {
   }
   return el2.ownerDocument?.activeElement === el2;
 }
+function childrenOf(node) {
+  const out = [];
+  for (let child = node.firstChild; child; child = child.nextSibling) out.push(child);
+  return out;
+}
 function reconcileChildren(parent, newChildren) {
   const keyedOld = /* @__PURE__ */ new Map();
-  for (const child of Array.from(parent.childNodes)) {
+  for (let child = parent.firstChild; child; child = child.nextSibling) {
     const key2 = keyFor(child);
     if (key2) keyedOld.set(key2, child);
   }
-  let cursorIndex = 0;
+  let live = parent.firstChild;
   for (const newChild of newChildren) {
-    const live = parent.childNodes[cursorIndex] ?? null;
     const newKey = keyFor(newChild);
     if (newKey && keyedOld.has(newKey)) {
       const matched = keyedOld.get(newKey);
@@ -36955,27 +36972,25 @@ function reconcileChildren(parent, newChildren) {
       if (matched !== live) {
         parent.insertBefore(matched, live);
       }
-      morphNode(matched, newChild);
-      cursorIndex += 1;
+      live = morphNode(matched, newChild).nextSibling;
       continue;
     }
     if (!live) {
       parent.appendChild(newChild);
-      cursorIndex += 1;
+      live = null;
       continue;
     }
     const liveKey = keyFor(live);
     if (liveKey && (!newKey || liveKey !== newKey)) {
       parent.insertBefore(newChild, live);
-      cursorIndex += 1;
       continue;
     }
-    morphNode(live, newChild);
-    cursorIndex += 1;
+    live = morphNode(live, newChild).nextSibling;
   }
-  while (parent.childNodes.length > newChildren.length) {
-    const surplus = parent.childNodes[parent.childNodes.length - 1];
-    parent.removeChild(surplus);
+  while (live) {
+    const next = live.nextSibling;
+    parent.removeChild(live);
+    live = next;
   }
 }
 function keyFor(node) {
@@ -46249,14 +46264,14 @@ function createHttpResource(config, ctx) {
   let controller = null;
   let generation = 0;
   const notify = () => ctx.notify?.();
-  const run = async () => {
+  const run = async (isInitial = false) => {
     const runId = generation += 1;
     if (controller) controller.abort();
     controller = new AbortController();
     const localController = controller;
     resource.state = resource.data === void 0 ? "loading" : "stale";
     resource.loading = true;
-    notify();
+    if (!isInitial) notify();
     if (!ctx.http) {
       resource.error = { message: "http runtime not available" };
       resource.state = "error";
@@ -46308,7 +46323,7 @@ function createHttpResource(config, ctx) {
       }
     }
   };
-  void run();
+  void run(true);
   return resource;
 }
 function asRecord$3(value) {
@@ -51837,19 +51852,12 @@ function evaluate(expr, ctx) {
       const selfName = expr.selfName;
       const lambda = (...callArgs) => {
         if (ctx.coverage) recordFunction(ctx.coverage, expr.loc);
-        const restoreLoopVars = new Map(ctx.loopVars);
+        const callerLoopVars = ctx.loopVars;
         const restoreAliases = ctx.stateAliases.slice();
-        ctx.loopVars.clear();
-        for (const [k, v] of capturedLoopVars) ctx.loopVars.set(k, v);
+        ctx.loopVars = new Map(capturedLoopVars);
         ctx.stateAliases.length = 0;
         for (const frame of capturedAliases) ctx.stateAliases.push(frame);
-        const restore = [];
         const bindLocal = (name, value) => {
-          restore.push({
-            name,
-            had: ctx.loopVars.has(name),
-            prev: ctx.loopVars.get(name)
-          });
           ctx.loopVars.set(name, value);
         };
         if (selfName) bindLocal(selfName, lambda);
@@ -51874,12 +51882,7 @@ function evaluate(expr, ctx) {
         try {
           return evaluate(lambdaBody, ctx);
         } finally {
-          for (const slot of restore) {
-            if (slot.had) ctx.loopVars.set(slot.name, slot.prev);
-            else ctx.loopVars.delete(slot.name);
-          }
-          ctx.loopVars.clear();
-          for (const [k, v] of restoreLoopVars) ctx.loopVars.set(k, v);
+          ctx.loopVars = callerLoopVars;
           ctx.stateAliases.length = 0;
           for (const frame of restoreAliases) ctx.stateAliases.push(frame);
         }
@@ -53401,7 +53404,8 @@ function invokeComponentDecl(decl, args, ctx, loc, positionalCall = false) {
 }
 function evaluateUserComponent(node, ctx, instanceKey) {
   const { decl, positional, named } = node;
-  const savedLoopVars = new Map(ctx.loopVars);
+  const callerLoopVars = ctx.loopVars;
+  ctx.loopVars = new Map(callerLoopVars);
   const bindComponentLocal = (name, value) => {
     ctx.loopVars.set(name, value);
   };
@@ -53490,8 +53494,7 @@ function evaluateUserComponent(node, ctx, instanceKey) {
     ctx.hookScope = prevHookScope;
     ctx.componentEffectStack.pop();
     ctx.stateAliases.pop();
-    ctx.loopVars.clear();
-    for (const [name, value] of savedLoopVars) ctx.loopVars.set(name, value);
+    ctx.loopVars = callerLoopVars;
   }
 }
 function runActionDeclSync(decl, args, ctx) {
@@ -53543,7 +53546,8 @@ function runOptimistic(fnExpr, ctx) {
   }
 }
 function runDeclBodySync(params, body, args, ctx, fn) {
-  const savedLoopVars = new Map(ctx.loopVars);
+  const callerLoopVars = ctx.loopVars;
+  ctx.loopVars = new Map(callerLoopVars);
   for (let i = 0; i < params.length; i += 1) {
     const param = params[i];
     if (param.rest) {
@@ -53570,8 +53574,7 @@ function runDeclBodySync(params, body, args, ctx, fn) {
     }
     throw err;
   } finally {
-    ctx.loopVars.clear();
-    for (const [name, value] of savedLoopVars) ctx.loopVars.set(name, value);
+    ctx.loopVars = callerLoopVars;
   }
 }
 function instanceHookCells(ctx) {
@@ -53716,17 +53719,15 @@ function makeSyncActionCallable(decl, ctx) {
   );
   const capturedLoopVars = new Map(ctx.loopVars);
   return (...args) => {
-    const restoreLoopVars = new Map(ctx.loopVars);
+    const callerLoopVars = ctx.loopVars;
     const restoreAliases = ctx.stateAliases.slice();
-    ctx.loopVars.clear();
-    for (const [k, v] of capturedLoopVars) ctx.loopVars.set(k, v);
+    ctx.loopVars = new Map(capturedLoopVars);
     ctx.stateAliases.length = 0;
     for (const frame of capturedAliases) ctx.stateAliases.push(frame);
     try {
       return runActionDeclSync(decl, args, ctx);
     } finally {
-      ctx.loopVars.clear();
-      for (const [k, v] of restoreLoopVars) ctx.loopVars.set(k, v);
+      ctx.loopVars = callerLoopVars;
       ctx.stateAliases.length = 0;
       for (const frame of restoreAliases) ctx.stateAliases.push(frame);
     }
@@ -73757,6 +73758,13 @@ class AktionElement extends HTMLElement {
      */
     __publicField(this, "scriptThemeKeys", []);
     /**
+     * Token values the in-script `$theme({...})` last wrote to the host, so a render
+     * writes only what changed. Anything else that rewrites token variables (a base
+     * theme, a DevTools edit) must empty it through {@link forgetScriptTheme} so the
+     * next render writes them again.
+     */
+    __publicField(this, "scriptThemeApplied", {});
+    /**
      * Strict-mode guard for the "handler-only DOM write" hazard documented in
      * `src/renderer/renderer.ts`: a MutationObserver that queues every attribute
      * an event handler writes on the live DOM, so the next commit can report the
@@ -74399,7 +74407,7 @@ class AktionElement extends HTMLElement {
   }
   setTheme(theme) {
     applyTheme(this, resolveTheme(theme));
-    this.scriptThemeKeys = [];
+    this.forgetScriptTheme();
     this.scheduleRender();
   }
   /**
@@ -74975,6 +74983,7 @@ class AktionElement extends HTMLElement {
     const applied = applyPartialTheme(this, sanitiseThemeTokens(tokens));
     const merged = /* @__PURE__ */ new Set([...this.devtoolsThemeKeys, ...applied]);
     this.devtoolsThemeKeys = [...merged];
+    this.scriptThemeApplied = {};
     this.requestFullRender();
   }
   /* ---- DevTools: stats ------------------------------------------------- */
@@ -75232,7 +75241,11 @@ class AktionElement extends HTMLElement {
     const attr = this.getAttribute(ATTRIBUTE_THEME);
     loadBuiltInThemeFonts(attr);
     applyTheme(this, resolveTheme(attr));
+    this.forgetScriptTheme();
+  }
+  forgetScriptTheme() {
     this.scriptThemeKeys = [];
+    this.scriptThemeApplied = {};
   }
   /**
    * Reflect the host `dir` attribute onto the render root (X.1). Setting
@@ -75284,22 +75297,30 @@ class AktionElement extends HTMLElement {
    * line snaps the renderer back to the underlying theme without a reload.
    */
   applyScriptThemeOverrides() {
-    if (this.scriptThemeKeys.length > 0) {
-      clearTokenOverrides(this, this.scriptThemeKeys);
-      this.scriptThemeKeys = [];
+    const tokens = this.scriptThemeTokens();
+    const previous = this.scriptThemeApplied;
+    const stale = this.scriptThemeKeys.filter((key2) => !(key2 in tokens));
+    if (stale.length > 0) clearTokenOverrides(this, stale);
+    const changed = {};
+    for (const key2 of Object.keys(tokens)) {
+      if (previous[key2] !== tokens[key2]) changed[key2] = tokens[key2];
     }
+    if (Object.keys(changed).length > 0) applyPartialTheme(this, changed);
+    this.scriptThemeKeys = Object.keys(tokens);
+    this.scriptThemeApplied = tokens;
+  }
+  /** The tokens the program's `$theme({...})` declares this render (empty when it declares none). */
+  scriptThemeTokens() {
     const themeBinding = this.context.bindings.get("theme");
-    if (!themeBinding) return;
+    if (!themeBinding) return {};
     let value;
     try {
       value = themeBinding();
     } catch {
-      return;
+      return {};
     }
-    if (!isThemeNode(value)) return;
-    const tokens = sanitiseThemeTokens(value.tokens);
-    if (Object.keys(tokens).length === 0) return;
-    this.scriptThemeKeys = applyPartialTheme(this, tokens);
+    if (!isThemeNode(value)) return {};
+    return sanitiseThemeTokens(value.tokens);
   }
   scheduleRender() {
     if (this.renderScheduled) return;
@@ -75905,13 +75926,16 @@ function renderedHtml(root) {
   }
   return parts.join("\n");
 }
-function contentText(el2) {
+function contentText(el2, memo) {
   if (NON_CONTENT_TAGS.has(el2.tagName)) return "";
+  const cached = memo?.get(el2);
+  if (cached !== void 0) return cached;
   let out = "";
-  for (const child of Array.from(el2.childNodes)) {
+  for (let child = el2.firstChild; child; child = child.nextSibling) {
     if (child.nodeType === 3) out += child.textContent ?? "";
-    else if (child.nodeType === 1) out += contentText(child);
+    else if (child.nodeType === 1) out += contentText(child, memo);
   }
+  memo?.set(el2, out);
   return out;
 }
 function toResponse(result) {
@@ -76023,8 +76047,9 @@ function buildScreen(el2, record, fetchMock, captureEvents) {
     getRoot,
     (root, matcher, opts) => {
       const exact = opts?.exact ?? true;
+      const memo = /* @__PURE__ */ new Map();
       const hits = allElements(root).filter(
-        (node) => textMatches(normalize(contentText(node)), matcher, exact, node)
+        (node) => textMatches(normalize(contentText(node, memo)), matcher, exact, node)
       );
       return innermost(hits);
     }

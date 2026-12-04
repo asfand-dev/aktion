@@ -5031,6 +5031,19 @@ function validateProgram(source, library) {
   return program;
 }
 function validateProgramSchema(program, library) {
+  let byLibrary = schemaErrorCache.get(program.statements);
+  const cached = byLibrary?.get(library);
+  if (cached) return [...cached];
+  const errors = computeSchemaErrors(program, library);
+  if (!byLibrary) {
+    byLibrary = /* @__PURE__ */ new WeakMap();
+    schemaErrorCache.set(program.statements, byLibrary);
+  }
+  byLibrary.set(library, errors);
+  return [...errors];
+}
+const schemaErrorCache = /* @__PURE__ */ new WeakMap();
+function computeSchemaErrors(program, library) {
   const errors = [];
   currentDeclaredComponents = collectDeclaredComponentNames(program);
   try {
@@ -28477,7 +28490,7 @@ const EVENT_PROPS = [
   "onended"
 ];
 function morphChildren(container, newRoot) {
-  const newChildren = newRoot.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? Array.from(newRoot.childNodes) : [newRoot];
+  const newChildren = newRoot.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? childrenOf(newRoot) : [newRoot];
   reconcileChildren(container, newChildren);
 }
 function morphNode(oldNode, newNode) {
@@ -28515,7 +28528,7 @@ function patchElement(oldEl, newEl) {
   syncAttributes(oldEl, newEl);
   syncEventHandlers(oldEl, newEl);
   const desiredSelectValue = oldEl instanceof HTMLSelectElement && newEl instanceof HTMLSelectElement ? newEl.value : null;
-  reconcileChildren(oldEl, Array.from(newEl.childNodes));
+  reconcileChildren(oldEl, childrenOf(newEl));
   syncFormState(oldEl, newEl, desiredSelectValue);
 }
 const FLOATING_OWNED_ATTRS = /* @__PURE__ */ new Set(["popover", "style", "data-floating-side"]);
@@ -28636,15 +28649,19 @@ function isFocused(el2) {
   }
   return el2.ownerDocument?.activeElement === el2;
 }
+function childrenOf(node) {
+  const out = [];
+  for (let child = node.firstChild; child; child = child.nextSibling) out.push(child);
+  return out;
+}
 function reconcileChildren(parent, newChildren) {
   const keyedOld = /* @__PURE__ */ new Map();
-  for (const child of Array.from(parent.childNodes)) {
+  for (let child = parent.firstChild; child; child = child.nextSibling) {
     const key = keyFor(child);
     if (key) keyedOld.set(key, child);
   }
-  let cursorIndex = 0;
+  let live = parent.firstChild;
   for (const newChild of newChildren) {
-    const live = parent.childNodes[cursorIndex] ?? null;
     const newKey = keyFor(newChild);
     if (newKey && keyedOld.has(newKey)) {
       const matched = keyedOld.get(newKey);
@@ -28652,27 +28669,25 @@ function reconcileChildren(parent, newChildren) {
       if (matched !== live) {
         parent.insertBefore(matched, live);
       }
-      morphNode(matched, newChild);
-      cursorIndex += 1;
+      live = morphNode(matched, newChild).nextSibling;
       continue;
     }
     if (!live) {
       parent.appendChild(newChild);
-      cursorIndex += 1;
+      live = null;
       continue;
     }
     const liveKey = keyFor(live);
     if (liveKey && (!newKey || liveKey !== newKey)) {
       parent.insertBefore(newChild, live);
-      cursorIndex += 1;
       continue;
     }
-    morphNode(live, newChild);
-    cursorIndex += 1;
+    live = morphNode(live, newChild).nextSibling;
   }
-  while (parent.childNodes.length > newChildren.length) {
-    const surplus = parent.childNodes[parent.childNodes.length - 1];
-    parent.removeChild(surplus);
+  while (live) {
+    const next = live.nextSibling;
+    parent.removeChild(live);
+    live = next;
   }
 }
 function keyFor(node) {

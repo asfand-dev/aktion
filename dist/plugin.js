@@ -11533,6 +11533,37 @@ function printTemplate(quasis, expressions, indent, opts) {
   }
   return `\`${parts.join("")}\``;
 }
+class NotPlain extends Error {
+}
+function copyPlain(value, seen) {
+  if (typeof value === "function" || typeof value === "symbol") throw new NotPlain();
+  if (value === null || typeof value !== "object") return value;
+  if (seen.has(value)) throw new NotPlain();
+  seen.add(value);
+  if (Array.isArray(value)) {
+    if (Object.keys(value).length !== value.length) throw new NotPlain();
+    const out2 = new Array(value.length);
+    for (let i = 0; i < value.length; i += 1) out2[i] = copyPlain(value[i], seen);
+    return out2;
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) throw new NotPlain();
+  const out = {};
+  const source = value;
+  for (const key of Object.keys(source)) {
+    if (key === "__proto__") throw new NotPlain();
+    out[key] = copyPlain(source[key], seen);
+  }
+  return out;
+}
+function copyTree(value) {
+  try {
+    return copyPlain(value, /* @__PURE__ */ new Set());
+  } catch (error) {
+    if (!(error instanceof NotPlain)) throw error;
+    return structuredClone(value);
+  }
+}
 const MISSING_ERASER_MESSAGE = "Compiling `.aktion.ts` needs the `ts-blank-space` package — `npm i -D ts-blank-space`.";
 const isWhitespace = (ch) => ch === " " || ch === "	" || ch === "\n" || ch === "\r" || ch === "\f" || ch === "\v" || ch === " " || ch === "\uFEFF";
 function checkErasureInvariant(source, code) {
@@ -12460,9 +12491,45 @@ function isAktionId(id) {
   return isAktionModulePath(id);
 }
 let defaultSyncTypeScriptFrontend;
+const MODULE_CACHE_MAX_ENTRIES = 4096;
+const moduleCompileCache = /* @__PURE__ */ new WeakMap();
+function memoizeFrontend(frontend) {
+  let entries = moduleCompileCache.get(frontend);
+  if (!entries) {
+    entries = /* @__PURE__ */ new Map();
+    moduleCompileCache.set(frontend, entries);
+  }
+  const cache = entries;
+  return {
+    language: frontend.language,
+    compile(source, path) {
+      const hit = cache.get(path);
+      if (hit?.source === source) {
+        try {
+          return copyTree(hit.result);
+        } catch {
+          cache.delete(path);
+        }
+      }
+      const result = frontend.compile(source, path);
+      try {
+        const stored = copyTree(result);
+        if (!cache.has(path) && cache.size >= MODULE_CACHE_MAX_ENTRIES) cache.clear();
+        cache.set(path, { source, result: stored });
+      } catch {
+        cache.delete(path);
+      }
+      return result;
+    }
+  };
+}
 function compileFrontends(options) {
   const typescript = options.frontends?.typescript ?? (defaultSyncTypeScriptFrontend ??= tryCreateTypeScriptFrontend());
-  return { ...defaultFrontends, ...options.frontends, typescript };
+  const frontends = { ...defaultFrontends, ...options.frontends, typescript };
+  if (options.moduleCache === false) return frontends;
+  return Object.fromEntries(
+    Object.entries(frontends).map(([language, frontend]) => [language, frontend && memoizeFrontend(frontend)])
+  );
 }
 function compileAktionFile(entryPath, options = {}) {
   const absolute = resolve(entryPath);
