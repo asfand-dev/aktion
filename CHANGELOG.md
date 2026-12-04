@@ -7,9 +7,10 @@ Each entry is dated and summarises what was added, changed, or fixed.
 
 ## 2026-12-04
 
-### Faster Test Probes
+### Faster Test Probes And Mounts
 
 - `compileAktionSource` and `compileAktionFile` now remember the compiled result of each module per path and text, so a test suite that links an inline probe for every test parses each imported module once instead of once per call. Every link still gets its own copy of the tree; pass `moduleCache: false` to compile every module from scratch. The cache also wraps any `frontends` you pass in (it is keyed by the frontend object), so a custom frontend that depends on state outside its `source` and `path` arguments should opt out.
+- Mounting a compiled program again no longer re-validates its component calls: the result is remembered per program and component library.
 
 ## [0.12.1](https://github.com/asfand-dev/aktion/compare/v0.12.0...v0.12.1) (2026-11-25)
 
