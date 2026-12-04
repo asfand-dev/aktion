@@ -113,7 +113,7 @@ type EventHandlerKey = (typeof EVENT_PROPS)[number];
 export function morphChildren(container: Element, newRoot: Node): void {
   const newChildren: Node[] =
     newRoot.nodeType === Node.DOCUMENT_FRAGMENT_NODE
-      ? Array.from(newRoot.childNodes)
+      ? childrenOf(newRoot)
       : [newRoot];
   reconcileChildren(container, newChildren);
 }
@@ -188,7 +188,7 @@ function patchElement(oldEl: Element, newEl: Element): void {
   // Reconcile children FIRST so that <select>.value can resolve against
   // its freshly-patched <option>s, and so descendant inputs are stable
   // before we apply any parent-level form-state updates.
-  reconcileChildren(oldEl, Array.from(newEl.childNodes));
+  reconcileChildren(oldEl, childrenOf(newEl));
   syncFormState(oldEl, newEl, desiredSelectValue);
 }
 
@@ -431,18 +431,34 @@ function isFocused(el: Element): boolean {
   return el.ownerDocument?.activeElement === el;
 }
 
+/**
+ * Snapshot a node's children by walking the sibling chain.
+ *
+ * `node.childNodes` is a live `NodeList` that jsdom (what most consumer test
+ * suites use) serves through a `Proxy`: every `[i]` and `.length` goes through a
+ * validity check and the property-descriptor trap, which dominated the morph
+ * pass in a measured profile. `firstChild` / `nextSibling` are plain impl reads.
+ */
+function childrenOf(node: Node): Node[] {
+  const out: Node[] = [];
+  for (let child = node.firstChild; child; child = child.nextSibling) out.push(child);
+  return out;
+}
+
 function reconcileChildren(parent: Element, newChildren: Node[]): void {
   // Index live keyed elements so we can reuse them even when a sibling
   // shifts position (e.g. the LLM reorders a list).
   const keyedOld = new Map<string, Element>();
-  for (const child of Array.from(parent.childNodes)) {
+  for (let child = parent.firstChild; child; child = child.nextSibling) {
     const key = keyFor(child);
     if (key) keyedOld.set(key, child as Element);
   }
 
-  let cursorIndex = 0;
+  // `live` is the node currently at the cursor slot (null past the end). It is
+  // re-derived from the node that now occupies the previous slot, so no
+  // positional `childNodes[i]` lookup is needed.
+  let live: Node | null = parent.firstChild;
   for (const newChild of newChildren) {
-    const live = parent.childNodes[cursorIndex] ?? null;
     const newKey = keyFor(newChild);
 
     if (newKey && keyedOld.has(newKey)) {
@@ -451,14 +467,13 @@ function reconcileChildren(parent: Element, newChildren: Node[]): void {
       if (matched !== live) {
         parent.insertBefore(matched, live);
       }
-      morphNode(matched, newChild);
-      cursorIndex += 1;
+      live = morphNode(matched, newChild).nextSibling;
       continue;
     }
 
     if (!live) {
       parent.appendChild(newChild);
-      cursorIndex += 1;
+      live = null;
       continue;
     }
 
@@ -467,19 +482,18 @@ function reconcileChildren(parent: Element, newChildren: Node[]): void {
       // The live child is keyed and we still need it for a later slot.
       // Park it: insert the new (unkeyed) child before it.
       parent.insertBefore(newChild, live);
-      cursorIndex += 1;
       continue;
     }
 
-    morphNode(live, newChild);
-    cursorIndex += 1;
+    live = morphNode(live, newChild).nextSibling;
   }
 
   // Drop any leftover live children that the new tree no longer wants —
   // including keyed ones that were never reclaimed.
-  while (parent.childNodes.length > newChildren.length) {
-    const surplus = parent.childNodes[parent.childNodes.length - 1]!;
-    parent.removeChild(surplus);
+  while (live) {
+    const next: Node | null = live.nextSibling;
+    parent.removeChild(live);
+    live = next;
   }
 }
 

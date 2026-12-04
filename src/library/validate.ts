@@ -65,6 +65,28 @@ export function validateProgramSchema(
   program: Program,
   library: ComponentLibrary,
 ): ParseError[] {
+  // A compiled program is mounted again and again with the same statements (every
+  // test, every reconnect), and validation is a pure function of the statements
+  // and the library, so remember the answer. `statements` is the identity: the
+  // planner reassigns `errors` on its shallow copy but never edits the tree.
+  let byLibrary = schemaErrorCache.get(program.statements);
+  const cached = byLibrary?.get(library);
+  if (cached) return [...cached];
+  const errors = computeSchemaErrors(program, library);
+  if (!byLibrary) {
+    byLibrary = new WeakMap();
+    schemaErrorCache.set(program.statements, byLibrary);
+  }
+  byLibrary.set(library, errors);
+  return [...errors];
+}
+
+const schemaErrorCache = new WeakMap<object, WeakMap<ComponentLibrary, readonly ParseError[]>>();
+
+function computeSchemaErrors(
+  program: Program,
+  library: ComponentLibrary,
+): ParseError[] {
   const errors: ParseError[] = [];
   // Calls to user-declared components are bound to the *custom* signature at
   // runtime (even when the name shadows a built-in), so they must not be

@@ -571,13 +571,26 @@ function renderedHtml(root: ParentNode): string {
   return parts.join("\n");
 }
 
-function contentText(el: Element): string {
+/**
+ * The text an element contributes to a text query: its own text nodes plus its
+ * descendants', minus non-content subtrees.
+ *
+ * `memo` lets one query share the work across every element it scans: without
+ * it each element re-walks its whole subtree, so a scan over N elements costs
+ * the sum of all subtree sizes. Children are visited through `firstChild` /
+ * `nextSibling` because jsdom (what most consumer test suites use) serves
+ * `childNodes` through a slow `Proxy`.
+ */
+function contentText(el: Element, memo?: Map<Element, string>): string {
   if (NON_CONTENT_TAGS.has(el.tagName)) return "";
+  const cached = memo?.get(el);
+  if (cached !== undefined) return cached;
   let out = "";
-  for (const child of Array.from(el.childNodes)) {
+  for (let child = el.firstChild; child; child = child.nextSibling) {
     if (child.nodeType === 3) out += child.textContent ?? "";
-    else if (child.nodeType === 1) out += contentText(child as Element);
+    else if (child.nodeType === 1) out += contentText(child as Element, memo);
   }
+  memo?.set(el, out);
   return out;
 }
 
@@ -956,8 +969,9 @@ function buildScreen(
     getRoot,
     (root, matcher, opts) => {
       const exact = opts?.exact ?? true;
+      const memo = new Map<Element, string>();
       const hits = allElements(root).filter((node) =>
-        textMatches(normalize(contentText(node)), matcher, exact, node),
+        textMatches(normalize(contentText(node, memo)), matcher, exact, node),
       );
       return innermost(hits);
     },

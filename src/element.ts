@@ -492,6 +492,13 @@ export class AktionElement extends HTMLElement {
    * base theme would leave the previous tokens stuck on the host.
    */
   private scriptThemeKeys: ReadonlyArray<keyof ThemeTokens> = [];
+  /**
+   * Token values the in-script `$theme({...})` last wrote to the host, so a render
+   * writes only what changed. Anything else that rewrites token variables (a base
+   * theme, a DevTools edit) must empty it through {@link forgetScriptTheme} so the
+   * next render writes them again.
+   */
+  private scriptThemeApplied: Partial<ThemeTokens> = {};
 
   /**
    * Strict-mode guard for the "handler-only DOM write" hazard documented in
@@ -1231,7 +1238,7 @@ export class AktionElement extends HTMLElement {
     // tracker for in-script overrides starts fresh — the next render will
     // reapply any `$theme({...})` from the active program on top of the
     // freshly-painted base.
-    this.scriptThemeKeys = [];
+    this.forgetScriptTheme();
     this.scheduleRender();
   }
 
@@ -1919,6 +1926,7 @@ export class AktionElement extends HTMLElement {
     const applied = applyPartialTheme(this, sanitiseThemeTokens(tokens));
     const merged = new Set<keyof ThemeTokens>([...this.devtoolsThemeKeys, ...applied]);
     this.devtoolsThemeKeys = [...merged];
+    this.scriptThemeApplied = {};
     this.requestFullRender();
   }
 
@@ -2237,7 +2245,12 @@ export class AktionElement extends HTMLElement {
     // Reapplying the base theme wipes every token CSS variable, so the
     // tracker for in-script overrides has to start fresh — the variables
     // it was tracking just got rewritten by the base layer.
+    this.forgetScriptTheme();
+  }
+
+  private forgetScriptTheme(): void {
     this.scriptThemeKeys = [];
+    this.scriptThemeApplied = {};
   }
 
   /**
@@ -2292,18 +2305,30 @@ export class AktionElement extends HTMLElement {
    * line snaps the renderer back to the underlying theme without a reload.
    */
   private applyScriptThemeOverrides(): void {
-    if (this.scriptThemeKeys.length > 0) {
-      clearTokenOverrides(this, this.scriptThemeKeys);
-      this.scriptThemeKeys = [];
+    const tokens = this.scriptThemeTokens();
+    const previous = this.scriptThemeApplied;
+    // Every render runs this, and the declaration almost never changes between
+    // renders: touching the host's inline style only for what differs keeps the
+    // common render free of style writes.
+    const stale = this.scriptThemeKeys.filter((key) => !(key in tokens));
+    if (stale.length > 0) clearTokenOverrides(this, stale);
+    const changed: Partial<ThemeTokens> = {};
+    for (const key of Object.keys(tokens) as Array<keyof ThemeTokens>) {
+      if (previous[key] !== tokens[key]) changed[key] = tokens[key];
     }
+    if (Object.keys(changed).length > 0) applyPartialTheme(this, changed);
+    this.scriptThemeKeys = Object.keys(tokens) as Array<keyof ThemeTokens>;
+    this.scriptThemeApplied = tokens;
+  }
+
+  /** The tokens the program's `$theme({...})` declares this render (empty when it declares none). */
+  private scriptThemeTokens(): Partial<ThemeTokens> {
     const themeBinding = this.context.bindings.get("theme");
-    if (!themeBinding) return;
+    if (!themeBinding) return {};
     let value: unknown;
-    try { value = themeBinding(); } catch { return; }
-    if (!isThemeNode(value)) return;
-    const tokens = sanitiseThemeTokens(value.tokens);
-    if (Object.keys(tokens).length === 0) return;
-    this.scriptThemeKeys = applyPartialTheme(this, tokens);
+    try { value = themeBinding(); } catch { return {}; }
+    if (!isThemeNode(value)) return {};
+    return sanitiseThemeTokens(value.tokens);
   }
 
   private scheduleRender(): void {
