@@ -13,6 +13,7 @@ Each entry is dated and summarises what was added, changed, or fixed.
 - Mounting a compiled program again no longer re-validates its component calls: the result is remembered per program and component library.
 - A program that declares `$theme({...})` now writes only the theme variables that changed on each render instead of clearing and rewriting all of them. A changed or dropped token, a `theme` attribute or `setTheme()` change, and a DevTools token edit all still end with the script's tokens applied.
 - A new `$http` or `$query` resource no longer triggers a second, full render the moment its first request starts. It is already in the `loading` state when the render that created it reads it, so the screen is unchanged; a refetch, and the end of every request, still re-render as before.
+- Re-rendering no longer looks children up by position through `childNodes` while it reconciles them, which jsdom serves through a slow proxy; it walks the sibling chain instead. The resulting DOM is the same.
 
 ## [0.12.1](https://github.com/asfand-dev/aktion/compare/v0.12.0...v0.12.1) (2026-11-25)
 
