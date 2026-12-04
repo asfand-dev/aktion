@@ -61775,7 +61775,7 @@ function v6(t, e) {
     return c[s.risk] - c[l.risk] || s.name.localeCompare(l.name);
   }), n;
 }
-const y6 = "0.12.1", Xa = "theme", Mn = "streaming", Il = "response", Wi = "showerrors", _i = "src", w6 = "scroll-restoration", El = "dir", Ml = "margin", Df = "route";
+const y6 = "0.12.2", Xa = "theme", Mn = "streaming", Il = "response", Wi = "showerrors", _i = "src", w6 = "scroll-restoration", El = "dir", Ml = "margin", Df = "route";
 function k6(t) {
   const e = t.getPath(), r = { ...t.getParams() }, i = t.getActivePattern(), n = {};
   if (typeof window < "u" && window.location) {
