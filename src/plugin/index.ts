@@ -36,6 +36,7 @@ import {
   type LinkResult,
   type ModuleFrontend,
   type ModuleFrontends,
+  type FrontendResult,
 } from "../compiler/index.js";
 import type { Program } from "../parser/types.js";
 import { printProgram } from "../tooling/formatter.js";
@@ -480,14 +481,78 @@ export interface CompileOptions extends AktionResolveOptions {
   frontends?: ModuleFrontends;
   /** Include each module's original text (`CompiledProgram.sourcesContent`). Default: true. */
   sourcesContent?: boolean;
+  /**
+   * Reuse the result of compiling a module whose path and text have not changed
+   * since an earlier {@link compileAktionSource} / {@link compileAktionFile} call
+   * in this process (default: true).
+   *
+   * A test suite that links an inline probe per test re-reads and re-parses the
+   * same imported modules every time; with this on, each imported module is
+   * parsed once and every later link gets its own copy of the parsed tree. The
+   * linker rewrites the trees it is given, so a hit is always a copy, never the
+   * stored object. Set to `false` to compile every module from scratch.
+   */
+  moduleCache?: boolean;
 }
 
 /** The default `typescript` frontend for the synchronous compile helpers, created once. */
 let defaultSyncTypeScriptFrontend: ModuleFrontend | undefined;
 
+const MODULE_CACHE_MAX_ENTRIES = 4096;
+
+interface CachedModule {
+  readonly source: string;
+  readonly result: FrontendResult;
+}
+
+/** Per frontend, the last compile of each module path: a later link with the same text copies it. */
+const moduleCompileCache = new WeakMap<ModuleFrontend, Map<string, CachedModule>>();
+
+/**
+ * `frontend`, remembering the last result per module path.
+ *
+ * The stored result is private: it is copied on the way in and on the way out,
+ * because the linker renames and merges the trees it receives. A result that
+ * cannot be copied (a frontend that returns functions, say) is never stored.
+ */
+function memoizeFrontend(frontend: ModuleFrontend): ModuleFrontend {
+  let entries = moduleCompileCache.get(frontend);
+  if (!entries) {
+    entries = new Map();
+    moduleCompileCache.set(frontend, entries);
+  }
+  const cache = entries;
+  return {
+    language: frontend.language,
+    compile(source: string, path: string): FrontendResult {
+      const hit = cache.get(path);
+      if (hit?.source === source) {
+        try {
+          return structuredClone(hit.result);
+        } catch {
+          cache.delete(path);
+        }
+      }
+      const result = frontend.compile(source, path);
+      try {
+        const stored = structuredClone(result);
+        if (!cache.has(path) && cache.size >= MODULE_CACHE_MAX_ENTRIES) cache.clear();
+        cache.set(path, { source, result: stored });
+      } catch {
+        cache.delete(path);
+      }
+      return result;
+    },
+  };
+}
+
 function compileFrontends(options: CompileOptions): ModuleFrontends {
   const typescript = options.frontends?.typescript ?? (defaultSyncTypeScriptFrontend ??= tryCreateTypeScriptFrontend());
-  return { ...defaultFrontends, ...options.frontends, typescript };
+  const frontends: ModuleFrontends = { ...defaultFrontends, ...options.frontends, typescript };
+  if (options.moduleCache === false) return frontends;
+  return Object.fromEntries(
+    Object.entries(frontends).map(([language, frontend]) => [language, frontend && memoizeFrontend(frontend)]),
+  ) as ModuleFrontends;
 }
 
 /**
