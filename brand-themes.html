@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>Brand themes · Aktion</title>
   <meta name="description" content="One Aktion program rendered with six brand-style token maps — GitHub, Apple, Stripe, IONOS, Notion, Vercel. Each preset is a flat ThemeTokens map for setTheme(), shown alongside its grouped $theme({...}) translation." />
   <link rel="stylesheet" href="assets/example-page.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
   <style>
     /* ----- Brand picker --------------------------------------------------- */
     .brand-picker {
@@ -455,6 +457,14 @@ el.setAttribute("theme", JSON.stringify({ colorPrimary: "#0969da" }));</code></p
         unless the values genuinely have to come from CSS.
       </p>
     </article>
+
+    <nav class="example-legal" aria-label="Legal">
+      <a href="legal-notice.html">Legal notice</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="cookies.html">Cookies &amp; storage</a>
+      <a href="terms.html">Terms</a>
+      <a href="licenses.html">Licenses</a>
+    </nav>
   </div>
 
   <script type="module">

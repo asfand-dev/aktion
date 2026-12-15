@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>Document head &amp; SEO · Aktion</title>
   <meta name="description" content="$head() — a reactive document-head manager. Set the title, meta description, canonical link, Open Graph / Twitter cards, JSON-LD, and <html> attributes per route. Per-route heads compose with the router, renderToString emits the resolved head so SSR pages are crawlable, and every field is allow-listed because $head writes into the host page." />
   <script>
@@ -16,7 +17,8 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
 </head>
 <body data-page="head">
   <div class="layout">

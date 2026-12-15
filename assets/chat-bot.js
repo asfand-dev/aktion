@@ -30,6 +30,9 @@ const DEFAULT_MODEL = "google/gemini-3-flash-preview";
 
 const STORAGE = {
   apiKey: "aktion.chat.openrouter-key",
+  // Set when the visitor ticked the privacy notice on the setup screen. Nothing
+  // is sent to OpenRouter without it, and Reset key clears it again.
+  noticeAccepted: "aktion.chat.notice-accepted",
   model: "aktion.chat.openrouter-model",
   theme: "aktion.chat.theme",
   mode: "aktion.chat.mode",
@@ -124,6 +127,18 @@ async function encodeShare(text) {
     .replace(/=+$/, "");
 }
 
+/**
+ * A playground link that carries `source`. The program travels in the URL
+ * fragment (`#code=`), which browsers never send to a server: a `?code=` query
+ * would put the generated app, and anything from the visitor's prompt that ended
+ * up in it, into the web server's request logs.
+ */
+async function buildPlaygroundUrl(source) {
+  const url = new URL("playground.html", window.location.href);
+  url.hash = `code=${await encodeShare(source)}`;
+  return url.toString();
+}
+
 /* ===========================================================================
    3. Settings + persistence
    =========================================================================== */
@@ -131,6 +146,8 @@ async function encodeShare(text) {
 const settings = {
   get apiKey() { return localStorage.getItem(STORAGE.apiKey) || ""; },
   set apiKey(v) { localStorage.setItem(STORAGE.apiKey, v); },
+  get noticeAccepted() { return localStorage.getItem(STORAGE.noticeAccepted) === "true"; },
+  acceptNotice() { localStorage.setItem(STORAGE.noticeAccepted, "true"); },
   get model() { return localStorage.getItem(STORAGE.model) || DEFAULT_MODEL; },
   set model(v) { localStorage.setItem(STORAGE.model, v); },
   get theme() { return localStorage.getItem(STORAGE.theme) || "light"; },
@@ -152,6 +169,7 @@ const settings = {
   },
   clearKey() {
     localStorage.removeItem(STORAGE.apiKey);
+    localStorage.removeItem(STORAGE.noticeAccepted);
   },
 };
 
@@ -166,6 +184,7 @@ const els = {
   setupForm: $("cb-setup-form"),
   setupKey: $("cb-setup-key"),
   setupModel: $("cb-setup-model"),
+  setupConsent: $("cb-setup-consent"),
   setupErr: $("cb-setup-error"),
   setupReveal: $("cb-setup-reveal"),
   chat: $("cb-chat"),
@@ -230,7 +249,9 @@ function boot() {
   hydrateUiFromSettings();
   wireEvents();
 
-  if (settings.apiKey) {
+  // A key saved before the privacy notice existed is not enough: the visitor
+  // sees the setup screen once more and has to tick the box.
+  if (settings.apiKey && settings.noticeAccepted) {
     showChat();
   } else {
     showSetup();
@@ -266,6 +287,7 @@ function hydrateUiFromSettings() {
 }
 
 function showSetup() {
+  els.setupConsent.checked = false;
   els.setup.hidden = false;
   els.chat.hidden = true;
   els.setupKey.focus();
@@ -324,6 +346,12 @@ function wireEvents() {
       els.setupErr.hidden = false;
       return;
     }
+    if (!els.setupConsent.checked) {
+      els.setupErr.textContent = "Please confirm the privacy notice to continue.";
+      els.setupErr.hidden = false;
+      return;
+    }
+    settings.acceptNotice();
     settings.apiKey = key;
     settings.model = model;
     ensureSelectOption(els.model, model);
@@ -726,7 +754,7 @@ async function sendMessage(rawText, options = {}) {
   const attachments = options.attachments ?? pendingAttachments.slice();
   const hasAttachments = attachments.length > 0;
   if (!text && !hasAttachments) return;
-  if (!settings.apiKey) {
+  if (!settings.apiKey || !settings.noticeAccepted) {
     showSetup();
     return;
   }
@@ -981,10 +1009,7 @@ function appendAssistantTurn(mode) {
       return;
     }
     try {
-      const encoded = await encodeShare(currentSource);
-      const url = new URL("playground.html", window.location.href);
-      url.searchParams.set("code", encoded);
-      window.open(url.toString(), "_blank", "noopener");
+      window.open(await buildPlaygroundUrl(currentSource), "_blank", "noopener");
     } catch {
       showToast("Couldn't open in playground", "triangle-exclamation");
     }
@@ -1004,11 +1029,7 @@ function appendAssistantTurn(mode) {
       return;
     }
     try {
-      const encoded = await encodeShare(currentSource);
-      const url = new URL("playground.html", window.location.href);
-      url.searchParams.set("code", encoded);
-      const link = url.toString();
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(await buildPlaygroundUrl(currentSource));
       flashAction(shareBtn, "Link copied", "fa-check");
       showToast("Share link copied", "share-nodes");
     } catch {

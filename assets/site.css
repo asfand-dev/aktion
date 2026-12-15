@@ -1278,3 +1278,55 @@ textarea.playground-input:focus {
 :root[data-doc-theme="dark"] .example-output {
   background: var(--doc-bg-soft);
 }
+
+/* --------------------------------------------------------------------------
+   19. Footer + legal pages
+   -------------------------------------------------------------------------- */
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 56px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--doc-border);
+  font-size: 13px;
+  color: var(--doc-text-muted);
+}
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.site-footer a { color: var(--doc-text-muted); }
+.site-footer a:hover { color: var(--doc-text); }
+
+.legal-note {
+  border: 1px solid var(--doc-border);
+  border-left: 4px solid var(--doc-primary);
+  border-radius: var(--doc-radius-md);
+  padding: 14px 16px;
+  margin: 18px 0;
+  background: var(--doc-surface-elev);
+}
+.legal-note > :first-child { margin-top: 0; }
+.legal-note > :last-child { margin-bottom: 0; }
+
+.legal-updated { color: var(--doc-text-muted); font-size: 13px; }
+
+/* A value the maintainer still has to fill in. Loud on purpose. */
+.legal-todo { background: #fde68a; color: #1f2937; padding: 0 4px; border-radius: 3px; }
+
+.consent-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius-md);
+  padding: 14px 16px;
+  margin: 18px 0;
+  background: var(--doc-surface-elev);
+}
+.consent-panel p { margin: 0; }
+.consent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.consent-actions .btn:disabled { opacity: 0.5; cursor: default; }

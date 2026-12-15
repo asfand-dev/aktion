@@ -12280,20 +12280,22 @@ function ensureFontAwesomeLoaded(shadow) {
 }
 function injectLink(root, doc) {
   if (isHappyDomEnvironment()) return;
-  const existing = root.querySelector(
-    `link[${LINK_MARKER_ATTR}="${FONT_AWESOME_VERSION}"]`
-  );
-  if (existing) return;
+  if (root.querySelector(`link[${LINK_MARKER_ATTR}]`)) return;
+  const hostLink = doc.head?.querySelector(`link[${LINK_MARKER_ATTR}]`);
+  const link = hostLink ? hostLink.cloneNode(false) : createCdnLink(doc);
+  try {
+    root.appendChild(link);
+  } catch {
+  }
+}
+function createCdnLink(doc) {
   const link = doc.createElement("link");
   link.rel = "stylesheet";
   link.href = FONT_AWESOME_CDN_URL;
   link.crossOrigin = "anonymous";
   link.referrerPolicy = "no-referrer";
   link.setAttribute(LINK_MARKER_ATTR, FONT_AWESOME_VERSION);
-  try {
-    root.appendChild(link);
-  } catch {
-  }
+  return link;
 }
 function isHappyDomEnvironment() {
   const g = globalThis;
@@ -50309,6 +50311,7 @@ function mergeTheme(partial) {
 }
 const FAMILY_RE = /^[A-Za-z0-9 ]{1,48}$/;
 const injectedUrls = /* @__PURE__ */ new Set();
+const OWN_LINK_ATTR = "data-rui-font";
 function parseFamilyEntry(entry) {
   const raw = typeof entry === "string" ? entry.trim() : "";
   if (!raw) return null;
@@ -50344,12 +50347,42 @@ function buildFontUrl(list) {
   const params = families.map(familyParam).join("&");
   return `https://fonts.googleapis.com/css2?${params}&display=swap`;
 }
+function readRules(owner) {
+  try {
+    return Array.from(owner.sheet?.cssRules ?? []);
+  } catch {
+    return [];
+  }
+}
+function hostDeclaredFamilies() {
+  const families = /* @__PURE__ */ new Set();
+  if (typeof document === "undefined" || typeof CSSFontFaceRule === "undefined") return families;
+  const owners = document.querySelectorAll(`style, link[rel~="stylesheet"]`);
+  for (const owner of Array.from(owners)) {
+    if (owner.hasAttribute(OWN_LINK_ATTR)) continue;
+    for (const rule of readRules(owner)) {
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      const family = rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim();
+      if (family) families.add(family.toLowerCase());
+    }
+  }
+  return families;
+}
+function withoutHostFamilies(list) {
+  const entries = Array.isArray(list) ? list : [list];
+  const hosted = hostDeclaredFamilies();
+  if (hosted.size === 0) return entries;
+  return entries.filter((entry) => {
+    const parsed = parseFamilyEntry(entry);
+    return !parsed || !hosted.has(parsed.family.toLowerCase());
+  });
+}
 const FONT_IMPORT_KEY = "import";
 function loadFonts(record) {
   if (!record || typeof record !== "object" || Array.isArray(record)) return "";
   const list = record[FONT_IMPORT_KEY];
   if (list == null) return "";
-  const url = buildFontUrl(list);
+  const url = buildFontUrl(withoutHostFamilies(list));
   if (!url || injectedUrls.has(url)) return url;
   if (typeof document === "undefined") return url;
   const g = globalThis;
@@ -50361,7 +50394,7 @@ function loadFonts(record) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = url;
-    link.setAttribute("data-rui-font", "");
+    link.setAttribute(OWN_LINK_ATTR, "");
     document.head.appendChild(link);
     injectedUrls.add(url);
   } catch {

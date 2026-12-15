@@ -26,10 +26,9 @@
     })();
   </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/vendor/fonts/jetbrains-mono.css" />
 
   <style>
     /* ===================================================================
@@ -594,6 +593,9 @@
     .foot-col a:hover { color: var(--text); transform: translateX(3px); }
     .foot-bottom { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--text-mute); font-size: 13.5px; }
     .foot-social { display: flex; gap: 10px; }
+    .foot-legal { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; }
+    .foot-legal a { color: var(--text-mute); }
+    .foot-legal a:hover { color: var(--text); }
 
     /* Burger nav up to 1080px: the full six-link nav needs ~1037px to fit, so
        it overflows on tablets — show the dropdown menu instead below that. */
@@ -1405,6 +1407,13 @@ statusBadges = Row([
         </div>
         <div class="foot-bottom">
           <span>© 2026 Aktion · Released under the MIT License.</span>
+          <nav class="foot-legal" aria-label="Legal">
+            <a href="legal-notice.html">Legal notice</a>
+            <a href="privacy.html">Privacy</a>
+            <a href="cookies.html">Cookies &amp; storage</a>
+            <a href="terms.html">Terms</a>
+            <a href="licenses.html">Licenses</a>
+          </nav>
           <div class="foot-social">
             <a class="icon-btn" href="https://github.com/asfand-dev/aktion" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
             <a class="icon-btn" href="get-started.html" aria-label="Docs"><i class="fa-solid fa-book"></i></a>
@@ -1417,6 +1426,7 @@ statusBadges = Row([
   <!-- ======================== SCRIPTS ======================== -->
   <script type="module">
     import "./dist/aktion.js"; // registers <aktion-app>
+    import { loadPreviewsOnClick } from "./assets/provider-previews.js";
 
     const docTheme = () => document.documentElement.getAttribute("data-doc-theme") === "dark" ? "dark" : "light";
 
@@ -1577,9 +1587,17 @@ statusBadges = Row([
 
     // keep all previews in sync with the doc theme
     const syncTheme = () => document.querySelectorAll("aktion-app").forEach(a => a.setAttribute("theme", docTheme()));
-    renderHomeProviderPreviews();
+    // The provider previews pull React / MUI / Bootstrap / Tailwind from public
+    // CDNs, so they load on request (see assets/provider-previews.js).
+    const providerPreviewFrames = document.querySelectorAll("iframe[data-home-preview]");
+    const providerPreviews = loadPreviewsOnClick({
+      frames: providerPreviewFrames,
+      before: providerPreviewFrames[0].closest(".reveal"),
+      render: renderHomeProviderPreviews,
+    });
     new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-doc-theme"] });
-    new MutationObserver(renderHomeProviderPreviews).observe(document.documentElement, { attributes: true, attributeFilter: ["data-doc-theme"] });
+    new MutationObserver(() => { if (providerPreviews.isLoaded()) renderHomeProviderPreviews(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ["data-doc-theme"] });
 
     /* ---- streaming token animation ---- */
     const STREAM_SRC = `$app(Column([header, card, btn], { gap: "md" }))

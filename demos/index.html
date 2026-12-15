@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="../assets/third-party.js"></script>
   <title>Aktion Demos · Live runner</title>
   <meta name="description" content="A single shell that renders any bundled Aktion demo from this folder. Pick one with ?app=<folder>/<file>.aktion." />
   <script>
@@ -17,7 +18,8 @@
   </script>
   <link rel="stylesheet" href="../assets/site.css?v=2026.06.14" />
   <!-- Font Awesome (icons referenced by the apps) -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="../assets/vendor/fonts/fonts.css" />
   <style>
     html, body { height: 100%; }
     body { display: flex; flex-direction: column; height: 100vh; }
@@ -110,6 +112,8 @@
     <a class="runner-source-link" id="source-link" href="../playground.html" target="_blank" rel="noopener">
       <i class="fa-solid fa-code" aria-hidden="true"></i> View .aktion source
     </a>
+    <a class="runner-source-link" href="../legal-notice.html" target="_blank" rel="noopener">Legal notice</a>
+    <a class="runner-source-link" href="../privacy.html" target="_blank" rel="noopener">Privacy</a>
   </header>
   <main class="runner-stage">
     <div class="runner-error" id="error-box"></div>

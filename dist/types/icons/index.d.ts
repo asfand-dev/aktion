@@ -8,6 +8,15 @@
  * The custom element auto-loads the CDN stylesheet on connect (once per
  * page and once per shadow root) so host apps do not have to add anything
  * to make icons render.
+ *
+ * Hosts that must not contact a third-party CDN (privacy law, strict CSP,
+ * offline apps) self-host Font Awesome and add one marked stylesheet to
+ * `<head>`:
+ *
+ *     <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" data-rui-font-awesome>
+ *
+ * The runtime then loads no CDN stylesheet and reuses that URL inside each
+ * shadow root.
  */
 export declare const FONT_AWESOME_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css";
 export declare const FONT_AWESOME_VERSION = "6.7.2";
@@ -18,7 +27,7 @@ export declare const FONT_AWESOME_VERSION = "6.7.2";
  * rendering for every consumer, and the digest must be verified against the
  * exact file the pinned version serves before it can be asserted here. Set it
  * (`sha384-…`) to have the browser reject a tampered stylesheet, or self-host
- * the CSS and never call `ensureFontAwesomeLoaded`.
+ * the CSS and mark the `<link>` with `data-rui-font-awesome` (see above).
  */
 export declare const FONT_AWESOME_CDN_INTEGRITY = "";
 /**
@@ -28,9 +37,13 @@ export declare const FONT_AWESOME_CDN_INTEGRITY = "";
  */
 export declare const SUPPORTED_VARIANTS: ReadonlySet<string>;
 /**
- * Inject the Font Awesome stylesheet into `document.head` (once per page)
- * and into the given shadow root (once per instance) so icon classes
+ * Make the Font Awesome stylesheet available in `document.head` (once per
+ * page) and in the given shadow root (once per instance) so icon classes
  * resolve both outside and inside the custom element.
+ *
+ * A `<link data-rui-font-awesome>` the host page already provides takes the
+ * place of the CDN stylesheet: nothing is fetched from the CDN, and the host's
+ * URL is reused inside the shadow root.
  *
  * Safe to call from every `connectedCallback`.
  */

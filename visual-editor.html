@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>Visual editor · Aktion</title>
   <meta name="description" content="A drag-and-drop visual editor for Aktion. Compose, edit and reorder components on a live canvas. Import .aktion files or paste source. Export .aktion or a self-contained HTML." />
   <script>
@@ -16,7 +17,8 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
   <style>
     /* =========================================================================
        Visual editor — page-scoped styles.
@@ -167,6 +169,16 @@
       overflow: hidden;
     }
     .ve-pane--palette { border-right: 1px solid var(--doc-border); }
+    .ve-legal {
+      flex: none;
+      padding: 8px 12px;
+      border-top: 1px solid var(--doc-border);
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--doc-text-subtle);
+    }
+    .ve-legal a { color: inherit; }
+    .ve-legal a:hover { color: var(--doc-text); text-decoration: underline; }
     .ve-pane--inspector { border-left: 1px solid var(--doc-border); }
 
     .ve-pane-header {
@@ -1786,6 +1798,12 @@
               </button>
             </header>
             <div class="ve-outline-body" id="ve-outline" data-tab-for="outline" hidden></div>
+            <nav class="ve-legal" aria-label="Legal">
+              <a href="legal-notice.html" target="_blank" rel="noopener">Legal notice</a> ·
+              <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> ·
+              <a href="cookies.html" target="_blank" rel="noopener">Cookies &amp; storage</a> ·
+              <a href="terms.html" target="_blank" rel="noopener">Terms</a>
+            </nav>
           </aside>
 
           <section class="ve-pane ve-canvas-pane" aria-label="Visual canvas">

@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>Component showcase · Aktion</title>
   <meta name="description" content="Every built-in Aktion component on one page, rendered live with realistic content. This page is also what CI screenshots for every pull request." />
   <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
   <style>
     html, body { margin: 0; }
     /* The shadow root paints the theme background on the host; the page
@@ -26,11 +29,30 @@
       white-space: pre-wrap;
     }
     html[data-showcase-error] .showcase-error { display: block; }
+    /* Fixed colours: the bar sits under the app and must read on every theme. */
+    .legal-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 18px;
+      justify-content: center;
+      padding: 12px 16px;
+      background: #f3f4f6;
+      color: #4b5563;
+      font: 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .legal-line a { color: inherit; }
   </style>
 </head>
 <body>
   <div class="showcase-error" id="showcase-error" role="alert"></div>
   <aktion-app id="showcase" src="showcase.aktion" theme="light" margin="0"></aktion-app>
+  <nav class="legal-line" aria-label="Legal">
+    <a href="legal-notice.html">Legal notice</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="cookies.html">Cookies &amp; storage</a>
+    <a href="terms.html">Terms</a>
+    <a href="licenses.html">Licenses</a>
+  </nav>
 
   <script>
     // Theme from ?theme=<name>, so a link (or the screenshot job) can pin one.
@@ -52,7 +74,7 @@
   </script>
 
   <!-- lottie-web, so the Lottie specimen animates instead of showing its poster. -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+  <script src="assets/vendor/lottie/lottie.min.js"></script>
 
   <!-- The LOCAL build, not the CDN: this page shows what this commit renders. -->
   <script type="module">
