@@ -36,6 +36,12 @@ Each entry is dated and summarises what was added, changed, or fixed.
 
 * cut repeated work in compile, validation, theme, render and call paths ([#51](https://github.com/asfand-dev/aktion/issues/51)) ([37792c2](https://github.com/asfand-dev/aktion/commit/37792c2419e3ea7dfbcd39b6b0f9082c9cc79d83))
 
+## 2026-12-15
+
+### Parenthesised Assignment As An Arrow Body
+
+- An arrow function whose body is one assignment in parentheses, `() => ($x = 1)` or `{ onClick: () => ($n += 2) }`, now parses and runs exactly like `() => $x = 1`. Prettier rewrites the bare form into this one, so formatting a program with Prettier no longer breaks it. Only that shape is accepted: an assignment anywhere else inside an expression (`y = ($x = 1)`, `($x = 1) + 2`, `f(($x = 1))`) is still an error.
+
 ## 2026-12-04
 
 ### Faster Test Probes, Mounts And Calls

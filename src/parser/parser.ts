@@ -3467,7 +3467,43 @@ function parseLambdaBody(ctx: ParserContext): Expression {
   if (ctx.peek().type === "Punctuation" && ctx.peek().value === "{") {
     return parseBlock(ctx);
   }
-  return parseAssignmentLikeExpression(ctx);
+  return parseParenthesisedAssignment(ctx) ?? parseAssignmentLikeExpression(ctx);
+}
+
+/**
+ * `() => ($x = 1)`: an arrow body that is one assignment in parentheses, the
+ * form Prettier writes for `() => $x = 1`. It means the same as the bare body.
+ *
+ * Only that exact shape is taken: the `)` must also end the body (a `,`, a
+ * closing bracket or the end of the line follows), so `() => ($x = 1) + 2` and
+ * `() => ($x = 1).a` keep their "assignment inside an expression" error, as
+ * does an assignment anywhere else in an expression. Returns `null`, with the
+ * cursor where it started, for any other body.
+ */
+function parseParenthesisedAssignment(ctx: ParserContext): Expression | null {
+  if (!(ctx.peek().type === "Punctuation" && ctx.peek().value === "(")) return null;
+  const saved = ctx.snapshot();
+  try {
+    ctx.consume();
+    const assignment = ctx.withNewlines(true, () => {
+      const value = parseAssignmentLikeExpression(ctx);
+      const isAssignment = value.kind === "BuiltinCall" && value.name === "__rui_assign__" &&
+        isAssignableTarget(value.arguments[0]!);
+      if (!isAssignment || !(ctx.peek().type === "Punctuation" && ctx.peek().value === ")")) return null;
+      ctx.consume(); // the `)`, inside the region so a line break before it is skipped
+      return value;
+    });
+    if (assignment) {
+      const after = ctx.peek();
+      const endsBody = after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" ||
+        (after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}"));
+      if (endsBody) return assignment;
+    }
+  } catch {
+    // Not an assignment in parentheses: the generic path reports whatever is wrong.
+  }
+  ctx.restore(saved);
+  return null;
 }
 
 function parseAssignmentLikeExpression(ctx: ParserContext): Expression {
