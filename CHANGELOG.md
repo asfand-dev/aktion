@@ -5,6 +5,30 @@ Each entry is dated and summarises what was added, changed, or fixed.
 
 ---
 
+## 2026-12-15
+
+### Legal Pages And Privacy For The Documentation Site
+
+- Added the legal pages a site served in Germany and the rest of the EU needs: a **Legal Notice** (Impressum), a **Privacy Policy**, a **Cookies & Storage** page, **Terms of Use**, and a **Licenses & Notices** page. They are linked from the footer of every page and from the sidebar.
+- The documentation site sets no cookies while you browse and no longer contacts Google, Cloudflare or any other third party just because a page was opened. Fonts, Font Awesome icons, the code editor and the animation library are now served from the site itself, and their licences are included.
+- Things that really live on other servers — sample photos, public APIs used by the demos, avatars, maps — stay blocked until the visitor clicks **Allow third-party content**. The choice is remembered for 180 days and can be withdrawn on the Cookies & Storage page. Pages keep working while content is blocked.
+- Nothing is written to the browser's local storage until the visitor does something that needs it, such as choosing a theme. The onboarding checklist demo used to save on page load; it now saves only when a step is changed.
+- The MUI, Bootstrap and Tailwind previews on the home and UI providers pages load only after a click on **Load live previews**, because they pull code from public CDNs.
+- The playground's preview frame uses the site's own fonts and icons as well.
+- Replaced the real people's names in the Team directory demo with fictional ones.
+
+### Chat Bot: Clear Notice And Safer Share Links
+
+- The chat bot page now explains that messages, attachments and the visitor's IP address go to OpenRouter and on to the chosen AI provider, and asks for a one-time acknowledgement before the first message. Replies are labelled as AI-generated.
+- Fixed "Open in playground" and "Share" links from the chat bot putting the generated program in the web address where servers can log it. It now travels after the `#`, which browsers never send to a server.
+
+### Privacy And Self-Hosting For Apps Built With Aktion
+
+- You can now serve Font Awesome yourself: add one `<link rel="stylesheet" data-rui-font-awesome …>` to the page and Aktion no longer contacts the CDN. Before, the CDN stylesheet was always added, even next to a self-hosted copy.
+- A theme font family that your page already declares with its own `@font-face` is no longer requested from Google Fonts. When every family is declared, no request is made at all.
+- The deployment guide has a new **Privacy & self-hosting** section listing every outside host the library can contact (icons, theme fonts, generated avatars, maps, a CDN-hosted bundle) and how to avoid each one.
+- The `create-aktion` and `aktion-language-server` packages now ship the MIT licence file.
+
 ## [0.12.2](https://github.com/asfand-dev/aktion/compare/v0.12.1...v0.12.2) (2026-12-04)
 
 

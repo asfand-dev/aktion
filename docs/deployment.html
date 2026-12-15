@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>Production &amp; deployment · Aktion</title>
   <meta name="description" content="Shipping Aktion to production: SSR/hydration with serializeState, a complete Content-Security-Policy (no unsafe-eval required), integrity hashes, CDN caching, edge-function LLM streaming, rollback and version pinning, a DOM-free deploy smoke test, and error reporting hooks." />
   <script>
@@ -16,7 +17,8 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
   <style>
     .callout { border: 1px solid var(--doc-border); border-left: 4px solid var(--doc-accent, #6366f1); border-radius: 8px; padding: 14px 16px; margin: 18px 0; background: var(--doc-surface-elev); }
     .callout.warn { border-left-color: #f59e0b; }
@@ -266,11 +268,11 @@ app.loadSnapshot(await loadSession());</code></pre>
           </tr>
           <tr>
             <td><code>cdnjs.cloudflare.com</code> in <code>style-src</code> + <code>font-src</code></td>
-            <td>Font Awesome. The runtime injects the stylesheet on first <code>Icon</code> use, with SRI, <code>crossorigin="anonymous"</code>, and <code>referrerpolicy="no-referrer"</code>. Self-host the stylesheet instead if you cannot accept a third-party CDN.</td>
+            <td>Font Awesome. The runtime injects the stylesheet on first <code>Icon</code> use, with SRI, <code>crossorigin="anonymous"</code>, and <code>referrerpolicy="no-referrer"</code>. Self-host the stylesheet instead if you cannot accept a third-party CDN (see <a href="#privacy-icons">Privacy &amp; self-hosting</a>).</td>
           </tr>
           <tr>
             <td><code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code></td>
-            <td>Web fonts requested by <code>$theme({ fonts: { import: [&hellip;] } })</code>, and by the <code>shadcn</code> / <code>mui</code> / <code>heroui</code> / <code>signal</code> built-in themes, which declare Geist, Roboto, Inter and IBM&nbsp;Plex respectively (see <a href="themes.html#built-in">built-in themes</a>). Omit both hosts if you use no web fonts.</td>
+            <td>Web fonts requested by <code>$theme({ fonts: { import: [&hellip;] } })</code>, and by the <code>shadcn</code> / <code>mui</code> / <code>heroui</code> / <code>signal</code> built-in themes, which declare Geist, Roboto, Inter and IBM&nbsp;Plex respectively (see <a href="themes.html#built-in">built-in themes</a>). Omit both hosts if you use no web fonts, or <a href="#privacy-fonts">declare the families yourself</a>.</td>
           </tr>
           <tr>
             <td><code>img-src data: blob:</code></td>
@@ -384,6 +386,96 @@ setGlobalAccessPolicy("safe");</code></pre>
           <code>fetch</code>, <code>localStorage</code>, <code>crypto</code>, and
           <code>document</code>.</p>
       </div>
+
+      <h2 id="privacy">Privacy &amp; self-hosting</h2>
+      <p>
+        Every request your page makes to another company&rsquo;s server &mdash; a
+        CDN, a font host, an image service &mdash; shares the visitor&rsquo;s IP
+        address with that company. For visitors in the EU this needs a legal basis
+        or consent, and a Munich court has already held that loading Google Fonts
+        from Google&rsquo;s servers, when they could be hosted locally, infringes
+        the visitor&rsquo;s rights (LG M&uuml;nchen&nbsp;I, 20&nbsp;January&nbsp;2022,
+        3&nbsp;O&nbsp;17493/20). This is general information, not legal advice.
+      </p>
+      <p>Out of the box the runtime contacts these hosts, and each one can be avoided:</p>
+      <table class="signature-table">
+        <thead><tr><th>What</th><th>Host</th><th>When</th><th>How to avoid it</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Font Awesome icons</td>
+            <td><code>cdnjs.cloudflare.com</code></td>
+            <td>The first icon renders.</td>
+            <td><a href="#privacy-icons">Self-host and mark the stylesheet.</a></td>
+          </tr>
+          <tr>
+            <td>Theme fonts</td>
+            <td><code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code></td>
+            <td>A built-in theme with web fonts (<code>shadcn</code>, <code>mui</code>, <code>heroui</code>, <code>signal</code>, <code>vision</code>), or <code>$theme({ fonts: { import } })</code>.</td>
+            <td><a href="#privacy-fonts">Declare the families yourself.</a></td>
+          </tr>
+          <tr>
+            <td>Generated avatars</td>
+            <td><code>api.dicebear.com</code></td>
+            <td>An <code>Avatar</code> has a <code>name</code> but no <code>src</code>. The name is sent as the illustration&rsquo;s seed, so it is personal data when it is a real person&rsquo;s name.</td>
+            <td>Pass <code>src</code>, or set <code>fallback: "initials"</code> to draw the two-letter badge locally.</td>
+          </tr>
+          <tr>
+            <td>Maps</td>
+            <td><code>www.openstreetmap.org</code></td>
+            <td>The <code>Map</code> component embeds an OpenStreetMap page.</td>
+            <td>Leave <code>Map</code> out, or load it only after the visitor agrees.</td>
+          </tr>
+          <tr>
+            <td>The runtime itself</td>
+            <td><code>cdn.jsdelivr.net</code>, <code>unpkg.com</code></td>
+            <td>You load <code>aktion.js</code> from a public CDN, as the quick start does.</td>
+            <td>Serve <code>dist/aktion.js</code> from your own domain (<a href="#bundle">Serving the bundle</a>).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 id="privacy-icons">Self-hosting Font Awesome</h3>
+      <p>
+        Copy <code>css/all.min.css</code>, the <code>webfonts</code> folder and the
+        licence file from the <code>@fortawesome/fontawesome-free</code> package to
+        your site, then add one marked stylesheet to the page&rsquo;s
+        <code>&lt;head&gt;</code>:
+      </p>
+<pre><code>&lt;link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" data-rui-font-awesome&gt;</code></pre>
+      <p>
+        The runtime finds the marked link, loads nothing from the CDN, and reuses
+        your URL inside every shadow root.
+      </p>
+
+      <h3 id="privacy-fonts">Self-hosting theme fonts</h3>
+      <p>
+        The runtime asks Google Fonts only for families your page does not
+        already declare. Declare each family the theme names with your own
+        <code>@font-face</code> rule, in a same-origin stylesheet or a
+        <code>&lt;style&gt;</code> element in the document (not inside a shadow
+        root), and it is left out of the request. When nothing is left to
+        request, no request is made.
+      </p>
+<pre><code>@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+}</code></pre>
+      <p>
+        The fonts behind the built-in themes are open source (SIL Open Font
+        License), so you may host them yourself; the <a href="licenses.html#third-party">licence
+        notices</a> must travel with the files.
+      </p>
+
+      <p>
+        This documentation site follows the same rules: it serves its fonts and
+        icons itself and blocks everything else until the visitor consents. The
+        script that does it, <a href="https://github.com/asfand-dev/aktion/blob/main/docs/assets/third-party.js" target="_blank" rel="noopener"><code>docs/assets/third-party.js</code></a>,
+        is MIT-licensed, so you can reuse it. Your <em>own</em> legal notice,
+        privacy policy and consent text remain yours to write.
+      </p>
 
       <h2 id="integrity">Integrity &amp; pinning</h2>
       <ul>
@@ -609,6 +701,7 @@ app.addEventListener("error", (e) =&gt; console.error(e.detail.errors));</code><
         <li><code>style-src</code> allows <code>'unsafe-inline'</code> (or carries a nonce/hash), and <code>font-src</code> covers any web fonts you use &mdash; <code>script-src</code> needs no <code>'unsafe-eval'</code> (see <a href="#csp">CSP</a>).</li>
         <li>The policy shipped as <strong><code>Report-Only</code> first</strong> and its report endpoint was quiet before you promoted it to enforcing (see <a href="#csp-rollout">rollout</a>).</li>
         <li><code>connect-src</code> lists every API the generated programs call.</li>
+        <li>You know every third-party host the page contacts (icons, fonts, avatars, maps, the runtime itself), have self-hosted what you can, and cover the rest in your privacy policy (see <a href="#privacy">Privacy &amp; self-hosting</a>).</li>
         <li>The LLM API key lives <strong>server-side</strong> in an edge function; the browser never sees it.</li>
         <li>The host <code>error</code> event is wired to your error tracker.</li>
         <li><code>strict</code> stays <strong>on in staging</strong> and <strong>off in production</strong> (where partial output is expected).</li>

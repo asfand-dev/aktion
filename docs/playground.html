@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>Playground · Aktion</title>
   <meta name="description" content="A polished in-browser playground for Aktion with syntax highlighting, autocomplete, inspection mode, and live rendering." />
   <script>
@@ -16,7 +17,8 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
   <style>
     /* =========================================================================
        Playground — page-scoped layout.
@@ -258,8 +260,9 @@
 
     .pg-status {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 16px;
+      gap: 2px 16px;
       padding: 6px 12px;
       border-top: 1px solid var(--doc-border);
       background: var(--doc-bg-soft);
@@ -277,6 +280,10 @@
       gap: 4px;
     }
     .pg-status button:hover { color: var(--doc-primary); }
+    /* Legal links live here because the explorer sidebar is hidden on narrow screens. */
+    .pg-status-legal { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; }
+    .pg-status-legal a { color: inherit; text-decoration: none; }
+    .pg-status-legal a:hover { color: var(--doc-primary); text-decoration: underline; }
     .pg-status [data-tone="danger"] { color: var(--doc-danger); }
     /* Lint warnings (unknown component, shadowed $i18n `t`) are silent
        footguns, not broken programs — amber, not red. */
@@ -1121,6 +1128,12 @@
               <span id="pg-status-keys" title="Cmd/Ctrl + Enter to run when not in live mode">
                 <kbd>⌘</kbd>+<kbd>↵</kbd>
               </span>
+              <nav class="pg-status-legal" aria-label="Legal">
+                <a href="legal-notice.html" target="_blank" rel="noopener">Legal notice</a>
+                <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
+                <a href="cookies.html" target="_blank" rel="noopener">Cookies</a>
+                <a href="terms.html" target="_blank" rel="noopener">Terms</a>
+              </nav>
             </div>
           </section>
 

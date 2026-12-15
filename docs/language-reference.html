@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>Language reference · Aktion</title>
   <meta name="description" content="The complete Aktion language reference — every hook, effect, data primitive, namespace, $util helper, reserved keyword, JavaScript global, and operator, each with a signature, full parameter and return-value tables, a description, and a runnable example." />
   <script>
@@ -16,7 +17,8 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
   <style>
     /* A single live search box (no category chips) keeps the page focused —
        type to narrow every section at once. */
@@ -799,7 +801,7 @@
               { name: "gradients", type: "object", optional: true, desc: 'Named gradients → --rui-gradient-*. Keys: brand · accent · warm · cool · success · danger. Each value is an array of stops (["#6366f1", "#ec4899"]), { stops, angle }, or a safe gradient string. Powers GradientText and sx.bg: "gradient.brand".' },
               { name: "zIndex", type: "object", optional: true, desc: "Layer tokens → --rui-z-*. Keys: base · raised · dropdown · sticky · banner · overlay · modal · popover · toast · tooltip. Consumed by sx.zIndex tokens, e.g. zIndex: { modal: 2000 }." },
               { name: "motion", type: "object", optional: true, desc: 'Motion tokens → --rui-motion-*. Keys: fast · base · slow · ease, e.g. motion: { fast: "120ms", ease: "cubic-bezier(.2,.8,.2,1)" }.' },
-              { name: "fonts", type: "object", optional: true, desc: 'Web-font loader — { import: ["Inter:400,700", "Lora:500"] } injects one sanitised Google Fonts <link>, after which font.family can reference the family.' },
+              { name: "fonts", type: "object", optional: true, desc: 'Web-font loader — { import: ["Inter:400,700", "Lora:500"] } injects one sanitised Google Fonts <link>, after which font.family can reference the family. A family the page already declares with @font-face is not requested, so self-hosted fonts contact no third party.' },
               { name: "icons", type: "object", optional: true, desc: 'Register custom inline SVG icons — { name: "<svg…>" }. Each registered name then renders anywhere a Font Awesome icon name is accepted.' },
               { name: "direction", type: '"ltr" | "rtl"', optional: true, desc: "Reading-direction metadata. Accepted but not emitted as a CSS variable — use the dir attribute on <aktion-app> to actually flip the tree." },
             ],

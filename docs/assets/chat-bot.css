@@ -1782,3 +1782,29 @@
   }
   
   
+  /* Privacy notice on the setup card, and the legal line under the composer. */
+  .cb-notice {
+    border: 1px solid var(--doc-border);
+    border-radius: var(--doc-radius-md);
+    background: var(--doc-surface-elev);
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--doc-text-muted);
+  }
+  .cb-notice p { margin: 0 0 8px; }
+  .cb-notice a { color: var(--doc-primary); font-weight: 500; }
+  .cb-check { display: flex; gap: 8px; align-items: flex-start; color: var(--doc-text); cursor: pointer; }
+  .cb-check input { margin-top: 3px; }
+
+  .cb-legal-line {
+    flex-shrink: 0;
+    margin: 8px 0 0;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--doc-text-subtle);
+  }
+  .cb-setup-card .cb-legal-line { margin-top: 16px; }
+  .cb-legal-line a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .cb-legal-line a:hover { color: var(--doc-text); }

@@ -225,7 +225,8 @@ Everything you need at runtime ships in a single bundle:
   shorthand import) and `icons` (custom inline-SVG registration). Brand
   the UI from inside the script with a `$theme({...})` statement.
 - **`$i18n` factory.** `const { t, setCurrentLanguage, getCurrentLanguage } = $i18n({ defaultLanguage, currentLanguage, translations })` builds a translation bundle keyed by language, with `{name}` placeholder interpolation.
-- **Font Awesome 6.7.2** auto-loaded — every `icon` prop accepts a Free
+- **Font Awesome 6.7.2** auto-loaded from the CDN (or self-hosted with one
+  marked `<link>` — see [Icons](#icons)) — every `icon` prop accepts a Free
   Font Awesome name (no `fa-` prefix). Use `Icon(name, { variant?, size? })`
   for standalone glyphs. Variant prefixes supported: `"regular:star"`,
   `"brands:github"`.
@@ -1375,9 +1376,12 @@ theme needs to look like itself: `shadcn` pulls Geist, `mui` pulls Roboto,
 Google Fonts. They are declared in the exported
 `builtInThemeFonts` map and fetched by both `theme="mui"` and
 `$theme({ name: "mui" })`, with no `$theme({ fonts: … })` in the program.
-`light`, `dark` and `soft` use system fonts and issue no request. If your CSP
-forbids `fonts.googleapis.com` / `fonts.gstatic.com`, self-host the families and
-override `fontFamily` / `fontFamilyHeading` via `el.setTheme(...)`.
+`light`, `dark` and `soft` use system fonts and issue no request. Each request
+shares the visitor's IP address with Google, so to avoid it declare the families
+yourself with `@font-face` in a same-origin stylesheet: a family the page
+already declares is never requested, and when nothing is left no request is
+made (see [Privacy & self-hosting](docs/deployment.html#privacy)). If your CSP
+forbids `fonts.googleapis.com` / `fonts.gstatic.com`, that is also the way out.
 
 **Renamed in 0.7.** `modern`, `glass` and `corporate` were replaced by
 `shadcn`, `mui` and `heroui` respectively. The old names still resolve — they
@@ -1498,8 +1502,19 @@ shadow root. Host apps do **not** need to add a stylesheet. The `<link>` is
 emitted with `crossorigin="anonymous"` and `referrerpolicy="no-referrer"`; set
 the exported `FONT_AWESOME_CDN_INTEGRITY` constant to a `sha384-…` digest to
 have the browser reject a tampered stylesheet (it ships empty, because a wrong
-hash would break icons for every consumer), or self-host the CSS and never call
-`ensureFontAwesomeLoaded`.
+hash would break icons for every consumer).
+
+**Self-hosting.** The CDN request shares the visitor's IP address with
+Cloudflare. To avoid it (privacy law, strict CSP, offline apps), serve the
+Font Awesome Free CSS and `webfonts/` yourself and add one marked stylesheet to
+`<head>`:
+
+```html
+<link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" data-rui-font-awesome>
+```
+
+The runtime then loads nothing from the CDN and reuses your URL inside every
+shadow root. See [Privacy & self-hosting](docs/deployment.html#privacy).
 
 - Icon strings are Font Awesome names **without** the `fa-` prefix:
   `"house"`, `"chart-line"`, `"star"`, `"cart-shopping"`,
@@ -2433,6 +2448,20 @@ consumes from the CDN.
 | `chat-bot.html`                     | OpenRouter-powered streaming chat with four generation modes (Chat Compact, Chat Full, Website Builder, App Builder), image / PDF attachment support, and download-as-standalone-HTML. |
 | `live-demos.html`                   | Catalog of every bundled demo program as zoomed-out live preview cards, sectioned by `docs/demos/` folder. |
 | `demos/index.html`                  | Shared runner shell for the bundled demos — picks the program from the `?app=<folder>/<file>.aktion` query parameter. |
+| `legal-notice.html`                 | Legal notice (Impressum) — who runs the website and how to reach them. |
+| `privacy.html`                      | Privacy policy — hosting, browser storage, the third-party-content consent, the chat bot's data flow to OpenRouter, GDPR rights. |
+| `cookies.html`                      | Cookies & storage — the site sets no cookies while you browse; lists what it saves in the browser and hosts the control to allow or withdraw third-party content. |
+| `terms.html`                        | Terms of use for the website and its online tools (the software itself is MIT). |
+| `licenses.html`                     | The MIT licence, notices for the third-party fonts / icons / libraries the site serves itself, and a trademark note. |
+
+**Privacy by default.** The docs site serves its own fonts, Font Awesome,
+CodeMirror and lottie-web from `docs/assets/vendor/` (licences included), so
+opening a page contacts no CDN or font host. Anything that lives on another
+server — sample photos, public APIs used by the demos, a map — is blocked by
+`docs/assets/third-party.js` until the visitor allows it, and nothing is written
+to the browser's local storage until the visitor does something that needs
+saving. If you fork the site, keep that gate and replace the provider details in
+`legal-notice.html`.
 
 ---
 
@@ -2512,12 +2541,13 @@ The full catalog with zoomed-out live preview cards lives at
 │   ├── tooling/               #   Host-side helpers (formatter, inspector, language service)
 │   ├── language/              #   Reusable language-support module
 │   ├── eslint/                #   ESLint processor (scan/remap/processor/rules) — aktion-runtime/eslint
-│   ├── icons/                 #   Font Awesome CDN loader
+│   ├── icons/                 #   Font Awesome loader (CDN, or a self-hosted marked <link>)
 │   ├── element.ts             #   The custom element
 │   ├── language-api.ts        #   aktion-runtime/language entry (DOM-free)
 │   ├── eslint-api.ts          #   aktion-runtime/eslint entry (DOM-free, Node-only)
 │   └── index.ts               #   Public entry point
 ├── docs/                      # Static documentation site (HTML + CSS + JS)
+│   ├── assets/vendor/         #   Self-hosted fonts, Font Awesome, CodeMirror, lottie-web (+ licences)
 │   └── demos/                 #   Bundled .aktion demo programs (mini-apps / blocks / components / websites / dashboards / commerce / ai-apps)
 ├── editors/
 │   ├── vscode/                #   VS Code / Cursor / Open VSX extension (in-process)
@@ -2645,8 +2675,11 @@ Playwright codegen and replay, the security scanner, web vitals, request
 export, sessions, the panel's reconciler, and every section driven end to
 end — focus and caret survival, memoised derivations, the command palette
 and shortcuts, time travel, storage editing, and cross-section reveal), the
-standalone LSP server, and the editor-tooling surfaces (navigation,
-semantic tokens, signature help, namespace members).
+docs site's third-party consent gate and legal wiring (every page loads the
+gate first, reaches the legal notice and privacy policy, and loads no fonts,
+icons or libraries from a CDN), the standalone LSP server, and the
+editor-tooling surfaces (navigation, semantic tokens, signature help,
+namespace members).
 
 ### Build the documentation site
 
@@ -2725,10 +2758,13 @@ inline `style` attributes, so a strict CSP needs `style-src 'self'
 makes a `script-src` without `'unsafe-eval'` meaningful when program text
 is not fully trusted. Two outbound requests are worth allow-listing or
 blocking deliberately: the Font Awesome stylesheet (`cdnjs.cloudflare.com`,
-skippable by self-hosting and never calling `ensureFontAwesomeLoaded`) and, for
-the `shadcn` / `mui` / `heroui` / `signal` themes, their Google Fonts stylesheet — that one needs
+skippable by self-hosting it behind a `data-rui-font-awesome` link) and, for
+the `shadcn` / `mui` / `heroui` / `signal` / `vision` themes, their Google Fonts stylesheet — that one needs
 `style-src`/`font-src https://fonts.googleapis.com https://fonts.gstatic.com`,
-or self-hosted families and a `fontFamily` override. See
+or self-hosted families declared with `@font-face`. The `Avatar` (DiceBear) and
+`Map` (OpenStreetMap) components can also contact third parties; the
+[Privacy & self-hosting](docs/deployment.html#privacy) section lists every host
+and how to avoid it. See
 [SECURITY.md](SECURITY.md#content-security-policy)
 and the [deployment guide](docs/deployment.html#csp) for the full policy.
 

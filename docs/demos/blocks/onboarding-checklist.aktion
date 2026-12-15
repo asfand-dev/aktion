@@ -19,11 +19,11 @@ pct = Math.round((completedCount / steps.length) * 100)
 allDone = completedCount == steps.length
 nextStep = steps.find(s => !$done[s.id])
 
-$effect(() => { $storage.set("onboarding.done", $done) }, [$done])
-
-function complete(id) { $done = { ...$done, [id]: true } }
-function undo(id) { $done = { ...$done, [id]: false } }
-function reset() { $done = {} }
+// Saved when the visitor changes a step, never on load.
+function save(next) { $done = next; $storage.set("onboarding.done", next) }
+function complete(id) { save({ ...$done, [id]: true }) }
+function undo(id) { save({ ...$done, [id]: false }) }
+function reset() { save({}) }
 
 header = PageHeader("Get started", { subtitle: `${completedCount} of ${steps.length} steps complete`, breadcrumbs: false, status: Badge(`${pct}%`, { tone: allDone ? "success" : "primary" }) })
 

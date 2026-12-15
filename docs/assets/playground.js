@@ -1,8 +1,9 @@
 /**
  * Aktion playground.
  *
- * Single-page IDE-style playground built on CodeMirror 6 (loaded from
- * esm.sh) and the language spec exported by `src/language/`. Wiring:
+ * Single-page IDE-style playground built on CodeMirror 6 (the self-hosted
+ * bundle in `assets/vendor/`) and the language spec exported by
+ * `src/language/`. Wiring:
  *   - editor: custom StreamLanguage + autocomplete + linter + snippets
  *   - viewer: live <aktion-app> element
  *   - inspect: hover overlay + click-to-jump to source line
@@ -75,42 +76,13 @@ function loadLanguageService() {
 }
 
 // ---------------------------------------------------------------------------
-// CodeMirror 6 — dynamic import from esm.sh
+// CodeMirror 6 — self-hosted bundle (assets/vendor/, see its README), so
+// opening the playground never contacts a third-party CDN.
 
-const CM_VER = {
-  state: "6.5.0",
-  view: "6.36.4",
-  commands: "6.7.1",
-  language: "6.10.3",
-  autocomplete: "6.18.3",
-  search: "6.5.7",
-  lint: "6.8.4",
-  highlight: "1.2.1",
-};
-
-const ESM = (pkg, ver, deps = []) => {
-  const url = new URL(`https://esm.sh/${pkg}@${ver}`);
-  if (deps.length) url.searchParams.set("deps", deps.join(","));
-  return url.toString();
-};
-
-const baseDep = `@codemirror/state@${CM_VER.state}`;
-const viewDep = `@codemirror/view@${CM_VER.view}`;
-const langDep = `@codemirror/language@${CM_VER.language}`;
+const CODEMIRROR_BUNDLE = new URL("./vendor/codemirror.js", import.meta.url).href;
 
 async function loadCodeMirror() {
-  const [
-    state, view, commands, lang, autocomplete, search, lint, highlight,
-  ] = await Promise.all([
-    import(ESM("@codemirror/state", CM_VER.state)),
-    import(ESM("@codemirror/view", CM_VER.view, [baseDep])),
-    import(ESM("@codemirror/commands", CM_VER.commands, [baseDep, viewDep])),
-    import(ESM("@codemirror/language", CM_VER.language, [baseDep, viewDep])),
-    import(ESM("@codemirror/autocomplete", CM_VER.autocomplete, [baseDep, viewDep, langDep])),
-    import(ESM("@codemirror/search", CM_VER.search, [baseDep, viewDep])),
-    import(ESM("@codemirror/lint", CM_VER.lint, [baseDep, viewDep])),
-    import(ESM(`@lezer/highlight`, CM_VER.highlight)),
-  ]);
+  const { state, view, commands, lang, autocomplete, search, lint, highlight } = await import(CODEMIRROR_BUNDLE);
   return { state, view, commands, lang, autocomplete, search, lint, highlight };
 }
 
@@ -1159,6 +1131,10 @@ const $ = (id) => document.getElementById(id);
 // Inspect, and bridges the DevTools global hook to the parent window so the
 // parent-mounted panel still sees the app.
 const RUNTIME_URL = new URL("../../dist/aktion.js", import.meta.url).href;
+// The preview is its own document, so it needs its own copy of the page's
+// self-hosted stylesheets: Font Awesome (the marker attribute makes the runtime
+// reuse it instead of fetching the CDN build) and the built-in theme fonts.
+const VENDOR_URL = new URL("./vendor/", import.meta.url).href;
 let previewFrame = null;
 let previewApp = null; // the <aktion-app> inside the iframe (formerly #pg-target)
 let _frameReadyResolve;
@@ -1209,6 +1185,8 @@ function initPreviewFrame(accessPolicy = "all") {
   previewFrame.srcdoc = [
     "<!doctype html><html><head><meta charset='utf-8'>",
     "<meta name='viewport' content='width=device-width, initial-scale=1'>",
+    "<link rel='stylesheet' href='" + VENDOR_URL + "fontawesome/css/all.min.css' data-rui-font-awesome>",
+    "<link rel='stylesheet' href='" + VENDOR_URL + "fonts/fonts.css'>",
     "<style>html,body{margin:0;padding:0;background:transparent}aktion-app{display:block;min-height:100vh}body.pg-inspecting,body.pg-inspecting *{cursor:crosshair!important}</style>",
     // Mirror the DevTools global hook to the parent so the parent-mounted panel
     // sees this app. A live accessor keeps them in sync regardless of when
@@ -4379,7 +4357,7 @@ function initPlayground(cm) {
   });
 
   $("pg-theme").addEventListener("change", (e) => {
-    setRendererTheme(e.target.value);
+    setRendererTheme(e.target.value, { persist: true });
   });
 
   // Runtime attribute toggles. Each flips one `<aktion-app>` attribute and then
@@ -4392,7 +4370,7 @@ function initPlayground(cm) {
   // Mode buttons
   for (const btn of document.querySelectorAll(".pg-iconbtn[data-mode]")) {
     btn.addEventListener("click", () => {
-      applyViewMode(btn.dataset.mode);
+      applyViewMode(btn.dataset.mode, { persist: true });
     });
   }
 
@@ -5210,7 +5188,9 @@ function initPlayground(cm) {
     return window.matchMedia("(max-width: 880px)").matches ? "split-v" : "split-h";
   }
 
-  function applyViewMode(mode) {
+  // The layout / theme preferences below are saved to localStorage only when the
+  // visitor changes them (`persist: true`), never while restoring or defaulting.
+  function applyViewMode(mode, { persist = false } = {}) {
     if (!["split-h", "split-v", "editor-only", "viewer-only"].includes(mode)) {
       mode = "split-h";
     }
@@ -5220,7 +5200,7 @@ function initPlayground(cm) {
     for (const btn of document.querySelectorAll(".pg-iconbtn[data-mode]")) {
       btn.setAttribute("aria-pressed", btn.dataset.mode === mode ? "true" : "false");
     }
-    lsWrite(LS.mode, mode);
+    if (persist) lsWrite(LS.mode, mode);
     if (mode === "split-h") {
       applySplitRatio("split-h", readSplitRatio(LS.split));
     } else if (mode === "split-v") {
@@ -5234,16 +5214,16 @@ function initPlayground(cm) {
     return clampSplitRatio(parsed);
   }
 
-  function applySplitRatio(mode, ratio) {
+  function applySplitRatio(mode, ratio, { persist = false } = {}) {
     const ws = $("pg-workspace");
     const safe = clampSplitRatio(ratio);
     const template = `${safe}fr ${SPLIT_GUTTER} ${1 - safe}fr`;
     if (mode === "split-h") {
       ws.style.setProperty("--pg-split", template);
-      lsWrite(LS.split, String(safe));
+      if (persist) lsWrite(LS.split, String(safe));
     } else if (mode === "split-v") {
       ws.style.setProperty("--pg-split-v", template);
-      lsWrite(LS.splitV, String(safe));
+      if (persist) lsWrite(LS.splitV, String(safe));
     }
   }
 
@@ -5288,13 +5268,13 @@ function initPlayground(cm) {
     }
   }
 
-  function setRendererTheme(name) {
+  function setRendererTheme(name, { persist = false } = {}) {
     // No-op on the inner app until the iframe is ready; the bootstrap
     // re-applies the persisted theme via `frameReady` once it exists.
     getTarget()?.setAttribute("theme", name);
     $("pg-theme").value = name;
     $("pg-pill-theme").textContent = name;
-    lsWrite(LS.theme, name);
+    if (persist) lsWrite(LS.theme, name);
   }
 
   /* ---- Runtime attributes ------------------------------------------------
@@ -5415,10 +5395,10 @@ function initPlayground(cm) {
     const layout = document.querySelector(".layout");
     if (!layout) return;
     const next = layout.getAttribute("data-sidebar-collapsed") !== "true";
-    applySidebarCollapsed(next);
+    applySidebarCollapsed(next, { persist: true });
   }
 
-  function applySidebarCollapsed(collapsed) {
+  function applySidebarCollapsed(collapsed, { persist = false } = {}) {
     const layout = document.querySelector(".layout");
     if (!layout) return;
     layout.setAttribute("data-sidebar-collapsed", collapsed ? "true" : "false");
@@ -5427,7 +5407,7 @@ function initPlayground(cm) {
       btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
       btn.title = collapsed ? "Show file explorer" : "Hide file explorer";
     }
-    lsWrite(LS.sidebarCollapsed, collapsed ? "true" : "false");
+    if (persist) lsWrite(LS.sidebarCollapsed, collapsed ? "true" : "false");
   }
 
   function applyInspectUI(on) {
@@ -5930,9 +5910,9 @@ function initPlayground(cm) {
       if (!dragging) return;
       const rect = ws.getBoundingClientRect();
       if (ws.dataset.mode === "split-h") {
-        applySplitRatio("split-h", (e.clientX - rect.left) / rect.width);
+        applySplitRatio("split-h", (e.clientX - rect.left) / rect.width, { persist: true });
       } else if (ws.dataset.mode === "split-v") {
-        applySplitRatio("split-v", (e.clientY - rect.top) / rect.height);
+        applySplitRatio("split-v", (e.clientY - rect.top) / rect.height, { persist: true });
       }
     };
     const onUp = (e) => {
@@ -5954,7 +5934,7 @@ function initPlayground(cm) {
       const delta = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -0.05 : 0.05;
       const mode = ws.dataset.mode === "split-v" ? "split-v" : "split-h";
       const lsKey = mode === "split-v" ? LS.splitV : LS.split;
-      applySplitRatio(mode, readSplitRatio(lsKey) + delta);
+      applySplitRatio(mode, readSplitRatio(lsKey) + delta, { persist: true });
       e.preventDefault();
     });
   }

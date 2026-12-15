@@ -93,10 +93,21 @@ jobs:
       #    default of `sizes`): a 2x capture of a 31,000 px page would double
       #    the pixels and the parts.
       #  - no-desktop: only the look of this call, not the 7 stock desktop sizes.
+      #  - pre-script-path: the docs block third-party content (sample photos,
+      #    a map, public APIs) until a visitor accepts it. The screenshots are
+      #    meant to show that content, so the script records the consent in
+      #    localStorage before each capture.
+      - name: Check out the screenshot helper script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
       - name: Desktop, light theme
         uses: Primajin/screenshots-ci-action@v4
         with:
           url: ${{ env.SHOWCASE_URL }}?theme=light&capture=1
+          pre-script-path: .github/scripts/accept-third-party-content.mjs
           no-desktop: true
           sizes: 1440x900
           context-options: '{"colorScheme": "light", "reducedMotion": "reduce"}'
@@ -124,6 +135,7 @@ jobs:
         uses: Primajin/screenshots-ci-action@v4
         with:
           url: ${{ env.SHOWCASE_URL }}?theme=dark&capture=1
+          pre-script-path: .github/scripts/accept-third-party-content.mjs
           no-desktop: true
           sizes: 1440x900
           context-options: '{"colorScheme": "dark", "reducedMotion": "reduce"}'
@@ -146,6 +158,7 @@ jobs:
         uses: Primajin/screenshots-ci-action@v4
         with:
           url: ${{ env.SHOWCASE_URL }}?theme=light&capture=1
+          pre-script-path: .github/scripts/accept-third-party-content.mjs
           no-desktop: true
           sizes: 390x844:mobile
           context-options: '{"colorScheme": "light", "reducedMotion": "reduce"}'
