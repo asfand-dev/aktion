@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>JavaScript interactions · Aktion</title>
   <meta name="description" content="Aktion has JavaScript syntax — inside action, $effect, and lambda bodies you get the full JavaScript language and, by default, the entire browser global surface: dialogs, fetch, crypto, Intl, timers, window, and document, with no imports. Bodies run synchronously, so async work is callback-shaped; a global access policy or a server render narrows what resolves." />
   <script>
@@ -16,7 +17,8 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
   <style>
     /* Live layout demo: code on the left, rendered output on the right. */
     .lay-demo {

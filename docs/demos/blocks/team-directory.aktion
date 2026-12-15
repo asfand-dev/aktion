@@ -5,12 +5,12 @@ $app(Column([header, stats, toolbar, grid, drawer], { gap: "lg", padding: "md" }
 people = [
   { id: "p1", name: "Ada Lovelace", role: "Engineering Lead", dept: "Engineering", email: "ada@acme.io", location: "London", status: "online" },
   { id: "p2", name: "Grace Hopper", role: "Director of Eng", dept: "Engineering", email: "grace@acme.io", location: "New York", status: "busy" },
-  { id: "p3", name: "Don Norman", role: "Head of Design", dept: "Design", email: "don@acme.io", location: "San Diego", status: "online" },
-  { id: "p4", name: "Julie Zhuo", role: "Product Designer", dept: "Design", email: "julie@acme.io", location: "Remote", status: "away" },
-  { id: "p5", name: "Brian Chesky", role: "VP Product", dept: "Product", email: "brian@acme.io", location: "Berlin", status: "online" },
-  { id: "p6", name: "Melanie Perkins", role: "Product Manager", dept: "Product", email: "mel@acme.io", location: "Sydney", status: "offline" },
-  { id: "p7", name: "Seth Godin", role: "Marketing Lead", dept: "Marketing", email: "seth@acme.io", location: "Boston", status: "online" },
-  { id: "p8", name: "Ann Handley", role: "Content Strategist", dept: "Marketing", email: "ann@acme.io", location: "Remote", status: "busy" }
+  { id: "p3", name: "Daniel Okoye", role: "Head of Design", dept: "Design", email: "daniel@acme.io", location: "San Diego", status: "online" },
+  { id: "p4", name: "Mei Tanaka", role: "Product Designer", dept: "Design", email: "mei@acme.io", location: "Remote", status: "away" },
+  { id: "p5", name: "Bruno Costa", role: "VP Product", dept: "Product", email: "bruno@acme.io", location: "Berlin", status: "online" },
+  { id: "p6", name: "Maya Pereira", role: "Product Manager", dept: "Product", email: "maya@acme.io", location: "Sydney", status: "offline" },
+  { id: "p7", name: "Sam Whitaker", role: "Marketing Lead", dept: "Marketing", email: "sam@acme.io", location: "Boston", status: "online" },
+  { id: "p8", name: "Anika Hansen", role: "Content Strategist", dept: "Marketing", email: "anika@acme.io", location: "Remote", status: "busy" }
 ]
 
 $q = ""

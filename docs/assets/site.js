@@ -25,6 +25,15 @@ function importLibrary() {
    Source of truth: site navigation
    --------------------------------------------------------------------------- */
 
+// Shared by the sidebar's "Legal" group and the footer on every docs page.
+const LEGAL_LINKS = [
+  { href: "legal-notice.html", label: "Legal notice" },
+  { href: "privacy.html", label: "Privacy policy" },
+  { href: "cookies.html", label: "Cookies & storage" },
+  { href: "terms.html", label: "Terms of use" },
+  { href: "licenses.html", label: "Licenses" },
+];
+
 const NAV_GROUPS = [
   {
     label: "Getting Started",
@@ -96,10 +105,11 @@ const NAV_GROUPS = [
       { href: "chat-bot.html", label: "Chat bot", badge: "AI" },
     ],
   },
+  { label: "Legal", items: LEGAL_LINKS },
 ];
 
 const PRIMARY_TABS = [
-  { href: "index.html",      label: "Docs",       matches: ["index.html", "get-started.html", "frameworks.html", "migration-guide.html", "language.html", "language-reference.html", "modules.html", "layout.html", "sx.html", "hooks.html", "stores.html", "forms.html", "actions.html", "http.html", "javascript-interactions.html", "side-effects.html", "interop.html", "ui-providers.html", "custom-components.html", "head.html", "routing.html", "testing.html", "devtools.html", "reactivity.html", "performance.html", "troubleshooting.html", "errors.html", "typescript.html", "accessibility.html", "security.html", "deployment.html", "llm-integration.html"] },
+  { href: "index.html",      label: "Docs",       matches: ["index.html", "get-started.html", "frameworks.html", "migration-guide.html", "language.html", "language-reference.html", "modules.html", "layout.html", "sx.html", "hooks.html", "stores.html", "forms.html", "actions.html", "http.html", "javascript-interactions.html", "side-effects.html", "interop.html", "ui-providers.html", "custom-components.html", "head.html", "routing.html", "testing.html", "devtools.html", "reactivity.html", "performance.html", "troubleshooting.html", "errors.html", "typescript.html", "accessibility.html", "security.html", "deployment.html", "llm-integration.html", ...LEGAL_LINKS.map((link) => link.href)] },
   { href: "components.html", label: "Components", matches: ["components.html"] },
   { href: "themes.html",     label: "Themes",     matches: ["themes.html", "theme-generator.html", "brand-themes.html"] },
   { href: "live-demos.html", label: "Demos",      matches: ["live-demos.html"] },
@@ -154,8 +164,13 @@ const PAGE_KEYWORDS = {
   "typescript.html": "typescript types public api componentspec helpers interceptors host event payloads subpath entry test devtools language vite aktionelement typed wrapper",
   "accessibility.html": "accessibility a11y wcag aria keyboard screen reader focus trap modal toast role status alert navlink aria-current contrast theme",
   "security.html": "security trust model threat model setglobalaccesspolicy getglobalaccesspolicy global access policy safe all allow-list sandbox untrusted program prompt injection eval function sanitiser sanitizer sanitisehref sanitiseimagesrc sanitisesvgmarkup sanitisecsslength xss shadow dom boundary iframe csp unsafe-eval interceptors ssr rendertostring prototype pollution csv formula injection noopener noreferrer cookies samesite reporting vulnerability",
-  "deployment.html": "production deployment ssr hydration serializestate hydratestate csp unsafe-eval integrity subresource cdn caching edge function streaming telemetry error reporting",
+  "deployment.html": "production deployment ssr hydration serializestate hydratestate csp unsafe-eval integrity subresource cdn caching edge function streaming telemetry error reporting privacy gdpr self-host self-hosting fonts font awesome dicebear avatar openstreetmap map third-party",
   "llm-integration.html": "llm integration openai anthropic openrouter bedrock streaming appendchunk system prompt getsystemprompt chat mode interceptors assistant-message delta protocol",
+  "legal-notice.html": "legal notice impressum imprint provider contact address publisher responsible ddg",
+  "privacy.html": "privacy policy gdpr dsgvo data protection personal data ip address hosting github pages openrouter third-party content consent rights erasure access complaint",
+  "cookies.html": "cookies local storage localstorage consent banner third-party content withdraw tddg ttdsg tracking analytics",
+  "terms.html": "terms of use terms of service conditions liability warranty acceptable use ai generated output chat bot playground",
+  "licenses.html": "licenses licences mit open source attribution notices font awesome fonts ofl codemirror lottie trademarks",
 };
 
 /* ---------------------------------------------------------------------------
@@ -221,7 +236,12 @@ function getSavedDocTheme() {
   try { return localStorage.getItem("doc-theme"); } catch { return null; }
 }
 
-function applyDocTheme(theme) {
+/**
+ * Apply the docs light / dark theme. The choice is written to localStorage only
+ * when the visitor made it (`persist`), never for a theme derived from the
+ * system setting: nothing is stored on the device until the visitor asks.
+ */
+function applyDocTheme(theme, { persist = false } = {}) {
   document.documentElement.setAttribute("data-doc-theme", theme);
   setTimeout(() => {
     // Pages that own their renderer theme (playground, chat bot) set
@@ -234,7 +254,9 @@ function applyDocTheme(theme) {
       output.style.background = theme === "light" ? "white" : "black";
     });
   }, 500);
-  try { localStorage.setItem("doc-theme", theme); } catch { /* ignore */ }
+  if (persist) {
+    try { localStorage.setItem("doc-theme", theme); } catch { /* ignore */ }
+  }
 }
 
 function resolveInitialDocTheme() {
@@ -246,7 +268,7 @@ function resolveInitialDocTheme() {
 function setupDocThemeToggle(button) {
   button.addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-doc-theme") === "dark" ? "light" : "dark";
-    applyDocTheme(next);
+    applyDocTheme(next, { persist: true });
   });
 }
 
@@ -492,6 +514,22 @@ function buildToc() {
     { rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue("--doc-topbar-h")) + 16}px 0px -65% 0px`, threshold: [0, 1] },
   );
   headings.forEach((h) => observer.observe(h));
+}
+
+/* ---------------------------------------------------------------------------
+   Footer: the legal links must be reachable from every page.
+   --------------------------------------------------------------------------- */
+
+function renderFooter() {
+  const main = document.querySelector("main");
+  if (!main || main.querySelector(".site-footer")) return;
+
+  const links = el("nav", { "aria-label": "Legal" });
+  for (const link of LEGAL_LINKS) links.appendChild(el("a", { href: link.href }, link.label));
+
+  main.appendChild(
+    el("footer", { class: "site-footer" }, el("span", {}, "© 2026 Aktion contributors · MIT License"), links),
+  );
 }
 
 /* ---------------------------------------------------------------------------
@@ -1060,6 +1098,7 @@ function init() {
     safely("topbar", buildTopbar);
     safely("sidebar", renderSidebar);
     safely("breadcrumb", renderBreadcrumb);
+    safely("footer", renderFooter);
   }
 
   safely("wide-tables", wrapWideTables);

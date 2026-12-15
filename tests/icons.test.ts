@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   FONT_AWESOME_CDN_URL,
   FONT_AWESOME_VERSION,
@@ -116,5 +116,58 @@ describe("ensureFontAwesomeLoaded", () => {
     } finally {
       if (happyDomMarker !== undefined) globalAsAny.happyDOM = happyDomMarker;
     }
+  });
+
+  describe("when the page ships its own Font Awesome stylesheet", () => {
+    const SELF_HOSTED_HREF = "/vendor/fontawesome/css/all.min.css";
+    const happyDomOff = (): (() => void) => {
+      const g = globalThis as { happyDOM?: unknown };
+      const marker = g.happyDOM;
+      delete g.happyDOM;
+      return () => { if (marker !== undefined) g.happyDOM = marker; };
+    };
+    const clearMarkedLinks = (): void => {
+      document.querySelectorAll("link[data-rui-font-awesome]").forEach((node) => node.remove());
+    };
+
+    afterEach(clearMarkedLinks);
+
+    it("never adds the CDN stylesheet and mirrors the page's own link into the shadow root", () => {
+      const restore = happyDomOff();
+      try {
+        clearMarkedLinks();
+        const own = document.createElement("link");
+        own.rel = "stylesheet";
+        own.setAttribute("href", SELF_HOSTED_HREF);
+        own.setAttribute("data-rui-font-awesome", "");
+        document.head.appendChild(own);
+
+        const shadow = document.createElement("div").attachShadow({ mode: "open" });
+        ensureFontAwesomeLoaded(shadow);
+        ensureFontAwesomeLoaded(shadow);
+
+        const docLinks = document.head.querySelectorAll("link[data-rui-font-awesome]");
+        const shadowLinks = shadow.querySelectorAll("link[data-rui-font-awesome]");
+        expect(docLinks.length).toBe(1);
+        expect(shadowLinks.length).toBe(1);
+        expect(shadowLinks[0].getAttribute("href")).toBe(SELF_HOSTED_HREF);
+        expect(document.querySelector(`link[href="${FONT_AWESOME_CDN_URL}"]`)).toBeNull();
+        expect(shadow.querySelector(`link[href="${FONT_AWESOME_CDN_URL}"]`)).toBeNull();
+      } finally {
+        restore();
+      }
+    });
+
+    it("keeps the CDN behaviour for a shadow root created before any page link exists", () => {
+      const restore = happyDomOff();
+      try {
+        clearMarkedLinks();
+        const shadow = document.createElement("div").attachShadow({ mode: "open" });
+        ensureFontAwesomeLoaded(shadow);
+        expect(shadow.querySelector("link[data-rui-font-awesome]")?.getAttribute("href")).toBe(FONT_AWESOME_CDN_URL);
+      } finally {
+        restore();
+      }
+    });
   });
 });

@@ -12,7 +12,7 @@ import "../src/index.js";
 import { serializeSx } from "../src/library/sx.js";
 import { isResponsiveMap, responsiveClassFor } from "../src/library/responsive-style.js";
 import { registerIcons, getCustomIcon } from "../src/icons/index.js";
-import { buildFontUrl } from "../src/theme/fonts.js";
+import { buildFontUrl, loadFonts } from "../src/theme/fonts.js";
 
 const flush = (): Promise<void> =>
   new Promise<void>((resolve) => queueMicrotask(() => resolve()));
@@ -203,6 +203,41 @@ describe("custom font loading (I.7)", () => {
 $app(Text("hello"))`);
     await settle();
     expect(el.shadowRoot?.textContent).toContain("hello");
+  });
+});
+
+describe("self-hosted fonts are never requested from Google Fonts", () => {
+  const addStylesheet = (css: string, attrs: Record<string, string> = {}): HTMLStyleElement => {
+    const style = document.createElement("style");
+    for (const [name, value] of Object.entries(attrs)) style.setAttribute(name, value);
+    style.textContent = css;
+    document.head.appendChild(style);
+    return style;
+  };
+  const fontFace = (family: string): string => `@font-face { font-family: "${family}"; src: url(/${family}.woff2); }`;
+
+  afterEach(() => { document.head.querySelectorAll("style").forEach((node) => node.remove()); });
+
+  it("leaves out a family the page declares with @font-face, whatever its casing", () => {
+    addStylesheet(fontFace("inter"));
+    const url = loadFonts({ import: ["Inter:400,700", "Libre Baskerville:400"] });
+    expect(url).toContain("family=Libre+Baskerville");
+    expect(url).not.toContain("Inter");
+  });
+
+  it("requests nothing when every family is already self-hosted", () => {
+    addStylesheet(`${fontFace("Fira Sans")} ${fontFace("Fira Code")}`);
+    expect(loadFonts({ import: ["Fira Sans:400", "Fira Code:500"] })).toBe("");
+  });
+
+  it("still requests a family that is not declared", () => {
+    addStylesheet(fontFace("Inter"));
+    expect(loadFonts({ import: "Space Grotesk:500" })).toContain("family=Space+Grotesk");
+  });
+
+  it("ignores @font-face rules in stylesheets this module injected itself", () => {
+    addStylesheet(fontFace("Cormorant Garamond"), { "data-rui-font": "" });
+    expect(loadFonts({ import: "Cormorant Garamond:400" })).toContain("family=Cormorant+Garamond");
   });
 });
 

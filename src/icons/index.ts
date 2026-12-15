@@ -8,6 +8,15 @@
  * The custom element auto-loads the CDN stylesheet on connect (once per
  * page and once per shadow root) so host apps do not have to add anything
  * to make icons render.
+ *
+ * Hosts that must not contact a third-party CDN (privacy law, strict CSP,
+ * offline apps) self-host Font Awesome and add one marked stylesheet to
+ * `<head>`:
+ *
+ *     <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" data-rui-font-awesome>
+ *
+ * The runtime then loads no CDN stylesheet and reuses that URL inside each
+ * shadow root.
  */
 
 import { isRenderableSvgMarkup } from "../library/svg-sanitizer.js";
@@ -24,7 +33,7 @@ export const FONT_AWESOME_VERSION = "6.7.2";
  * rendering for every consumer, and the digest must be verified against the
  * exact file the pinned version serves before it can be asserted here. Set it
  * (`sha384-…`) to have the browser reject a tampered stylesheet, or self-host
- * the CSS and never call `ensureFontAwesomeLoaded`.
+ * the CSS and mark the `<link>` with `data-rui-font-awesome` (see above).
  */
 export const FONT_AWESOME_CDN_INTEGRITY = "";
 
@@ -40,9 +49,13 @@ export const SUPPORTED_VARIANTS: ReadonlySet<string> = new Set(["solid", "regula
 const DEFAULT_VARIANT = "solid";
 
 /**
- * Inject the Font Awesome stylesheet into `document.head` (once per page)
- * and into the given shadow root (once per instance) so icon classes
+ * Make the Font Awesome stylesheet available in `document.head` (once per
+ * page) and in the given shadow root (once per instance) so icon classes
  * resolve both outside and inside the custom element.
+ *
+ * A `<link data-rui-font-awesome>` the host page already provides takes the
+ * place of the CDN stylesheet: nothing is fetched from the CDN, and the host's
+ * URL is reused inside the shadow root.
  *
  * Safe to call from every `connectedCallback`.
  */
@@ -60,10 +73,23 @@ function injectLink(root: ParentNode, doc: Document): void {
   // render icons into anyway.
   if (isHappyDomEnvironment()) return;
 
-  const existing = root.querySelector(
-    `link[${LINK_MARKER_ATTR}="${FONT_AWESOME_VERSION}"]`,
-  );
-  if (existing) return;
+  // Any marked link counts — ours (marker value = version) or the host's own
+  // self-hosted one (bare marker) — so the CDN is never added next to it.
+  if (root.querySelector(`link[${LINK_MARKER_ATTR}]`)) return;
+
+  // A host-provided stylesheet is mirrored as-is (same URL, same CORS and
+  // integrity attributes), so the shadow root shares the page's cache entry.
+  const hostLink = doc.head?.querySelector(`link[${LINK_MARKER_ATTR}]`);
+  const link = hostLink ? (hostLink.cloneNode(false) as HTMLLinkElement) : createCdnLink(doc);
+  try {
+    root.appendChild(link);
+  } catch {
+    // Defensive: some DOM implementations may still throw when appending an
+    // external stylesheet. Production browsers never throw here.
+  }
+}
+
+function createCdnLink(doc: Document): HTMLLinkElement {
   const link = doc.createElement("link");
   link.rel = "stylesheet";
   link.href = FONT_AWESOME_CDN_URL;
@@ -71,17 +97,12 @@ function injectLink(root: ParentNode, doc: Document): void {
   // whoever controls the CDN controls CSS in this document. `crossorigin`
   // is required for SRI to be enforced, and `referrerpolicy` avoids leaking
   // the host URL to the CDN. Hosts that cannot accept the CDN at all should
-  // self-host the stylesheet and skip `ensureFontAwesomeLoaded`.
+  // self-host the stylesheet and mark it with `data-rui-font-awesome`.
   link.crossOrigin = "anonymous";
   link.referrerPolicy = "no-referrer";
   if (FONT_AWESOME_CDN_INTEGRITY) link.integrity = FONT_AWESOME_CDN_INTEGRITY;
   link.setAttribute(LINK_MARKER_ATTR, FONT_AWESOME_VERSION);
-  try {
-    root.appendChild(link);
-  } catch {
-    // Defensive: some DOM implementations may still throw when appending an
-    // external stylesheet. Production browsers never throw here.
-  }
+  return link;
 }
 
 function isHappyDomEnvironment(): boolean {

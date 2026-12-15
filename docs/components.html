@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>Components · Aktion</title>
   <meta name="description" content="Browse every built-in Aktion component with a live preview, then open one for its signature, props and source." />
   <script>
@@ -17,6 +18,8 @@
   </script>
   <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
   <link rel="stylesheet" href="assets/components-page.css?v=2026.08.07c" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
 </head>
 <body data-page="components">
   <div class="layout" data-wide="true">
@@ -135,7 +138,7 @@ el.registerComponents([ProductTile]);</code></pre>
 
   <!-- lottie-web so the Lottie sample actually animates; the component falls
        back to its poster when window.lottie is absent. -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+  <script src="assets/vendor/lottie/lottie.min.js"></script>
   <script type="module" src="assets/components-page.js?v=2026.08.07c"></script>
   <script type="module" src="assets/site.js?v=2026.08.07"></script>
 </body>

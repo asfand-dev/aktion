@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
   <title>Themes · Aktion</title>
   <meta name="description" content="Ship Aktion apps with eleven built-in themes under fifteen names — light, dark, soft, faithful re-creations of shadcn/ui, Material UI and HeroUI in light and dark, and Signal, a dense instrument-console theme for dashboards and ops — switch with one attribute, and override any of the 113 design tokens in-program with $theme({...}): colours, radius, typography, spacing, shadows, gradients, layers, motion." />
   <script>
@@ -16,7 +17,8 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
   <style>
     /* Live layout demo: code on the left, rendered output on the right. */
     .lay-demo {
@@ -279,12 +281,14 @@
           <code>$theme({ fonts: { import: ["Quicksand:400,600"] } })</code>.
         </p>
         <p>
-          <strong>3. It is an outbound request.</strong> Allow
+          <strong>3. It is an outbound request.</strong> It shares the visitor&rsquo;s
+          IP address with Google, and you must allow
           <code>fonts.googleapis.com</code> in <code>style-src</code> and
           <code>fonts.gstatic.com</code> in <code>font-src</code> in your
-          <a href="deployment.html#csp">CSP</a>. Offline or air&#8209;gapped? Self&#8209;host
-          the families and set <code>font.family</code> / <code>font.familyHeading</code>
-          yourself instead of relying on the automatic load.
+          <a href="deployment.html#csp">CSP</a>. To avoid the request, declare the
+          families yourself with <code>@font-face</code>: a family the page
+          already declares is never requested. See
+          <a href="deployment.html#privacy-fonts">Privacy &amp; self-hosting</a>.
         </p>
       </div>
       <p>
