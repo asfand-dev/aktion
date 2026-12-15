@@ -222,3 +222,20 @@ describe("getRenameEdits", () => {
     expect(result.error).toBeDefined();
   });
 });
+
+describe("atoms declared with a keyword (`let $x`, `export const $x`)", () => {
+  const SRC = ['let $count = 0', 'export let $open', 'const $tag = "a"', "function f() {", "  let $inner = 1", "}", "$count = $count + 1"].join("\n");
+
+  it("are document symbols, top-level only", () => {
+    expect(getDocumentSymbols(SRC).map((s) => s.name)).toEqual(["$count", "$open", "$tag", "f"]);
+  });
+
+  it("rename reaches the declaration and every use", () => {
+    const edits = getRenameEdits(SRC, { line: 1, column: 6 }, "$total");
+    expect(edits?.edits.map((e) => e.range.start.line)).toEqual([1, 7, 7]);
+  });
+
+  it("the keyword form and the bare form are the same symbol", () => {
+    expect(getDocumentSymbols("let $a = 1\n").map((s) => s.name)).toEqual(getDocumentSymbols("$a = 1\n").map((s) => s.name));
+  });
+});
