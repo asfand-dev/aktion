@@ -5,10 +5,10 @@
 
 import { base } from "./api.aktion"
 
-export $todos = $http({ url: base + "/todos" })
-export $draft = ""
-export $editingId = null
-export $editTitle = ""
+export let $todos = $http({ url: base + "/todos" })
+export let $draft = ""
+export let $editingId = null
+export let $editTitle = ""
 
 export function addTodo() {
   if (!$draft.trim()) { return }

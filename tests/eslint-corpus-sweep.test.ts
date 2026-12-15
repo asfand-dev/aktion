@@ -82,6 +82,7 @@ const TARGET_RULES = [
   "unicorn/no-optional-chaining-on-undeclared-variable",
   "unicorn/no-top-level-side-effects",
   "unicorn/switch-case-braces",
+  "unicorn/consistent-boolean-name",
 ] as const;
 
 /**

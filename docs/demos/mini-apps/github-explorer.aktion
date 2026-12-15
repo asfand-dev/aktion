@@ -3,11 +3,11 @@
 // Uses: $query({ infinite }) with loadMore/hasMore, OnIntersect auto-load, RelativeTime, sx.
 $app(Column([header, searchRow, view], { gap: "lg", padding: "md" }))
 
-$q = "web framework"
-$term = "web framework"
+let $q = "web framework"
+let $term = "web framework"
 
 // `infinite` makes .data a flat list across pages; loadMore() appends the next page.
-$repos = $query({
+let $repos = $query({
   url: `https://api.github.com/search/repositories?q=${encodeURIComponent($term)}&sort=stars&order=desc`,
   key: `gh-search-${$term}`,
   ttl: 300000,
@@ -21,19 +21,19 @@ $repos = $query({
 
 function search() { if ($q) $term = $q }
 
-fmt = n => $util.format(n, "compact")
+const fmt = n => $util.format(n, "compact")
 
-header = PageHeader("GitHub Explorer", {
+const header = PageHeader("GitHub Explorer", {
   subtitle: "Search repositories · sorted by stars · infinite scroll",
   badge: Badge("Live API", { tone: "success", icon: "code-branch" })
 })
 
-searchRow = Row([
+const searchRow = Row([
   StackItem(SearchBar("q", { placeholder: "Search repos… e.g. game engine, cli tool", value: $q, onSubmit: search }), { grow: 1 }),
   Button("Search", { onClick: search, variant: "primary", icon: "magnifying-glass" })
 ], { gap: "sm", align: "end" })
 
-repoCard = (r, i) => Card([
+const repoCard = (r, i) => Card([
   Row([
     Avatar(r.owner.login, { src: r.owner.avatar_url, size: "sm" }),
     StackItem(Column([
@@ -53,7 +53,7 @@ repoCard = (r, i) => Card([
   sx: { states: { hover: { translateY: "-2px", shadow: "md" } } }
 })
 
-results = Column([
+const results = Column([
   Grid(($repos.data ?? []).map((r, i) => repoCard(r, i)), { columns: { base: 1, md: 2, lg: 3 }, gap: "md" }),
   // The button doubles as a sentinel: scrolling it into view loads the next page automatically.
   Show($repos.hasMore, {
@@ -69,7 +69,7 @@ results = Column([
   })
 ], { gap: "lg" })
 
-view = Async($repos, {
+const view = Async($repos, {
   loading: LoadingState("Searching GitHub…", { description: `Looking for "${$term}"` }),
   error: ErrorState("Search failed", { description: "GitHub rate-limits anonymous searches — wait a minute and retry.", actions: [Button("Retry", { onClick: () => $repos.refetch(), variant: "primary", icon: "rotate-right" })] }),
   data: Show(($repos.data ?? []).length > 0, {

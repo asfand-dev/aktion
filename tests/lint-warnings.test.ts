@@ -43,7 +43,7 @@ describe("#8 lint warnings — shadowed i18n binding", () => {
   it("does NOT warn when there is no $i18n in the program", () => {
     // A plain `t => …` is the most common lambda param name — never flag it.
     const src = [
-      "items = []",
+      "const items = []",
       '$app(Column(items.map(t => Text(t.name))))',
     ].join("\n");
     expect(getLintWarnings(src)).toEqual([]);
@@ -52,7 +52,7 @@ describe("#8 lint warnings — shadowed i18n binding", () => {
   it("does NOT warn for unrelated names", () => {
     const src = [
       'const { t } = $i18n({ defaultLanguage: "en", translations: {} })',
-      "items = []",
+      "const items = []",
       '$app(Column(items.map(item => Text(t("label")))))',
     ].join("\n");
     expect(getLintWarnings(src)).toEqual([]);

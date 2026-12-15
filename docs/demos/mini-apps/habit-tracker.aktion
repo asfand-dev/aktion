@@ -2,9 +2,9 @@
 // Uses: $store({ persist, history }) with undo, Confetti at 100%, sx hover states.
 $app(Column([header, kpis, grid, heatCard, addCard], { gap: "lg", padding: "md" }))
 
-days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
-tracker = $store({
+const tracker = $store({
   persist: "habits.tracker",
   history: 25,
   habits: [
@@ -19,12 +19,12 @@ tracker = $store({
   add:    (s, h) => { s.habits = [...s.habits, h] },
   remove: (s, id) => { s.habits = s.habits.filter(h => h.id != id) }
 })
-$newHabit = ""
+let $newHabit = ""
 
-totalCells = tracker.habits.length * 7
-doneCells  = $util.sum(tracker.habits.map(h => h.done.filter(Boolean).length))
-pct        = totalCells > 0 ? Math.round((doneCells / totalCells) * 100) : 0
-perfectWeek = totalCells > 0 && doneCells == totalCells
+const totalCells = tracker.habits.length * 7
+const doneCells  = $util.sum(tracker.habits.map(h => h.done.filter(Boolean).length))
+const pct        = totalCells > 0 ? Math.round((doneCells / totalCells) * 100) : 0
+const perfectWeek = totalCells > 0 && doneCells == totalCells
 
 function streakOf(h) {
   let best = 0
@@ -42,7 +42,7 @@ function addHabit() {
   $newHabit = ""
 }
 
-header = PageHeader("Habit Tracker", {
+const header = PageHeader("Habit Tracker", {
   subtitle: "Tap a day to mark it done — streaks build automatically",
   badge: Badge(`${pct}% this week`, { tone: pct >= 70 ? "success" : pct >= 40 ? "warning" : "neutral" }),
   actions: [
@@ -51,27 +51,27 @@ header = PageHeader("Habit Tracker", {
   ]
 })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("Habits", { value: String(tracker.habits.length), icon: "list-check", tone: "primary" }),
   StatCard("Completed", { value: `${doneCells}/${totalCells}`, icon: "circle-check", tone: "success" }),
   StatCard("Best streak", { value: `${tracker.habits.length ? Math.max(...tracker.habits.map(h => streakOf(h))) : 0} days`, icon: "fire", tone: "warning" })
 ])
 
-dayToggle = (h, i) => IconButton(h.done[i] ? "circle-check" : "circle", {
+const dayToggle = (h, i) => IconButton(h.done[i] ? "circle-check" : "circle", {
   label: `${h.name} ${days[i]}`,
   variant: h.done[i] ? "primary" : "ghost",
   size: "sm",
   onClick: () => tracker.toggle(h.id, i)
 })
 
-habitRow = h => Box([Row([
+const habitRow = h => Box([Row([
   StackItem(Row([Icon(h.icon, { size: "sm" }), Text(h.name, { variant: "body-heavy" })], { gap: "sm", align: "center" }), { grow: 1, minWidth: "140px" }),
   Row(days.map((d, i) => dayToggle(h, i)), { gap: "xs" }),
   Badge(String(streakOf(h)), { tone: "warning", size: "sm", icon: "fire" }),
   IconButton("trash", { label: "Remove habit", variant: "ghost", size: "sm", onClick: () => tracker.remove(h.id) })
 ], { gap: "md", align: "center", wrap: true })], { padding: "sm", border: "subtle", sx: { states: { hover: { bg: "surface" } } } })
 
-grid = Card([
+const grid = Card([
   Row([
     StackItem(SectionHeader("This week", { eyebrow: "MON – SUN" }), { grow: 1 }),
     Show(perfectWeek, { children: Badge("Perfect week!", { tone: "success", icon: "trophy" }) })
@@ -84,14 +84,14 @@ grid = Card([
   })
 ])
 
-heatCard = Show(tracker.habits.length > 0, {
+const heatCard = Show(tracker.habits.length > 0, {
   children: Card([
     SectionHeader("Completion heatmap", { subtitle: "Darker = done" }),
     Heatmap(days, { yLabels: tracker.habits.map(h => h.name), values: tracker.habits.map(h => h.done.map(v => v ? 1 : 0)), tone: "success" })
   ], { animate: "fade-up" })
 })
 
-addCard = Card([
+const addCard = Card([
   SectionHeader("Add a habit", { eyebrow: "NEW" }),
   Row([
     StackItem(Input("newHabit", { placeholder: "e.g. Stretch for 5 minutes", value: $newHabit }), { grow: 1 }),

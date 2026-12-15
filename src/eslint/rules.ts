@@ -3,7 +3,7 @@ import type { Linter } from "eslint";
 /**
  * Rule overrides that are properties of the Aktion LANGUAGE ITSELF, not of
  * any one consumer's app — every consumer routing `.aktion` files through
- * `aktionProcessor` (see `processor.ts`) hits the same ten false positives
+ * `aktionProcessor` (see `processor.ts`) hits the same eleven false positives
  * / grammar incompatibilities, because they all stem from this repo's own
  * grammar (`src/parser/parser.ts`) or this repo's own component/reactivity
  * idiom (`src/library`, `src/runtime`), not from anything a consumer wrote.
@@ -125,6 +125,14 @@ export const aktionRecommendedRules: Linter.RulesRecord = {
   // (measured: 18 times across `create-aktion/template/todos-app` and
   // `chatbot`'s `store.aktion`).
   "unicorn/no-top-level-assignment-in-function": "off",
+  // GENUINE GRAMMAR INCOMPATIBILITY, found by `tests/eslint-corpus-sweep.test.ts`
+  // once the demo corpus was written with `let` / `const` (a keyword-less
+  // `$joined = false` is not a declaration, so the rule never saw it):
+  // `unicorn/consistent-boolean-name` wants a boolean named `isJoined` and its
+  // autofix renames the binding to `isIs$joined`. A `$` can only start a name
+  // in Aktion (a state atom), so the output does not parse. Measured on the
+  // corpus: it fires on every `let $x = false` atom.
+  "unicorn/consistent-boolean-name": "off",
 };
 
 /**

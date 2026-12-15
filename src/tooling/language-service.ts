@@ -70,11 +70,10 @@ export interface Diagnostic {
  */
 export interface LintOptions {
   /**
-   * Also report `bare-declaration`: a top-level binding written without
-   * `let` / `const`. Default `false` — the system prompt, the agent skill and the
-   * bundled demos all teach the keyword-less `$x = 0`, so reporting it by default
-   * would put a warning on every program an LLM is told to write. The
-   * `tools/validate-aktion*.mjs` CLIs turn it on.
+   * Report `bare-declaration`: a top-level binding written without
+   * `let` / `const`. Default `true`; pass `false` to turn it off. The keyword is
+   * optional to the runtime, but without it the source is not plain JavaScript.
+   * Warning only: parsing, linking and rendering are unchanged.
    */
   bareDeclarations?: boolean;
   /**
@@ -199,7 +198,7 @@ export function getDiagnostics(
  *     literal right after an unterminated statement. JavaScript continues the
  *     previous expression (`f⏎(1)` is `f(1)`); Aktion ends the statement at the
  *     line break, so it is two statements.
- *   - `bare-declaration` (opt-in: `{ bareDeclarations: true }`) — a top-level
+ *   - `bare-declaration` (on by default; `{ bareDeclarations: false }` turns it off) — a top-level
  *     binding written without `let` / `const`: `export B = 1`, `export $s = 4`, or the first `y = 4` of a name. The
  *     keyword is optional to the runtime (it changes nothing about reactivity),
  *     but without it the source is not plain JavaScript, and the formatter now
@@ -232,7 +231,7 @@ function lintProgram(
     ...lintAwaitedValue(program),
     ...lintInvalidRegExp(program),
     ...lintContinuationLine(program, source),
-    ...(options.bareDeclarations === true ? lintBareDeclarations(program, source) : []),
+    ...(options.bareDeclarations !== false ? lintBareDeclarations(program, source) : []),
     ...(options.importedStateWrites !== false ? lintImportedStateWrites(program) : []),
   ];
 }

@@ -12,7 +12,7 @@ $theme({
   radius: { md: "0.8rem" }
 })
 
-pages = $router({
+const pages = $router({
   "/": HomePage(),
   "/devices": DevicesPage(),
   "/energy": EnergyPage(),
@@ -20,7 +20,7 @@ pages = $router({
   default: HomePage()
 })
 
-topbar = TopBar("Casa", {
+const topbar = TopBar("Casa", {
   subtitle: "All systems normal",
   right: [Button("Add device", { icon: "plus", variant: "primary", size: "sm" })]
 })

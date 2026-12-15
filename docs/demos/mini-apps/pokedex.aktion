@@ -4,34 +4,34 @@
 // Uses: $query (cached, keyed by page), $http on-demand detail, Async states, Sheet, Progress.
 $app(Column([header, grid, pager, detailSheet], { gap: "lg", padding: "md" }))
 
-PER_PAGE = 24
-$page = 0
-$detailId = null
-$detail = null
+const PER_PAGE = 24
+let $page = 0
+let $detailId = null
+let $detail = null
 
-listUrl = `https://pokeapi.co/api/v2/pokemon?limit=${PER_PAGE}&offset=${$page * PER_PAGE}`
-$list = $query({ url: listUrl, key: `pokedex-page-${$page}`, ttl: 600000 })
+const listUrl = `https://pokeapi.co/api/v2/pokemon?limit=${PER_PAGE}&offset=${$page * PER_PAGE}`
+let $list = $query({ url: listUrl, key: `pokedex-page-${$page}`, ttl: 600000 })
 
-idFromUrl = url => Number(url.split("/").filter(s => s != "").pop())
-artwork = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
+const idFromUrl = url => Number(url.split("/").filter(s => s != "").pop())
+const artwork = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
 
-typeTone = {
+const typeTone = {
   fire: "danger", water: "info", grass: "success", electric: "warning", psychic: "primary",
   ice: "info", dragon: "primary", dark: "neutral", fairy: "primary", normal: "neutral",
   fighting: "danger", flying: "info", poison: "primary", ground: "warning", rock: "neutral",
   bug: "success", ghost: "primary", steel: "neutral"
 }
-toneFor = t => typeTone[t] ?? "neutral"
+const toneFor = t => typeTone[t] ?? "neutral"
 
-total = $list.data ? $list.data.count : 0
-maxPage = total > 0 ? Math.ceil(total / PER_PAGE) - 1 : 0
+const total = $list.data ? $list.data.count : 0
+const maxPage = total > 0 ? Math.ceil(total / PER_PAGE) - 1 : 0
 
 function openMon(id) {
   $detailId = id
   $detail = $http({ url: `https://pokeapi.co/api/v2/pokemon/${id}` })
 }
 
-header = PageHeader("Pokédex", {
+const header = PageHeader("Pokédex", {
   subtitle: total > 0 ? `${total} Pokémon · page ${$page + 1} of ${maxPage + 1}` : "Powered by PokeAPI",
   badge: Badge("Live API", { tone: "success", icon: "dragon" })
 })
@@ -48,13 +48,13 @@ function monCard(entry) {
   }), { onClick: () => openMon(id) })
 }
 
-grid = Async($list, {
+const grid = Async($list, {
   loading: LoadingState("Loading Pokémon…", { description: "Fetching this page from PokeAPI" }),
   error: ErrorState("Couldn't reach PokeAPI", { description: "Check your connection and retry.", actions: [Button("Retry", { variant: "primary", icon: "rotate-right", onClick: () => $list.refetch() })] }),
   data: Grid(($list.data ? $list.data.results : []).map(e => monCard(e)), { columns: { base: 2, sm: 3, md: 4, lg: 6 }, gap: "md" })
 })
 
-pager = Row([
+const pager = Row([
   Button("Previous", { variant: "secondary", icon: "arrow-left", disabled: $page == 0, onClick: () => { if ($page > 0) $page = $page - 1 } }),
   Spacer(),
   Text(`Page ${$page + 1}${maxPage > 0 ? " / " + (maxPage + 1) : ""}`, { variant: "small", tone: "muted" }),
@@ -88,7 +88,7 @@ function detailView() {
   ], { gap: "md" })
 }
 
-detailSheet = Sheet($detailId != null ? [Async($detail, {
+const detailSheet = Sheet($detailId != null ? [Async($detail, {
   loading: LoadingState("Loading details…"),
   error: ErrorState("Couldn't load that Pokémon", { actions: [Button("Retry", { variant: "primary", onClick: () => openMon($detailId) })] }),
   data: detailView()

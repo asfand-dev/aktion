@@ -1,15 +1,15 @@
 $app(AppShell(sidebar, [header, toolbar, view]))
 
-$mode = "front"
-$q = ""
-$term = ""
+let $mode = "front"
+let $q = ""
+let $term = ""
 
 // Data fetching
-apiUrl = $mode == "front"
+const apiUrl = $mode == "front"
   ? "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40"
   : `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent($term)}&tags=story&hitsPerPage=40`
 
-$stories = $query({ 
+let $stories = $query({ 
   url: apiUrl, 
   key: `hn-${$mode}-${$term}`, 
   ttl: 300000,
@@ -33,7 +33,7 @@ function setMode(m) {
 }
 
 // Helpers
-domainOf = url => {
+const domainOf = url => {
   try {
     return new URL(url).hostname.replace(/^www\./, "")
   } catch (e) {
@@ -42,7 +42,7 @@ domainOf = url => {
 }
 
 // Components
-sidebar = Sidebar([
+const sidebar = Sidebar([
   SidebarSection("Feeds", [
     SidebarItem("Front Page", { icon: "house", active: $mode == "front", onClick: () => setMode("front") }),
     SidebarItem("Search", { icon: "magnifying-glass", active: $mode == "search", onClick: () => setMode("search") })
@@ -54,14 +54,14 @@ sidebar = Sidebar([
   ])
 ], { brand: "HN Reader", tagline: "Algolia Powered" })
 
-header = PageHeader($mode == "front" ? "Front Page" : "Search Results", {
+const header = PageHeader($mode == "front" ? "Front Page" : "Search Results", {
   subtitle: $mode == "front" ? "Top stories right now" : `Showing results for "${$term}"`,
   actions: [
     Button("Refresh", { variant: "outline", icon: "rotate", onClick: () => $stories.refetch(), loading: $stories.loading })
   ]
 })
 
-toolbar = Toolbar({
+const toolbar = Toolbar({
   left: [
     SegmentedControl(["front", "search"], { 
       value: $mode, 
@@ -124,9 +124,9 @@ function StoryRow(s, index) {
   })
 }
 
-hits = $stories.data?.hits?.filter(h => h.title) ?? []
+const hits = $stories.data?.hits?.filter(h => h.title) ?? []
 
-view = Async($stories, {
+const view = Async($stories, {
   loading: Column([
     Skeleton({ variant: "paragraph", lines: 3 }),
     Skeleton({ variant: "paragraph", lines: 3 }),

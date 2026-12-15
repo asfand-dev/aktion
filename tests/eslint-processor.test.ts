@@ -321,6 +321,7 @@ describe("aktionEslintPlugin.configs.recommended", () => {
       "unicorn/no-optional-chaining-on-undeclared-variable": "off",
       "unicorn/no-top-level-side-effects": "off",
       "unicorn/switch-case-braces": "off",
+      "unicorn/consistent-boolean-name": "off",
     });
   });
 

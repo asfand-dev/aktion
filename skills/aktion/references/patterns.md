@@ -22,17 +22,17 @@ $app(Column([
   activity,
 ], { gap: "lg" }))
 
-$range = "30d"
-$orders = $http({ url: "https://api.example.com/orders" })
+let $range = "30d"
+let $orders = $http({ url: "https://api.example.com/orders" })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("Revenue", { value: "$48,120", trend: "up", delta: "+12%" }),
   StatCard("Orders", { value: "1,204", trend: "up", delta: "+3%" }),
   StatCard("Refunds", { value: "18", trend: "down", delta: "-2%", tone: "warning" }),
   StatCard("Customers", { value: "892", trend: "up", delta: "+8%" }),
 ], { layout: "grid" })
 
-charts = Grid([
+const charts = Grid([
   Card([
     SectionHeader("Revenue over time", { actions: [ToggleGroup("range", { items: ["7d", "30d", "90d"], value: $range })] }),
     LineChart({ labels: ["W1", "W2", "W3", "W4"], series: [Series("Revenue", [12, 18, 15, 22])], filled: true }),
@@ -43,7 +43,7 @@ charts = Grid([
   ]),
 ], { columns: { base: 1, lg: 2 }, gap: "lg" })
 
-orders = Card([
+const orders = Card([
   SectionHeader("Recent orders", { status: Pill("Live", { tone: "success" }) }),
   Toolbar({ searchable: true, searchPlaceholder: "Search orders…" }),
   Async($orders, {
@@ -58,7 +58,7 @@ orders = Card([
   }),
 ])
 
-activity = Card([
+const activity = Card([
   SectionHeader("Activity"),
   Timeline([
     TimelineItem("Order #1204 shipped", { time: "2h ago", icon: "truck", tone: "success" }),
@@ -109,7 +109,7 @@ function OrderDetail(id) {
 
 function NotFound() { return EmptyState("Page not found", { icon: "compass" }) }
 
-nav = Sidebar([
+const nav = Sidebar([
   SidebarSection("Main", [
     SidebarItem("Dashboard", { icon: "gauge", active: true }),
     SidebarItem("Orders", { icon: "receipt", badge: "12" }),
@@ -117,7 +117,7 @@ nav = Sidebar([
   SidebarSection("Settings", [SidebarItem("Team", { icon: "users" })]),
 ], { brand: "Acme", tagline: "Ops console" })
 
-pages = $router({
+const pages = $router({
   "/": Dashboard(),
   "/orders": Orders(),
   "/orders/:id": OrderDetail(params.id),
@@ -135,11 +135,11 @@ One Card per concern, each opened by a `SectionHeader`, closing with a danger
 zone.
 
 ```aktion
-$name = "Acme Inc"
-$email = "ops@acme.test"
-$notifyEmail = true
-$notifyPush = false
-$plan = "team"
+let $name = "Acme Inc"
+let $email = "ops@acme.test"
+let $notifyEmail = true
+let $notifyPush = false
+let $plan = "team"
 
 function save() { $toast.success("Settings saved") }
 
@@ -177,14 +177,14 @@ $app(Container(Column([
 ## Inbox — master/detail
 
 ```aktion
-$selected = "1"
+let $selected = "1"
 
-messages = [
+const messages = [
   { id: "1", from: "Ada Lovelace", subject: "Deploy window", time: "09:12", unread: true },
   { id: "2", from: "Alan Turing", subject: "Test results", time: "08:40", unread: false },
 ]
 
-list = Column([
+const list = Column([
   Toolbar({ searchable: true, searchPlaceholder: "Search mail…" }),
   Column(messages.map(m => Notification(m.from, {
     message: m.subject,
@@ -194,7 +194,7 @@ list = Column([
   })), { gap: "xs" }),
 ], { gap: "sm" })
 
-thread = Column([
+const thread = Column([
   SectionHeader("Deploy window", { subtitle: "Ada Lovelace · 09:12" }),
   Column([
     ChatBubble("Ada Lovelace", { body: "Can we ship Thursday 14:00?", time: "09:12" }),
@@ -277,9 +277,9 @@ function onSubmit(values) {
   $save.mutate({ body: values })
 }
 
-$save = $mutation({ url: "https://api.example.com/signup", method: "POST" })
+let $save = $mutation({ url: "https://api.example.com/signup", method: "POST" })
 
-signup = $form({
+const signup = $form({
   values: { name: "", email: "", plan: "team" },
   rules: {
     name: [$util.rules.required()],
@@ -313,11 +313,11 @@ $app(Container(Column([
 ## Data explorer — DataGrid with sort, filter, selection, paging
 
 ```aktion
-$sort = { key: "total", direction: "desc" }
-$selectedIds = []
-$page = 1
+let $sort = { key: "total", direction: "desc" }
+let $selectedIds = []
+let $page = 1
 
-rows = [
+const rows = [
   { id: "1204", customer: "Ada Lovelace", total: 248, status: "Shipped" },
   { id: "1203", customer: "Alan Turing", total: 132, status: "Paid" },
   { id: "1202", customer: "Grace Hopper", total: 99, status: "Refunded" },
@@ -387,8 +387,8 @@ $app(Column([
 An `$effect` with an interval token, plus explicit teardown.
 
 ```aktion
-$health = $http({ url: "https://api.example.com/health" })
-$ticks = 0
+let $health = $http({ url: "https://api.example.com/health" })
+let $ticks = 0
 
 $effect(() => { $health.refetch(); $ticks += 1 }, ["every(10000)"])
 
@@ -419,7 +419,7 @@ $app(Column([
 ## Persisted store with undo/redo
 
 ```aktion
-doc = $store({
+const doc = $store({
   persist: "editor-doc",
   history: true,
   title: "Untitled",
@@ -428,7 +428,7 @@ doc = $store({
   addTag: (s, tag) => { s.tags = [...s.tags, tag] },
 })
 
-$draft = ""
+let $draft = ""
 
 function addTag() {
   if ($draft.length > 0) { doc.addTag($draft); $draft = "" }

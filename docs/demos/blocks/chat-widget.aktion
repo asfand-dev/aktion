@@ -3,14 +3,14 @@
 // bot echoes a canned reply after a short delay to feel live.
 $app(Container([Card([Column([head, body, quick, composer], { gap: "md" })])], { size: "sm" }))
 
-$messages = [
+let $messages = [
   { id: "m1", from: "agent", author: "Aria", body: "Hi! I'm Aria, your assistant. How can I help today?", time: $util.formatDate($util.now(), "h:mm A") }
 ]
-$draft = ""
-$typing = false
+let $draft = ""
+let $typing = false
 
-quickReplies = ["Pricing", "Reset password", "Talk to a human", "Cancel my plan"]
-replies = {
+const quickReplies = ["Pricing", "Reset password", "Talk to a human", "Cancel my plan"]
+const replies = {
   Pricing: "Plans start at $0 for Starter and $24/mo for Pro. Want a feature comparison?",
   "Reset password": "No problem — I've sent a reset link to your email. It expires in 30 minutes.",
   "Talk to a human": "Connecting you to a teammate now. Average wait is under 2 minutes.",
@@ -34,20 +34,20 @@ function send(text) {
   botReply(msg)
 }
 
-head = Row([
+const head = Row([
   Avatar("Aria", { status: "online" }),
   StackItem(Column([Text("Aria · Support", { variant: "body-heavy" }), Row([StatusDot("Online", { tone: "success" }), Text("typically replies in minutes", { variant: "small", tone: "muted" })], { gap: "xs", align: "center" })], { gap: "xs" }), { grow: 1 }),
   IconButton("ellipsis", { label: "Options", variant: "ghost", size: "sm" })
 ], { align: "center", gap: "sm" })
 
-bubbles = $messages.map(m => ChatBubble(m.author, { body: m.body, time: m.time, from: m.from == "me" ? "me" : "agent" }))
-typingRow = $typing ? Row([Avatar("Aria", { size: "xs" }), Badge("Aria is typing…", { tone: "neutral", icon: "ellipsis" })], { gap: "xs", align: "center" }) : null
+const bubbles = $messages.map(m => ChatBubble(m.author, { body: m.body, time: m.time, from: m.from == "me" ? "me" : "agent" }))
+const typingRow = $typing ? Row([Avatar("Aria", { size: "xs" }), Badge("Aria is typing…", { tone: "neutral", icon: "ellipsis" })], { gap: "xs", align: "center" }) : null
 
-body = ScrollArea(Column([...bubbles, typingRow], { gap: "sm" }), { maxHeight: "320px" })
+const body = ScrollArea(Column([...bubbles, typingRow], { gap: "sm" }), { maxHeight: "320px" })
 
-quick = Row(quickReplies.map(q => Button(q, { variant: "secondary", size: "xs", onClick: () => send(q) })), { gap: "xs", wrap: true })
+const quick = Row(quickReplies.map(q => Button(q, { variant: "secondary", size: "xs", onClick: () => send(q) })), { gap: "xs", wrap: true })
 
-composer = Row([
+const composer = Row([
   StackItem(Input("draft", { value: $draft, placeholder: "Type a message…" }), { grow: 1 }),
   IconButton("paper-plane", { label: "Send", variant: "primary", disabled: !$draft.trim(), onClick: () => send() })
 ], { gap: "sm", align: "center" })

@@ -10,9 +10,9 @@ $theme({
   fonts: { import: ["Inter:400,600,800"] }
 })
 
-$annual = true
+let $annual = true
 
-nav = NavBar({
+const nav = NavBar({
   brand: Brand("Driftbase"),
   links: [
     Link("Features", { href: "#features" }),
@@ -27,7 +27,7 @@ nav = NavBar({
   blur: true
 })
 
-hero = Section([
+const hero = Section([
   Backdrop({ grid: true, blobs: ["#7c3aed55", "#06b6d455"], particles: 30, type: "drift" }),
   Column([
     Eyebrow("NOW IN PUBLIC BETA"),
@@ -41,7 +41,7 @@ hero = Section([
   ], { gap: "lg", align: "center", sx: { py: "2xl" } })
 ], { background: "base", width: "lg", align: "center", padding: "lg" })
 
-logos = Section([
+const logos = Section([
   LogoCloud([
     LogoChip("Acme Robotics", { icon: "robot" }),
     LogoChip("Northwind", { icon: "wind" }),
@@ -51,13 +51,13 @@ logos = Section([
   ], { label: "Synced in production at" })
 ], { background: "soft", padding: "sm" })
 
-featureCard = (icon, title, body) => Card([
+const featureCard = (icon, title, body) => Card([
   Icon(icon, { size: "lg", color: "var(--rui-color-primary)" }),
   Heading(title, { size: "sm" }),
   Text(body, { variant: "body", tone: "muted" })
 ], { sx: { states: { hover: { translateY: "-3px", shadow: "lg" } }, h: "full" } })
 
-features = Section([
+const features = Section([
   Reveal(
     Bento([
       BentoCell(featureCard("bolt", "Millisecond sync", "Every write fans out to subscribed clients in under 50ms, globally. Conflict resolution is automatic."), { span: "hero" }),
@@ -71,7 +71,7 @@ features = Section([
   )
 ], { eyebrow: "WHY DRIFTBASE", title: "Everything realtime, nothing to manage", subtitle: "The boring parts of multiplayer infrastructure, solved once.", align: "center", width: "xl", id: "features" })
 
-metrics = Section([
+const metrics = Section([
   Reveal(
     MetricStrip([
       Metric("48ms", { label: "p99 global sync" }),
@@ -83,9 +83,9 @@ metrics = Section([
   )
 ], { background: "brand", padding: "md", align: "center" })
 
-planPrice = monthly => $annual ? Math.round(monthly * 0.8) : monthly
+const planPrice = monthly => $annual ? Math.round(monthly * 0.8) : monthly
 
-pricing = Section([
+const pricing = Section([
   Row([
     Text("Monthly", { variant: "body-heavy", tone: $annual ? "muted" : "default" }),
     Switch("annual", { value: $annual, label: "" }),
@@ -101,7 +101,7 @@ pricing = Section([
   )
 ], { eyebrow: "PRICING", title: "Start free, scale when you do", align: "center", width: "lg", id: "pricing", background: "soft" })
 
-cta = Section([
+const cta = Section([
   Reveal(
     Card([Column([
       Heading("Ready to go multiplayer?", { size: "section", align: "center" }),
@@ -112,7 +112,7 @@ cta = Section([
   )
 ], { width: "md", padding: "md" })
 
-pageFooter = Footer({
+const pageFooter = Footer({
   brand: Brand("Driftbase"),
   tagline: "Realtime sync for product teams.",
   columns: [

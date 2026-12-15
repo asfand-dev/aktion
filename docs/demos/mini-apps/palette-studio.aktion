@@ -3,7 +3,7 @@
 // Uses: $store({ history }) undo/redo, Swatch, CopyButton, KbdShortcut + OnKeyboard, sx.
 $app(OnKeyboard(Column([header, paletteRow, actions, exportCard], { gap: "lg", padding: "md" }), { onKeyDown: (key) => { if (key == " " || key == "Space" || key == "Spacebar") shuffle() }, focusable: true }))
 
-HUES = [0, 20, 35, 50, 145, 165, 200, 220, 250, 280, 320]
+const HUES = [0, 20, 35, 50, 145, 165, 200, 220, 250, 280, 320]
 
 function randomColor() {
   const h = HUES[Math.floor(Math.random() * HUES.length)] + Math.floor(Math.random() * 18)
@@ -24,7 +24,7 @@ function hslToHex(h, s, l) {
   return `#${f(0)}${f(8)}${f(4)}`
 }
 
-studio = $store({
+const studio = $store({
   history: 50,
   colors: ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#06b6d4"],
   locked: [false, false, false, false, false],
@@ -36,9 +36,9 @@ function shuffle() {
   studio.setColors(studio.colors.map((c, i) => studio.locked[i] ? c : randomColor()))
 }
 
-cssExport = `:root {\n${studio.colors.map((c, i) => `  --color-${i + 1}: ${c};`).join("\n")}\n}`
+const cssExport = `:root {\n${studio.colors.map((c, i) => `  --color-${i + 1}: ${c};`).join("\n")}\n}`
 
-header = PageHeader("Palette Studio", {
+const header = PageHeader("Palette Studio", {
   subtitle: "Shuffle until it sings — lock colours you love first",
   badge: Badge(`${studio.locked.filter(Boolean).length} locked`, { tone: "primary", icon: "lock" }),
   actions: [
@@ -47,7 +47,7 @@ header = PageHeader("Palette Studio", {
   ]
 })
 
-swatchTile = (c, i) => Card([
+const swatchTile = (c, i) => Card([
   Box([Text("", { variant: "small" })], { sx: { h: "120px", radius: "md" }, style: `background: ${c};` }),
   Row([
     StackItem(Text(c.toUpperCase(), { variant: "body-heavy" }), { grow: 1 }),
@@ -59,9 +59,9 @@ swatchTile = (c, i) => Card([
   sx: { states: { hover: { translateY: "-3px", shadow: "lg" } } }
 })
 
-paletteRow = Grid(studio.colors.map((c, i) => swatchTile(c, i)), { columns: { base: 1, sm: 2, lg: 5 }, gap: "md" })
+const paletteRow = Grid(studio.colors.map((c, i) => swatchTile(c, i)), { columns: { base: 1, sm: 2, lg: 5 }, gap: "md" })
 
-actions = Card([
+const actions = Card([
   Row([
     Button("Shuffle unlocked", { variant: "primary", icon: "shuffle", size: "lg", onClick: shuffle }),
     Row([Text("or press", { variant: "small", tone: "muted" }), KbdShortcut(["Space"])], { gap: "xs", align: "center" }),
@@ -70,7 +70,7 @@ actions = Card([
   ], { gap: "md", align: "center", wrap: true })
 ])
 
-exportCard = Card([
+const exportCard = Card([
   SectionHeader("Export", { eyebrow: "CSS VARIABLES", actions: [CopyButton(cssExport, { label: "Copy CSS" })] }),
   CodeBlock(cssExport, { language: "css" })
 ], { animate: "fade-up" })

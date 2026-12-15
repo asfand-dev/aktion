@@ -300,26 +300,31 @@ describe("bare-declaration — advice for an export of an import, destructuring 
   });
 });
 
-describe("bare-declaration — opt-in", () => {
+describe("bare-declaration — on by default, `bareDeclarations: false` turns it off", () => {
   const src = "export B = 1\n$count = 0\n$app(Text(B))";
 
-  it("stays silent by default, in both getLintWarnings and getDiagnostics", () => {
-    expect(getLintWarnings(src)).toEqual([]);
-    expect(getLintWarnings(src, defaultLibrary)).toEqual([]);
-    expect(getDiagnostics(src, defaultLibrary)).toEqual([]);
-    expect(getDiagnostics(src, defaultLibrary, { bareDeclarations: false })).toEqual([]);
+  const noImportedWrites = { importedStateWrites: false };
+
+  it("is reported by default, in both getLintWarnings and getDiagnostics, as warnings only", () => {
+    expect(getLintWarnings(src, undefined, noImportedWrites)).toHaveLength(2);
+    expect(getLintWarnings(src, defaultLibrary, noImportedWrites)).toHaveLength(2);
+    expect(getDiagnostics(src, defaultLibrary).map((d) => d.severity)).toEqual(["warning", "warning"]);
   });
 
-  it("surfaces in getLintWarnings and getDiagnostics once switched on", () => {
-    expect(getLintWarnings(src, defaultLibrary, ON)).toHaveLength(2);
-    const diagnostics = getDiagnostics(src, defaultLibrary, ON);
-    expect(diagnostics.map((d) => d.severity)).toEqual(["warning", "warning"]);
+  it("`bareDeclarations: false` leaves it out of both", () => {
+    const off = { bareDeclarations: false };
+    expect(getLintWarnings(src, defaultLibrary, off)).toEqual([]);
+    expect(getDiagnostics(src, defaultLibrary, off)).toEqual([]);
+  });
+
+  it("explicit `true` is the same as the default", () => {
+    expect(getLintWarnings(src, defaultLibrary, ON)).toEqual(getLintWarnings(src, defaultLibrary, noImportedWrites));
   });
 
   it("runs together with the invalid-regexp lint, which is always on", () => {
     const both = 'export B = 1\nconst r = /[(]/v\n$app(Text("x"))';
     const messages = (diags: { message: string }[]): string[] => diags.map((d) => d.message.slice(0, 40));
-    const regexpOnly = getLintWarnings(both, defaultLibrary);
+    const regexpOnly = getLintWarnings(both, defaultLibrary, { bareDeclarations: false });
     expect(regexpOnly).toHaveLength(1);
     expect(regexpOnly[0]!.message).toMatch(/^This engine rejects this regular expression/);
     expect(regexpOnly[0]!.line).toBe(2);
@@ -335,7 +340,7 @@ describe("bare-declaration — opt-in", () => {
 
   it("does not change any other lint", () => {
     const withAwait = 'function f(v) { const ok = await $util.copy(v)\n return ok }\n$app(Text("x"))';
-    expect(getLintWarnings(withAwait, defaultLibrary, ON)).toEqual(getLintWarnings(withAwait, defaultLibrary));
+    expect(getLintWarnings(withAwait, defaultLibrary, ON)).toEqual(getLintWarnings(withAwait, defaultLibrary, { bareDeclarations: false }));
   });
 });
 

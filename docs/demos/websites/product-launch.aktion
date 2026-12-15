@@ -8,35 +8,35 @@ $app(Column([nav, hero, trust, design, software, spec, compare, reviews, faq, wa
 
 $theme({ colors: { primary: "#2f6f5e", accent: "#c9743a" }, radius: "lg", fonts: { import: ["Inter:400,600,800"] } })
 
-$colour = "Graphite"
-$capacity = "64 GB"
-$qty = 1
-$drawerOpen = false
-$orderRef = ""
-$specTab = "specs"
-$helpful = []
-$waitlisted = false
+let $colour = "Graphite"
+let $capacity = "64 GB"
+let $qty = 1
+let $drawerOpen = false
+let $orderRef = ""
+let $specTab = "specs"
+let $helpful = []
+let $waitlisted = false
 
-colours = [
+const colours = [
   { label: "Graphite", value: "Graphite", color: "#3d4045", seed: "northbeam-slate-graphite", stock: "In stock — ships 6 October", tone: "success" },
   { label: "Bone", value: "Bone", color: "#e8e1d3", seed: "northbeam-slate-bone", stock: "Low stock — 180 units left", tone: "warning" },
   { label: "Moss", value: "Moss", color: "#4f6152", seed: "northbeam-slate-moss", stock: "Third run — ships 3 November", tone: "info" }
 ]
-capacities = [
+const capacities = [
   { label: "32 GB", value: "32 GB", extra: 0, pages: "roughly 12,000 scanned pages" },
   { label: "64 GB", value: "64 GB", extra: 60, pages: "roughly 26,000 scanned pages" },
   { label: "128 GB", value: "128 GB", extra: 140, pages: "roughly 55,000 scanned pages" }
 ]
 
-money = n => $util.currency(n, "USD")
-colourOf = v => colours.find(c => c.value == v)
-capacityOf = v => capacities.find(c => c.value == v)
-unitPrice = () => 429 + capacityOf($capacity).extra
-subtotal = () => unitPrice() * $qty
-tax = () => Math.round(subtotal() * 0.0825 * 100) / 100
-total = () => subtotal() + tax()
-shotOf = (seed, size) => `https://picsum.photos/seed/${seed}/${size}/${size}`
-heroShot = () => shotOf(colourOf($colour).seed, 900)
+const money = n => $util.currency(n, "USD")
+const colourOf = v => colours.find(c => c.value == v)
+const capacityOf = v => capacities.find(c => c.value == v)
+const unitPrice = () => 429 + capacityOf($capacity).extra
+const subtotal = () => unitPrice() * $qty
+const tax = () => Math.round(subtotal() * 0.0825 * 100) / 100
+const total = () => subtotal() + tax()
+const shotOf = (seed, size) => `https://picsum.photos/seed/${seed}/${size}/${size}`
+const heroShot = () => shotOf(colourOf($colour).seed, 900)
 
 function openOrder() { $drawerOpen = true }
 
@@ -55,14 +55,14 @@ function toggleHelpful(id) {
   $helpful = $helpful.includes(id) ? $helpful.filter(x => x != id) : [...$helpful, id]
 }
 
-nav = NavBar({
+const nav = NavBar({
   brand: Brand("Northbeam"),
   links: [Link("Design", { href: "#design" }), Link("Specs", { href: "#spec" }), Link("Compare", { href: "#compare" }), Link("Reviews", { href: "#reviews" })],
   actions: [ThemeToggle(), Button(`Pre-order · ${money(unitPrice())}`, { variant: "primary", size: "sm", icon: "bolt", onClick: openOrder })],
   sticky: true, blur: true
 })
 
-configurator = Card([
+const configurator = Card([
   Row([Badge("Pre-order open", { tone: "primary", icon: "bolt", size: "sm" }), StatusDot(colourOf($colour).stock, { tone: colourOf($colour).tone, pulse: true })], { gap: "sm", wrap: true }),
   Row([PriceTag(unitPrice(), { compareAt: unitPrice() + 70, size: "lg" }), Text("Ink Pen 2 and folio included", { variant: "small", tone: "muted" })], { gap: "sm", wrap: true, align: "end" }),
   VariantSelector(colours.map(c => ({ label: c.label, value: c.value, color: c.color })), { kind: "swatch", label: "Finish", value: $colour, onChange: v => { $colour = v } }),
@@ -73,21 +73,21 @@ configurator = Card([
   Row([Icon("truck-fast", { size: "sm" }), Text("Free carbon-neutral delivery · 60-day returns · no charge until it ships", { variant: "small", tone: "muted" })], { gap: "xs", align: "center" })
 ], { padding: "lg" })
 
-gallery = Column([
+const gallery = Column([
   Image(heroShot(), { alt: `Northbeam Slate 10 in ${$colour}, the Ink Pen 2 clipped to its magnetic edge`, ratio: "1:1", fit: "cover", placeholder: "blur", loading: "eager" }),
   Grid(colours.map(c => Image(shotOf(`${c.seed}-detail`, 320), { alt: `Slate 10 in the ${c.label} finish`, ratio: "1:1", fit: "cover", onClick: () => { $colour = c.value } })), { columns: 3, gap: "sm" })
 ], { gap: "sm" })
 
-heroCopy = Column([
+const heroCopy = Column([
   Eyebrow("SECOND RUN — SHIPPING FROM 6 OCTOBER 2026"),
   Display(["Paper that ", GradientText("never runs out", { gradient: "brand" })], { size: "lg", balance: true }),
   Text("Slate 10 is a 10.3-inch e-ink tablet for people who think by writing. No feed, no notifications — just a sheet that remembers everything and lasts eighteen days between charges.", { variant: "large", tone: "muted" }),
   configurator
 ], { gap: "md" })
 
-hero = Section([Split(gallery, { right: heroCopy, ratio: "1/1", gap: "xl", stackAt: "lg", align: "start" })], { background: "base", width: "xl", padding: "lg", id: "top" })
+const hero = Section([Split(gallery, { right: heroCopy, ratio: "1/1", gap: "xl", stackAt: "lg", align: "start" })], { background: "base", width: "xl", padding: "lg", id: "top" })
 
-trust = Section([
+const trust = Section([
   Reveal(MetricStrip([
     Metric("18 days", { label: "Battery, two hours of writing a day" }), Metric("300 ppi", { label: "Carta 1300 glass display" }),
     Metric("4,096", { label: "Pen pressure levels" }), Metric("229 g", { label: "Lighter than a paperback" })
@@ -106,7 +106,7 @@ function FeatureBand(c) {
   return Section([Reveal(pane, { animation: "fade-up" })], { background: c.background, width: "lg", padding: "lg", id: c.id })
 }
 
-design = FeatureBand({
+const design = FeatureBand({
   id: "design", eyebrow: "THE SURFACE", flip: false, background: "soft",
   title: "Machined to feel like a good notebook",
   body: "A single block of recycled aluminium, a textured glass sheet with the drag of 90 gsm paper, and an asymmetric bezel wide enough to rest a thumb on for an hour.",
@@ -119,7 +119,7 @@ design = FeatureBand({
   ]
 })
 
-software = FeatureBand({
+const software = FeatureBand({
   id: "software", eyebrow: "THE SOFTWARE", flip: true, background: "base",
   title: "Handwriting your laptop can actually read",
   body: "Every stroke is indexed on the device. Search a phrase you scrawled in a meeting six months ago and the page opens in under a second — no account, no upload.",
@@ -132,7 +132,7 @@ software = FeatureBand({
   ]
 })
 
-specSheet = DescriptionList([
+const specSheet = DescriptionList([
   DescriptionItem("Display", { value: "10.3-inch Carta 1300, 300 ppi, 16-level greyscale", icon: "display" }), DescriptionItem("Front light", { value: "24 LEDs, warmth adjustable 0–100%", icon: "lightbulb" }),
   DescriptionItem("Storage", { value: `${$capacity} — ${capacityOf($capacity).pages}`, icon: "hard-drive" }),
   DescriptionItem("Finish", { value: Badge($colour, { tone: "primary", size: "sm", icon: "palette" }), icon: "palette" }),
@@ -142,12 +142,12 @@ specSheet = DescriptionList([
   DescriptionItem("Ships from", { value: "Utrecht, plastic-free packaging", icon: "box" })
 ], { columns: 2 })
 
-inTheBox = Grid([
+const inTheBox = Grid([
   Tile("Slate 10 tablet", { icon: "tablet-screen-button", description: `${$colour} finish · ${$capacity}`, tone: "primary" }), Tile("Ink Pen 2", { icon: "pen-nib", description: "Twelve spare nibs in the barrel cap" }),
   Tile("Folio cover", { icon: "book", description: "Recycled wool felt, magnetic clasp" }), Tile("USB-C cable", { icon: "plug", description: "1.2 m braided — no charger, on purpose" })
 ], { columns: { base: 1, sm: 2, lg: 4 }, gap: "md" })
 
-warrantyPane = Column([
+const warrantyPane = Column([
   Callout("success", { title: "Two-year limited warranty, extendable to five", description: "Covers the display, battery and pen digitiser. Accidental cracks are a flat €89 sheet swap, whether or not you are in warranty.", icon: "shield-halved" }),
   DescriptionList([
     DescriptionItem("Returns", { value: "60 days, any reason, we pay the postage", icon: "rotate-left" }), DescriptionItem("Battery service", { value: "€49 including labour, at any point in the device's life", icon: "battery-half" }),
@@ -155,7 +155,7 @@ warrantyPane = Column([
   ], { columns: 2 })
 ], { gap: "md" })
 
-spec = Section([
+const spec = Section([
   Tabs([
     TabItem("specs", { label: "Specifications", icon: "list-check", children: [specSheet] }),
     TabItem("box", { label: "In the box", icon: "box-open", badge: "4", children: [inTheBox] }),
@@ -163,7 +163,7 @@ spec = Section([
   ], { value: $specTab, fitted: true, onChange: v => { $specTab = v } })
 ], { eyebrow: "THE FULL SHEET", title: "Every specification, nothing buried", subtitle: "The finish and storage you picked above are reflected here.", align: "center", width: "lg", padding: "lg", background: "soft", id: "spec" })
 
-compareRows = [
+const compareRows = [
   { label: "Display", values: ["10.3-inch, 300 ppi", "11-inch, 227 ppi", "10.3-inch, 226 ppi"], group: "Hardware" },
   { label: "Front light", values: [true, true, false], group: "Hardware" }, { label: "Weight", values: ["229 g", "398 g", "403 g"], group: "Hardware" },
   { label: "Battery, mixed use", values: ["18 days", "9 days", "12 days"], group: "Hardware" },
@@ -173,12 +173,12 @@ compareRows = [
   { label: "Price as configured", values: [money(unitPrice()), "$549", "$499"], group: "Ownership" }
 ]
 
-compareTable = ComparisonTable({ columns: ["Slate 10", "Vellum Pro 11", "Quill Studio E2"], rows: compareRows, highlightColumn: 0, featureLabel: "Specification", caption: "Slate 10 against the two tablets buyers ask us about most", stickyFirstColumn: true })
-compare = Section([Reveal(compareTable, { animation: "fade-up" })], { eyebrow: "HOW IT COMPARES", title: "Against the two you are also considering", align: "center", width: "lg", padding: "lg", id: "compare" })
+const compareTable = ComparisonTable({ columns: ["Slate 10", "Vellum Pro 11", "Quill Studio E2"], rows: compareRows, highlightColumn: 0, featureLabel: "Specification", caption: "Slate 10 against the two tablets buyers ask us about most", stickyFirstColumn: true })
+const compare = Section([Reveal(compareTable, { animation: "fade-up" })], { eyebrow: "HOW IT COMPARES", title: "Against the two you are also considering", align: "center", width: "lg", padding: "lg", id: "compare" })
 
-totalReviews = 1164
-distribution = [{ stars: 5, count: 812 }, { stars: 4, count: 246 }, { stars: 3, count: 71 }, { stars: 2, count: 22 }, { stars: 1, count: 13 }]
-reviewList = [
+const totalReviews = 1164
+const distribution = [{ stars: 5, count: 812 }, { stars: 4, count: 246 }, { stars: 3, count: 71 }, { stars: 2, count: 22 }, { stars: 1, count: 13 }]
+const reviewList = [
   { id: "rv1", author: "Priya Raghunathan", role: "Architect · Rotterdam", rating: 5, date: "2026-07-24", helpful: 142, title: "It replaced three notebooks and a scanner", body: "Six weeks of site notes, every one searchable. The sheet swap took me four minutes with the pull-tab and I have never once thought about the battery." },
   { id: "rv2", author: "Tomás Ferreira", role: "PhD candidate · Coimbra", rating: 4, date: "2026-07-11", helpful: 88, title: "Superb for reading, good for margins", body: "Annotating papers is the best I have used. Docking a star because the folio squeaks against the aluminium in the cold — Northbeam say a revised clasp ships with this run." },
   { id: "rv3", author: "Hannah Vogt", role: "Product lead · Berlin", rating: 5, date: "2026-06-29", helpful: 203, title: "The absence of notifications is the feature", body: "I take it into every meeting instead of a laptop and leave with notes I can actually find again. Handwriting search turned up a sketch from January in about half a second." },
@@ -192,7 +192,7 @@ function RatingBar(row) {
   return Row([...head, StackItem(Progress(pct, { max: 100, tone }), { grow: 1 }), Text(`${pct}%`, { variant: "small", tone: "muted" })], { gap: "sm", align: "center" })
 }
 
-helpfulButton = (r, voted) => Button(`Helpful · ${r.helpful + (voted ? 1 : 0)}`, { variant: voted ? "secondary" : "ghost", size: "sm", icon: "thumbs-up", onClick: () => toggleHelpful(r.id) })
+const helpfulButton = (r, voted) => Button(`Helpful · ${r.helpful + (voted ? 1 : 0)}`, { variant: voted ? "secondary" : "ghost", size: "sm", icon: "thumbs-up", onClick: () => toggleHelpful(r.id) })
 
 function ReviewCard(r) {
   const voted = $helpful.includes(r.id)
@@ -204,16 +204,16 @@ function ReviewCard(r) {
   ])
 }
 
-scoreCard = Card([
+const scoreCard = Card([
   SectionHeader("How the score breaks down", { eyebrow: "RATINGS", status: Badge("Verified buyers only", { tone: "success", size: "sm" }) }),
   Row([Text("4.7", { variant: "title" }), Column([Rating(4.7, { readonly: true, count: totalReviews }), Text("94% would recommend it to a colleague", { variant: "small", tone: "muted" })], { gap: "2xs" })], { gap: "md", align: "center" }),
   Column(distribution.map(d => RatingBar(d)), { gap: "xs" }),
   Text("Reviews are collected 30 days after delivery, from people who paid for the device.", { variant: "small", tone: "muted" })
 ])
 
-reviews = Section([Grid([scoreCard, Column(reviewList.map(r => ReviewCard(r)), { gap: "md" })], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })], { eyebrow: "OWNERS", title: `What the first ${$util.format(totalReviews, "number")} buyers say`, align: "center", width: "xl", padding: "lg", background: "soft", id: "reviews" })
+const reviews = Section([Grid([scoreCard, Column(reviewList.map(r => ReviewCard(r)), { gap: "md" })], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })], { eyebrow: "OWNERS", title: `What the first ${$util.format(totalReviews, "number")} buyers say`, align: "center", width: "xl", padding: "lg", background: "soft", id: "reviews" })
 
-faqs = [
+const faqs = [
   { q: "When exactly will my unit ship?", tag: "Shipping", icon: "truck-fast", a: "Graphite units leave Utrecht on 6 October 2026 and arrive within three working days across the EU and UK, five to the US. Bone follows on 13 October, Moss with the third run on 3 November." },
   { q: "When am I charged?", tag: "Payment", icon: "credit-card", a: "Not today. A pre-order places a $1 hold to verify the card; the full amount is taken the morning your unit is packed, and you can cancel free of charge until then." },
   { q: "Can I change the finish or storage after ordering?", tag: "Orders", icon: "pen-to-square", a: "Yes, up to 48 hours before your batch is packed. Reply to your confirmation email with the reference number and we re-pick the unit and adjust the amount held." },
@@ -221,10 +221,10 @@ faqs = [
   { q: "Do I need an account or a subscription?", tag: "Privacy", icon: "user-shield", a: "No. The device works fully offline forever. Optional WebDAV sync points at any server you control, and no feature at any tier sits behind a subscription." }
 ]
 
-faqList = Accordion(faqs.map(f => AccordionItem(f.q, { children: [Column([Text(f.a, { tone: "muted" }), Row([Pill(f.tag, { tone: "neutral", icon: f.icon })], { gap: "xs" })], { gap: "sm" })] })), { showArrow: true, type: "single" })
-faq = Section([faqList], { eyebrow: "BEFORE YOU COMMIT", title: "Shipping, charges and change-of-mind", align: "center", width: "md", padding: "lg", id: "faq" })
+const faqList = Accordion(faqs.map(f => AccordionItem(f.q, { children: [Column([Text(f.a, { tone: "muted" }), Row([Pill(f.tag, { tone: "neutral", icon: f.icon })], { gap: "xs" })], { gap: "sm" })] })), { showArrow: true, type: "single" })
+const faq = Section([faqList], { eyebrow: "BEFORE YOU COMMIT", title: "Shipping, charges and change-of-mind", align: "center", width: "md", padding: "lg", id: "faq" })
 
-waitlistForm = $form({
+const waitlistForm = $form({
   values: { email: "" },
   rules: { email: [$util.rules.required("Add an email so we can tell you when stock lands"), $util.rules.email("That address is missing an @ or a domain")] },
   onSubmit: v => {
@@ -233,13 +233,13 @@ waitlistForm = $form({
   }
 })
 
-waitlistField = Input("waitlist-email", {
+const waitlistField = Input("waitlist-email", {
   type: "email", label: "Email address", placeholder: "you@studio.com", autocomplete: "email",
   value: waitlistForm.values.email, error: waitlistForm.errors.email,
   onChange: v => waitlistForm.setField("email", v), onBlur: () => waitlistForm.touch("email")
 })
 
-waitlistPanel = Card([
+const waitlistPanel = Card([
   Show($waitlisted, {
     children: SuccessState("You are on the list", { description: "One email when the third run opens on 3 November — nothing else, ever.", icon: "envelope-circle-check", actions: [Button("Add another address", { variant: "secondary", icon: "plus", onClick: () => { $waitlisted = false } })] }),
     fallback: Column([
@@ -249,29 +249,29 @@ waitlistPanel = Card([
   })
 ])
 
-waitlist = Section([
+const waitlist = Section([
   Reveal(Column([
     Banner("The second run is 82% spoken for", { message: "Reserve now to keep your place, or join the waitlist for the 3 November run.", tone: "primary", icon: "envelope-open-text", action: Button("Reserve a unit", { variant: "primary", icon: "bolt", onClick: openOrder }) }),
     waitlistPanel
   ], { gap: "md" }), { animation: "fade-up" })
 ], { width: "md", padding: "lg", id: "waitlist" })
 
-orderLines = () => [{ label: `Slate 10 · ${$colour} · ${$capacity}`, amount: unitPrice() * $qty, qty: $qty }, { label: "Ink Pen 2", amount: 0 }, { label: "Wool felt folio", amount: 0 }]
+const orderLines = () => [{ label: `Slate 10 · ${$colour} · ${$capacity}`, amount: unitPrice() * $qty, qty: $qty }, { label: "Ink Pen 2", amount: 0 }, { label: "Wool felt folio", amount: 0 }]
 
-orderBlurb = Column([
+const orderBlurb = Column([
   Text(`Slate 10 · ${$colour}`, { variant: "body-heavy" }),
   StatusDot(colourOf($colour).stock, { tone: colourOf($colour).tone }),
   Text(`${$capacity} · ${capacityOf($capacity).pages}`, { variant: "small", tone: "muted" })
 ], { gap: "2xs" })
 
-orderReview = Column([
+const orderReview = Column([
   Row([StackItem(Image(heroShot(), { alt: `Slate 10 in ${$colour}`, ratio: "1:1", fit: "cover" }), { basis: "88px", shrink: 0 }), orderBlurb], { gap: "md", align: "center" }),
   Separator("horizontal"),
   OrderSummary(orderLines(), { subtotal: subtotal(), shipping: "Free", tax: tax(), total: total(), currency: "USD", note: "Charged the morning your unit is packed — cancel free until then." }),
   Callout("info", { title: "Nothing is charged today", description: "We place a $1 verification hold and release it within two working days.", icon: "circle-info", compact: true })
 ], { gap: "md" })
 
-orderConfirmed = SuccessState("Pre-order reserved", {
+const orderConfirmed = SuccessState("Pre-order reserved", {
   description: `Reference ${$orderRef} — your ${$colour} Slate 10 with ${$capacity} is held for you (${colourOf($colour).stock}). The card is charged only when it leaves the workshop.`,
   icon: "box-open",
   actions: [Button("Email me the receipt", { variant: "secondary", icon: "envelope", onClick: () => $toast.info(`Receipt for ${$orderRef} is on its way`) }), Button("Start another order", { variant: "ghost", icon: "rotate-left", onClick: resetOrder })]
@@ -283,9 +283,9 @@ function orderActions() {
   return [back, Button(`Confirm · ${money(total())}`, { variant: "primary", icon: "check", onClick: confirmOrder })]
 }
 
-orderDrawer = Drawer("Review your pre-order", { open: $drawerOpen, side: "right", width: "460px", children: [$orderRef == "" ? orderReview : orderConfirmed], footer: orderActions() })
+const orderDrawer = Drawer("Review your pre-order", { open: $drawerOpen, side: "right", width: "460px", children: [$orderRef == "" ? orderReview : orderConfirmed], footer: orderActions() })
 
-pageFooter = Footer({
+const pageFooter = Footer({
   brand: Brand("Northbeam"),
   tagline: "Quiet tools for people who think on paper.",
   columns: [

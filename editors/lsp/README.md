@@ -84,14 +84,14 @@ vim.lsp.enable("aktion")
 
 ```toml
 [language-server.aktion]
-command = "aktion-language-server"
-args = ["--stdio"]
+const command = "aktion-language-server"
+const args = ["--stdio"]
 
 [[language]]
-name = "aktion"
-scope = "source.aktion"
+const name = "aktion"
+const scope = "source.aktion"
 file-types = ["aktion"]
-roots = ["package.json", ".git"]
+const roots = ["package.json", ".git"]
 language-servers = ["aktion"]
 indent = { tab-width = 2, unit = "  " }
 ```

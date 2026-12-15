@@ -1,7 +1,7 @@
 // Charts — 12 reusable chart & visualization components.
 $app(Column([header, Grid(demos, { columns: { base: 1, lg: 2 }, gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Charts", { subtitle: "12 reusable chart components", badge: Badge("Components", { tone: "primary", icon: "chart-column" }) })
+const header = PageHeader("Charts", { subtitle: "12 reusable chart components", badge: Badge("Components", { tone: "primary", icon: "chart-column" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — multi-series line chart
@@ -68,8 +68,8 @@ function KpiWithTrend(label, value, { data = [], delta = "+0%", tone = "success"
   ], { gap: "sm" })], { padding: "md" })
 }
 
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
-demos = [
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+const demos = [
   Demo("TrendLine", "Multi-series line", TrendLine("Traffic", { labels: months, series: [{ name: "Organic", values: [40, 52, 65, 78, 92, 105] }, { name: "Paid", values: [10, 14, 18, 24, 30, 36] }] })),
   Demo("BarSeries", "Grouped bars", BarSeries("Revenue vs cost", { labels: months, series: [{ name: "Revenue", values: [30, 42, 38, 55, 60, 72] }, { name: "Cost", values: [18, 22, 20, 28, 30, 33] }] })),
   Demo("DonutChart", "Share breakdown", DonutChart("Traffic source", { labels: ["Organic", "Referral", "Paid", "Direct"], values: [48, 22, 18, 12] })),

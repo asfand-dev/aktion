@@ -22,14 +22,14 @@ export function EnergyPage() {
   ], { gap: "l" })
 }
 
-usageSeries = Series("kWh", { values: hourlyUsage })
-usageChart = LineChart(hourLabels, { series: [usageSeries], filled: true })
+const usageSeries = Series("kWh", { values: hourlyUsage })
+const usageChart = LineChart(hourLabels, { series: [usageSeries], filled: true })
 
-roomLabels = roomEnergy.map(r => r.room)
-roomSeries = Series("kWh", { values: roomEnergy.map(r => r.kwh) })
-roomChart = BarChart(roomLabels, { series: [roomSeries] })
+const roomLabels = roomEnergy.map(r => r.room)
+const roomSeries = Series("kWh", { values: roomEnergy.map(r => r.kwh) })
+const roomChart = BarChart(roomLabels, { series: [roomSeries] })
 
-energyStats = [
+const energyStats = [
   { label: "Total", value: "11.2 kWh", tone: "primary" },
   { label: "Peak", value: "2.4 kWh", hint: "6–9 PM" },
   { label: "Est. cost", value: "$2.91" }

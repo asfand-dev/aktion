@@ -7,26 +7,26 @@ $app(Column([nav, hero, story, menu, tasting, room, reviewsBlock, reserve, visit
 
 $theme({ colors: { primary: "#a4432b", primaryHover: "#87351f", accent: "#c9873c" }, radius: { button: "999px", input: "10px" }, font: { familyHeading: "'Fraunces', Georgia, serif" }, fonts: { import: ["Fraunces:400,600,700", "Inter:400,500,700"] } })
 
-img = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w}/${h}`
-money = n => $util.currency(n, "EUR")
+const img = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w}/${h}`
+const money = n => $util.currency(n, "EUR")
 
-$course = "starters"
-$diets = []
-$tasting = false
-$nudge = false
-$allReviews = false
-$notified = false
-$route = "walk"
-$booked = false
-$reference = ""
+let $course = "starters"
+let $diets = []
+let $tasting = false
+let $nudge = false
+let $allReviews = false
+let $notified = false
+let $route = "walk"
+let $booked = false
+let $reference = ""
 
 // ---------- data ----------
-courses = [{ id: "starters", label: "Starters", icon: "utensils" }, { id: "fire", label: "Wood-fired", icon: "fire" }, { id: "mains", label: "Mains", icon: "drumstick-bite" }, { id: "desserts", label: "Desserts", icon: "ice-cream" }, { id: "drinks", label: "Drinks", icon: "wine-glass" }]
-diets = [{ id: "veggie", label: "Vegetarian", icon: "leaf" }, { id: "vegan", label: "Vegan", icon: "seedling" }, { id: "gf", label: "Gluten-free", icon: "wheat-awn" }]
-dietLabel = { veggie: "Vegetarian", vegan: "Vegan", gf: "Gluten-free" }
-dietIcon = { veggie: "leaf", vegan: "seedling", gf: "wheat-awn" }
+const courses = [{ id: "starters", label: "Starters", icon: "utensils" }, { id: "fire", label: "Wood-fired", icon: "fire" }, { id: "mains", label: "Mains", icon: "drumstick-bite" }, { id: "desserts", label: "Desserts", icon: "ice-cream" }, { id: "drinks", label: "Drinks", icon: "wine-glass" }]
+const diets = [{ id: "veggie", label: "Vegetarian", icon: "leaf" }, { id: "vegan", label: "Vegan", icon: "seedling" }, { id: "gf", label: "Gluten-free", icon: "wheat-awn" }]
+const dietLabel = { veggie: "Vegetarian", vegan: "Vegan", gf: "Gluten-free" }
+const dietIcon = { veggie: "leaf", vegan: "seedling", gf: "wheat-awn" }
 
-dishes = [
+const dishes = [
   { c: "starters", name: "Charred padrón peppers", desc: "Blistered over vine cuttings, flor de sal, burnt lemon", price: 7.5, tags: ["veggie", "vegan", "gf"] },
   { c: "starters", name: "Ember-roasted beetroot", desc: "Azeitão goat curd, toasted walnut, aged vinegar", price: 9, tags: ["veggie", "gf"] },
   { c: "starters", name: "Presunto de Barrancos", desc: "Twenty-four months on the bone, cut to order", price: 12, tags: ["gf"] },
@@ -44,28 +44,28 @@ dishes = [
   { c: "drinks", name: "Douro tinto, Casa Ferreirinha", desc: "Touriga nacional, four years in bottle", price: 7.5, tags: ["veggie", "vegan", "gf"] },
   { c: "drinks", name: "Ember old fashioned", desc: "Smoked rosemary, Portuguese brandy, orange oil", price: 12, tags: ["veggie", "vegan", "gf"] }
 ]
-services = [
+const services = [
   { value: "18:00", label: "18:00 · first seating", seats: 8 }, { value: "18:45", label: "18:45", seats: 6 }, { value: "19:30", label: "19:30 · dining room", seats: 4 },
   { value: "20:15", label: "20:15", seats: 2 }, { value: "21:00", label: "21:00 · last kitchen order", seats: 6 }, { value: "21:45", label: "21:45 · counter", seats: 0 }
 ]
-transport = [
+const transport = [
   { id: "walk", label: "On foot", icon: "person-walking", text: "Eight minutes downhill from Miradouro da Graça — follow Rua dos Remédios past the fado houses and look for the blue tiles." },
   { id: "tram", label: "Tram 28", icon: "train-tram", text: "Ride to Largo das Portas do Sol, then two minutes down the Escadinhas de São Miguel. Wear flat shoes." },
   { id: "metro", label: "Metro", icon: "train-subway", text: "Blue line to Santa Apolónia, then a flat 700 m along Rua dos Remédios — the only step-free route." },
   { id: "car", label: "By car", icon: "car", text: "Alfama is mostly pedestrian. Park at Chão do Loureiro and walk five minutes; we validate the ticket." },
   { id: "taxi", label: "Taxi", icon: "taxi", text: "Ask for Largo do Terreiro do Trigo — drivers will not attempt the last hundred metres of cobbles." }
 ]
-reviews = [
+const reviews = [
   { name: "Marta Nogueira", role: "Booked eleven times since 2023", rating: 5, quote: "The octopus has ruined every other octopus for me. Ask for the counter and watch Inês work the fire." },
   { name: "Tomás Ferreira", role: "Lives two streets away", rating: 5, quote: "A short menu that changes when the market changes. In four visits I have never eaten the same thing twice." },
   { name: "Claire Whitmore", role: "Visiting from Bristol", rating: 4, quote: "Tiny room, so book ahead. We waited twenty minutes at the bar with a glass of Vinho Verde and did not mind at all." },
   { name: "Aoife Byrne", role: "Coeliac diner", rating: 5, quote: "I flagged gluten when I booked and the kitchen rebuilt the flatbread instead of striking it off. That never happens." }
 ]
-occasions = [{ value: "none", label: "No special occasion" }, { value: "birthday", label: "Birthday" }, { value: "anniversary", label: "Anniversary" }, { value: "business", label: "Business dinner" }, { value: "celebration", label: "Something worth celebrating" }]
-fieldLabels = { date: "Date", time: "Service time", name: "Name", email: "Email", phone: "Phone" }
-fieldOrder = ["date", "time", "name", "email", "phone"]
-tastingPrice = 68
-seatsLeft = $util.sum(services.map(s => s.seats))
+const occasions = [{ value: "none", label: "No special occasion" }, { value: "birthday", label: "Birthday" }, { value: "anniversary", label: "Anniversary" }, { value: "business", label: "Business dinner" }, { value: "celebration", label: "Something worth celebrating" }]
+const fieldLabels = { date: "Date", time: "Service time", name: "Name", email: "Email", phone: "Phone" }
+const fieldOrder = ["date", "time", "name", "email", "phone"]
+const tastingPrice = 68
+const seatsLeft = $util.sum(services.map(s => s.seats))
 
 // ---------- reservation engine ----------
 function makeReference(v) {
@@ -73,7 +73,7 @@ function makeReference(v) {
   return `SE-${parts[1]}${parts[2]}-${v.time.split(":").join("")}-${v.party}`
 }
 
-book = $form({
+const book = $form({
   values: { date: "2026-08-14", time: "19:30", party: 2, name: "", email: "", phone: "", occasion: "none", notes: "" },
   rules: {
     date: [$util.rules.required("Pick a date")],
@@ -85,11 +85,11 @@ book = $form({
   onSubmit: (v) => { $reference = makeReference(v); $booked = true; $toast.success(`Table confirmed — reference ${makeReference(v)}`) }
 })
 
-chosenSlot = services.find(s => s.value == book.values.time)
-slotOk = chosenSlot != null && chosenSlot.seats >= book.values.party
-estimate = book.values.party * ($tasting ? tastingPrice : 42)
-errorList = fieldOrder.filter(k => book.errors[k]).map(k => ({ field: k, label: fieldLabels[k], message: book.errors[k] }))
-slotItems = services.map(s => SelectItem(s.value, s.seats == 0 ? `${s.label} — fully booked` : s.seats < book.values.party ? `${s.label} — only ${s.seats} seats` : s.label, { disabled: s.seats < book.values.party }))
+const chosenSlot = services.find(s => s.value == book.values.time)
+const slotOk = chosenSlot != null && chosenSlot.seats >= book.values.party
+const estimate = book.values.party * ($tasting ? tastingPrice : 42)
+const errorList = fieldOrder.filter(k => book.errors[k]).map(k => ({ field: k, label: fieldLabels[k], message: book.errors[k] }))
+const slotItems = services.map(s => SelectItem(s.value, s.seats == 0 ? `${s.label} — fully booked` : s.seats < book.values.party ? `${s.label} — only ${s.seats} seats` : s.label, { disabled: s.seats < book.values.party }))
 
 function toggleDiet(id) { $diets = $diets.includes(id) ? $diets.filter(d => d != id) : [...$diets, id] }
 function clearDiets() { $diets = []; $toast.info("Showing the full menu again") }
@@ -122,7 +122,7 @@ function MenuList(courseId) {
 }
 
 // ---------- page ----------
-nav = NavBar({
+const nav = NavBar({
   brand: Brand("Salt & Ember"),
   links: [Link("Menu", { href: "#menu" }), Link("Reservations", { href: "#reserve" }), Link("Visit", { href: "#visit" })],
   actions: [
@@ -133,7 +133,7 @@ nav = NavBar({
   blur: true
 })
 
-hero = Section([
+const hero = Section([
   Split(Column([
     Eyebrow("WOOD-FIRED · ALFAMA, LISBON"),
     Display(["Everything here meets ", GradientText("the fire", { gradient: "warm" })], { size: "xl", balance: true }),
@@ -143,7 +143,7 @@ hero = Section([
   ], { gap: "md" }), { right: Image(img("salt-ember-grill", 900, 720), { alt: "Lamb and spring onions turning over a holm-oak fire at Salt & Ember", ratio: "4:3", sx: { radius: "lg" } }), ratio: "1/1", gap: "xl", stackAt: "md", reverseOnStack: true, align: "center" })
 ], { background: "base", width: "xl", padding: "lg" })
 
-story = Section([
+const story = Section([
   Split(Image(img("salt-ember-kitchen", 800, 640), { alt: "Chef Inês Bastos plating at the pass beside the open grill", ratio: "4:3", sx: { radius: "lg" } }), {
     right: Column([
       Prose([
@@ -159,7 +159,7 @@ story = Section([
   })
 ], { background: "soft", width: "lg", padding: "lg", eyebrow: "OUR STORY", title: "Twelve years of cooking with our backs to the river" })
 
-menu = Section([
+const menu = Section([
   Reveal(Card([
     Row([StackItem(Text("Filter by diet", { variant: "small-heavy", tone: "muted" }), { grow: 1 }), Show($diets.length > 0, { children: Button("Clear", { variant: "ghost", size: "sm", icon: "xmark", onClick: clearDiets }) })], { gap: "sm", align: "center" }),
     Row(diets.map(x => FilterPill(x.label, { active: $diets.includes(x.id), icon: x.icon, count: dishes.filter(d => d.tags.includes(x.id)).length, onToggle: () => toggleDiet(x.id) })), { gap: "sm", wrap: true }),
@@ -169,7 +169,7 @@ menu = Section([
   ]), { animation: "fade-up" })
 ], { background: "base", width: "lg", id: "menu", eyebrow: "THE MENU", title: "Five courses, rewritten most weeks", subtitle: "Prices include VAT. A 5% service charge is added for tables of six or more." })
 
-tasting = Section([
+const tasting = Section([
   Reveal(Card([
     Split(Column([
       Eyebrow("CHEF'S TABLE"),
@@ -184,7 +184,7 @@ tasting = Section([
   ]), { animation: "zoom" })
 ], { background: "soft", width: "lg", padding: "lg" })
 
-room = Section([
+const room = Section([
   Gallery([
     { src: img("salt-ember-room-a", 640, 480), alt: "The twenty-eight seat dining room lit by candles and the grill" }, { src: img("salt-ember-room-b", 640, 480), alt: "The chef's counter facing the open holm-oak hearth" },
     { src: img("salt-ember-room-c", 640, 480), alt: "Blue azulejo tiles along the entrance corridor" }, { src: img("salt-ember-room-d", 640, 480), alt: "A window table looking over the rooftops of Alfama" },
@@ -192,7 +192,7 @@ room = Section([
   ], { columns: 3, ratio: "4:3", label: "The dining room, counter and terrace at Salt & Ember" })
 ], { background: "base", width: "lg", eyebrow: "THE ROOM", title: "One floor, one fire, four tables outside" })
 
-reviewsBlock = Section([
+const reviewsBlock = Section([
   Grid([
     Card([
       Row([Display("4.8", { size: "lg" }), Column([Rating({ value: 4.8, readonly: true, halfStep: true, size: "sm" }), Text("128 verified reviews across the last two years", { variant: "small", tone: "muted" })], { gap: "2xs" })], { gap: "lg", align: "center" }),
@@ -209,7 +209,7 @@ reviewsBlock = Section([
   Row([Button($allReviews ? "Show fewer reviews" : "Read all 128 reviews", { variant: "secondary", icon: $allReviews ? "chevron-up" : "chevron-down", onClick: () => { $allReviews = !$allReviews; $toast.info($allReviews ? "Showing every review we have" : "Back to the three most recent") } })], { justify: "center" })
 ], { background: "soft", width: "lg", eyebrow: "REVIEWS", title: "What the neighbourhood says" })
 
-bookingForm = Column([
+const bookingForm = Column([
   Show($nudge, { children: Callout("info", { title: "Let's get you seated", description: "Pick a date and a service time — we hold the table for fifteen minutes.", icon: "champagne-glasses", compact: true }) }),
   Show(errorList.length > 0, { children: ValidationSummary(errorList, { count: true }) }),
   FormSection("When", [
@@ -235,7 +235,7 @@ bookingForm = Column([
   Text("No card needed. Cancel free up to four hours before the seating.", { variant: "small", tone: "muted", align: "center" })
 ], { gap: "lg" })
 
-bookingDone = Column([
+const bookingDone = Column([
   Confetti({ fire: true, count: 80 }),
   SuccessState(`Table held for ${book.values.party}`, { icon: "calendar-check", description: `${$util.formatDate(book.values.date, "MMM D")} at ${book.values.time} · confirmation on its way to ${book.values.email}`, actions: [Button("Book another table", { variant: "primary", icon: "plus", onClick: resetBooking }), Button("Resend the confirmation", { variant: "secondary", icon: "envelope", onClick: () => $toast.success(`Confirmation ${$reference} sent again`) })] }),
   DescriptionList([
@@ -244,7 +244,7 @@ bookingDone = Column([
   ])
 ], { gap: "lg" })
 
-bookingAside = Column([
+const bookingAside = Column([
   Card([
     SectionHeader("Your table", { eyebrow: "LIVE SUMMARY", status: Pill($booked ? "Confirmed" : "Not booked yet", { tone: $booked ? "success" : "neutral" }) }),
     Stats([{ label: "Guests", value: String(book.values.party) }, { label: "Seating", value: book.values.time }, { label: "Est. spend", value: money(estimate), hint: $tasting ? "Tasting menu" : "À la carte", tone: "primary" }], { layout: "strip" }),
@@ -260,14 +260,14 @@ bookingAside = Column([
   ])
 ], { gap: "lg" })
 
-reserve = Section([
+const reserve = Section([
   Split(Card([
     SectionHeader("Reserve a table", { eyebrow: "TUESDAY TO SATURDAY", subtitle: "Bookings open sixty days ahead.", status: StatusDot(`${seatsLeft} seats left tonight`, { tone: seatsLeft > 12 ? "success" : "warning", pulse: true }) }),
     Show($booked, { children: bookingDone, fallback: bookingForm })
   ]), { right: bookingAside, ratio: "3/2", gap: "lg", stackAt: "lg", align: "start" })
 ], { background: "base", width: "xl", id: "reserve", padding: "lg" })
 
-visit = Section([
+const visit = Section([
   Grid([
     Card([
       SectionHeader("Getting here", { eyebrow: "ALFAMA" }),
@@ -284,11 +284,11 @@ visit = Section([
   ], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
 ], { background: "soft", width: "lg", id: "visit", eyebrow: "VISIT", title: "Find us on the hill" })
 
-closing = Section([
+const closing = Section([
   Banner("The September calendar opens on Monday at 09:00", { message: "Join the list and we message you the moment it does. Three hundred people did last month.", tone: "primary", icon: "bell", action: Button($notified ? "You're on the list" : "Notify me", { variant: $notified ? "secondary" : "primary", icon: $notified ? "check" : "bell", onClick: () => { $notified = true; $toast.success("We'll message you on Monday morning") } }) })
 ], { background: "base", width: "lg", padding: "md" })
 
-pageFooter = Footer({
+const pageFooter = Footer({
   brand: Brand("Salt & Ember"),
   tagline: "Wood-fired cooking in Alfama since 2014.",
   columns: [

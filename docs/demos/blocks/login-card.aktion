@@ -2,16 +2,16 @@
 // remember-me, social providers and a fake submit that toggles a loading state.
 $app(Center([Container([card], { size: "sm" })], { minHeight: "80vh" }))
 
-$email = ""
-$password = ""
-$remember = true
-$show = false
-$submitting = false
-$signedIn = false
+let $email = ""
+let $password = ""
+let $remember = true
+let $show = false
+let $submitting = false
+let $signedIn = false
 
-emailValid = $email.includes("@") && $email.includes(".")
-pwValid = $password.length >= 8
-formValid = emailValid && pwValid
+const emailValid = $email.includes("@") && $email.includes(".")
+const pwValid = $password.length >= 8
+const formValid = emailValid && pwValid
 
 function signIn() {
   if (!formValid) return
@@ -28,7 +28,7 @@ function providerSignIn(name) {
   $toast.show(`Continuing with ${name}…`, { tone: "info" })
 }
 
-signedInView = Card([
+const signedInView = Card([
   Center([Column([
     Avatar($email, { size: "lg" }),
     SectionHeader("You're signed in", { subtitle: $email }),
@@ -36,7 +36,7 @@ signedInView = Card([
   ], { gap: "md", align: "center" })], { minHeight: "200px" })
 ])
 
-form = Card([
+const form = Card([
   Column([
     Center([Column([
       Icon("bolt", { size: "lg" }),
@@ -70,4 +70,4 @@ form = Card([
   ], { gap: "md" })
 ])
 
-card = Show($signedIn, { fallback: form, children: signedInView })
+const card = Show($signedIn, { fallback: form, children: signedInView })

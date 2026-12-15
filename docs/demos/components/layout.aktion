@@ -1,7 +1,7 @@
 // Layout — 10 reusable structural / layout components.
 $app(Column([header, Column(demos, { gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Layout", { subtitle: "10 reusable layout components", badge: Badge("Components", { tone: "primary", icon: "table-cells-large" }) })
+const header = PageHeader("Layout", { subtitle: "10 reusable layout components", badge: Badge("Components", { tone: "primary", icon: "table-cells-large" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — titled section inside a card
@@ -54,7 +54,7 @@ function Panel(title, { subtitle, children = [] } = {}) {
   return Card([CardHeader(title, { subtitle }), Column(children, { gap: "sm" })])
 }
 
-demos = [
+const demos = [
   Demo("PageSection", "Titled section in a card", PageSection("Account details", { eyebrow: "PROFILE", subtitle: "Your basic info", children: [Text("Name: Ada Lovelace"), Text("Email: ada@aktion.dev")] })),
   Demo("PageTop", "Page header with actions", PageTop("Customers", { subtitle: "1,240 total", actions: [Button("Export", { variant: "ghost", icon: "download" }), Button("New", { variant: "primary", icon: "plus" })] })),
   Demo("ActionBar", "Toolbar with slots", ActionBar({ left: [Badge("12 selected", { tone: "primary" })], right: [Button("Archive", { variant: "ghost", size: "sm", icon: "box-archive" }), Button("Delete", { variant: "danger", size: "sm", icon: "trash" })] })),

@@ -3,7 +3,7 @@
 $app(Column([header, kpis, body, ledger, confirmClear], { gap: "lg", padding: "md" }))
 
 // ---- one persisted store with undo/redo instead of two $storage effects ----
-book = $store({
+const book = $store({
   persist: "budget.book",
   history: 30,
   tx: [
@@ -21,25 +21,25 @@ book = $store({
 })
 
 // form fields
-$fType = "expense"
-$fLabel = ""
-$fAmount = 0
-$fCat = "Groceries"
-$confirmOpen = false
+let $fType = "expense"
+let $fLabel = ""
+let $fAmount = 0
+let $fCat = "Groceries"
+let $confirmOpen = false
 
-categories = ["Rent", "Groceries", "Transport", "Bills", "Fun", "Health", "Salary", "Other"]
-catTone = c => c == "Salary" ? "success" : c == "Rent" ? "danger" : c == "Fun" ? "warning" : "info"
+const categories = ["Rent", "Groceries", "Transport", "Bills", "Fun", "Health", "Salary", "Other"]
+const catTone = c => c == "Salary" ? "success" : c == "Rent" ? "danger" : c == "Fun" ? "warning" : "info"
 
-income   = $util.sum(book.tx.filter(t => t.type == "income").map(t => t.amount))
-expense  = $util.sum(book.tx.filter(t => t.type == "expense").map(t => t.amount))
-balance  = income - expense
-spentPct = book.budget > 0 ? Math.min(100, Math.round((expense / book.budget) * 100)) : 0
+const income   = $util.sum(book.tx.filter(t => t.type == "income").map(t => t.amount))
+const expense  = $util.sum(book.tx.filter(t => t.type == "expense").map(t => t.amount))
+const balance  = income - expense
+const spentPct = book.budget > 0 ? Math.min(100, Math.round((expense / book.budget) * 100)) : 0
 
-expenses  = book.tx.filter(t => t.type == "expense")
-catLabels = $util.unique(expenses.map(t => t.category))
-catValues = catLabels.map(c => $util.sum(expenses.filter(t => t.category == c).map(t => t.amount)))
+const expenses  = book.tx.filter(t => t.type == "expense")
+const catLabels = $util.unique(expenses.map(t => t.category))
+const catValues = catLabels.map(c => $util.sum(expenses.filter(t => t.category == c).map(t => t.amount)))
 
-money = n => $util.currency(n, "USD")
+const money = n => $util.currency(n, "USD")
 
 function addTx() {
   if (!$fLabel || $fAmount <= 0) return
@@ -48,7 +48,7 @@ function addTx() {
   $fAmount = 0
 }
 
-header = PageHeader("Budget Tracker", {
+const header = PageHeader("Budget Tracker", {
   subtitle: $util.formatDate($util.now(), "MMM D, YYYY"),
   badge: Badge(balance >= 0 ? "In the black" : "Overspent", { tone: balance >= 0 ? "success" : "danger" }),
   actions: [
@@ -58,7 +58,7 @@ header = PageHeader("Budget Tracker", {
   ]
 })
 
-confirmClear = ConfirmDialog("Clear every transaction?", {
+const confirmClear = ConfirmDialog("Clear every transaction?", {
   open: $confirmOpen,
   message: "This wipes the whole ledger. You can still press Undo afterwards.",
   tone: "danger",
@@ -67,14 +67,14 @@ confirmClear = ConfirmDialog("Clear every transaction?", {
   onCancel: () => { $confirmOpen = false }
 })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("Income",  { value: money(income),  icon: "arrow-down-long", tone: "success" }),
   StatCard("Spent",   { value: money(expense), icon: "arrow-up-long",   tone: "danger" }),
   StatCard("Balance", { value: money(balance), icon: "scale-balanced",  tone: balance >= 0 ? "primary" : "warning" }),
   StatCard("Budget left", { value: money(Math.max(0, book.budget - expense)), icon: "piggy-bank" })
 ])
 
-addForm = Card([
+const addForm = Card([
   SectionHeader("Add transaction", { eyebrow: "NEW" }),
   ToggleGroup("fType", { items: [{ value: "expense", label: "Expense" }, { value: "income", label: "Income" }], value: $fType }),
   FormControl("Description", { field: Input("fLabel", { placeholder: "e.g. Coffee with team", value: $fLabel }) }),
@@ -85,21 +85,21 @@ addForm = Card([
   Button("Add transaction", { onClick: addTx, variant: "primary", icon: "plus", fullWidth: true, disabled: !$fLabel || $fAmount <= 0 })
 ], { animate: "fade-up" })
 
-budgetCard = Card([
+const budgetCard = Card([
   SectionHeader("Monthly budget", { eyebrow: "LIMIT", subtitle: `${spentPct}% used` }),
   Slider("budget", { min: 500, max: 5000, step: 100, value: book.budget, showValue: true }),
   Progress(spentPct, { max: 100, tone: spentPct < 75 ? "success" : spentPct < 100 ? "warning" : "danger", showValue: true }),
   Text(`${money(expense)} spent of ${money(book.budget)}`, { variant: "small", tone: "muted" })
 ], { animate: { preset: "fade-up", delay: 80 } })
 
-breakdown = Show(catValues.length > 0, {
+const breakdown = Show(catValues.length > 0, {
   fallback: EmptyState("No expenses yet", { icon: "chart-pie" }),
   children: PieChart(catLabels, { values: catValues, title: "Spending by category", valueFormat: "percent" })
 })
 
-body = Grid([addForm, budgetCard, Card([SectionHeader("Where it goes"), breakdown], { animate: { preset: "fade-up", delay: 160 } })], { columns: { base: 1, lg: 3 }, gap: "lg" })
+const body = Grid([addForm, budgetCard, Card([SectionHeader("Where it goes"), breakdown], { animate: { preset: "fade-up", delay: 160 } })], { columns: { base: 1, lg: 3 }, gap: "lg" })
 
-ledger = Card([
+const ledger = Card([
   SectionHeader("Transactions", { subtitle: `${book.tx.length} entries`, eyebrow: "LEDGER" }),
   Show(book.tx.length > 0, {
     fallback: EmptyState("Nothing logged", { description: "Add your first transaction above.", icon: "receipt" }),

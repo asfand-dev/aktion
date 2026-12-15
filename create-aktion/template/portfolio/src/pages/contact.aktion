@@ -2,11 +2,11 @@
 // submitting validates with plain JS, then shows a success state and emits a
 // `contact-submitted` event the host page can wire to a backend.
 
-$cname = ""
-$cemail = ""
-$cmessage = ""
-$cerrors = {}
-$csent = false
+let $cname = ""
+let $cemail = ""
+let $cmessage = ""
+let $cerrors = {}
+let $csent = false
 
 export function ContactPage() {
   return Column([

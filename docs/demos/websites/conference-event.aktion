@@ -9,9 +9,9 @@ $app(Column([nav, hero, metrics, speakerWall, agenda, tickets, sponsors, venue, 
 $theme({ colors: { primary: "#0d9488", accent: "#f59e0b" }, radius: { md: "12px", lg: "18px", button: "10px" } })
 
 // ---------- data -------------------------------------------------------------
-photo = seed => `https://picsum.photos/seed/${seed}/240/240`
+const photo = seed => `https://picsum.photos/seed/${seed}/240/240`
 
-speakers = [
+const speakers = [
   { id: "sp1", name: "Marta Okonkwo", role: "Principal Engineer, Northwind Cloud", track: "Platform", handle: "mokonkwo", seed: "shipconf-marta", talk: "Zero-downtime migrations at 40k requests a second", tags: ["Postgres", "Migrations"], bio: "Marta has moved four petabyte-scale fleets between database engines without a maintenance window. She writes the migration runbooks the rest of Northwind copies." },
   { id: "sp2", name: "Jonas Behrens", role: "Staff Frontend Engineer, Kastell", track: "Frontend", handle: "jbehrens", seed: "shipconf-jonas", talk: "The 200 kB budget: a design system that stays small", tags: ["Design systems", "Perf"], bio: "Jonas maintains Kastell's component library across 19 product teams and has kept its shipped bundle under 200 kB for three years running." },
   { id: "sp3", name: "Priya Raghunathan", role: "Head of ML Platform, Lumen Labs", track: "AI", handle: "praghunathan", seed: "shipconf-priya", talk: "Evaluating agents you cannot unit-test", tags: ["Evals", "LLMOps"], bio: "Priya built the offline evaluation harness that gates every model release at Lumen Labs. She is unreasonably fond of golden datasets and boring dashboards." },
@@ -22,7 +22,7 @@ speakers = [
   { id: "sp8", name: "Haruto Nakamura", role: "Founder, Tessellate", track: "Frontend", handle: "hnakamura", seed: "shipconf-haruto", talk: "Rendering a million rows without a virtual DOM", tags: ["Rendering", "Data grids"], bio: "Haruto wrote a spreadsheet engine that renders a million rows at 120 fps, and will happily show you the flame graph that got it there." }
 ]
 
-sessions = [
+const sessions = [
   { id: "s01", day: "d1", time: "09:30", room: "Hall A", track: "Platform", speakerId: "sp1", title: "Opening keynote: what actually broke in 2026" },
   { id: "s02", day: "d1", time: "10:45", room: "Hall B", track: "Frontend", speakerId: "sp2", title: "The 200 kB budget: a design system that stays small" },
   { id: "s03", day: "d1", time: "11:45", room: "Hall A", track: "AI", speakerId: "sp3", title: "Evaluating agents you cannot unit-test" },
@@ -37,39 +37,39 @@ sessions = [
   { id: "s12", day: "d2", time: "16:15", room: "Workshop room", track: "Platform", speakerId: "sp4", title: "Workshop: chaos drills for teams of five" }
 ]
 
-tiers = [
+const tiers = [
   { id: "community", name: "Community", price: 149, blurb: "Subsidised seats for students, career switchers and non-profits.", features: ["Both conference days", "Hallway track + lunch", "Talk recordings", { label: "Day-two workshop seat", included: false }] },
   { id: "conference", name: "Conference", price: 349, blurb: "The full two-day programme across all three tracks.", features: ["Both conference days", "Hallway track + lunch", "Talk recordings", "Speaker dinner ballot"], featured: true, badge: "Most popular" },
   { id: "workshop", name: "Conference + Workshops", price: 549, blurb: "Everything, plus a hands-on seat in one of the eight day-two workshops.", features: ["Everything in Conference", "One workshop seat (8 on offer)", "Workshop materials to keep", "Priority Q&A slots"] }
 ]
 
 // ---------- state ------------------------------------------------------------
-$speaker = null
-$scheduleOpen = false
-$day = "d1"
-$track = "all"
-$saved = ["s03"]
-$qtyCommunity = 0
-$qtyConference = 1
-$qtyWorkshop = 0
-$ordered = false
+let $speaker = null
+let $scheduleOpen = false
+let $day = "d1"
+let $track = "all"
+let $saved = ["s03"]
+let $qtyCommunity = 0
+let $qtyConference = 1
+let $qtyWorkshop = 0
+let $ordered = false
 
-money = n => $util.currency(n, "EUR")
-speakerOf = id => speakers.find(p => p.id == id)
-dayLabel = d => d == "d1" ? "Thu 12 Nov" : "Fri 13 Nov"
-trackTone = t => t == "Frontend" ? "info" : t == "Platform" ? "primary" : "warning"
-trackIcon = t => t == "Frontend" ? "code" : t == "Platform" ? "server" : "microchip"
-qtyOf = id => id == "community" ? $qtyCommunity : id == "conference" ? $qtyConference : $qtyWorkshop
-speakerDays = p => ["d1", "d2"].filter(d => sessions.some(s => s.speakerId == p.id && s.day == d))
-daysLabel = ds => ds.length > 1 ? "Speaking both days" : dayLabel(ds[0])
-sessionsFor = day => sessions.filter(s => s.day == day && ($track == "all" || s.track == $track))
+const money = n => $util.currency(n, "EUR")
+const speakerOf = id => speakers.find(p => p.id == id)
+const dayLabel = d => d == "d1" ? "Thu 12 Nov" : "Fri 13 Nov"
+const trackTone = t => t == "Frontend" ? "info" : t == "Platform" ? "primary" : "warning"
+const trackIcon = t => t == "Frontend" ? "code" : t == "Platform" ? "server" : "microchip"
+const qtyOf = id => id == "community" ? $qtyCommunity : id == "conference" ? $qtyConference : $qtyWorkshop
+const speakerDays = p => ["d1", "d2"].filter(d => sessions.some(s => s.speakerId == p.id && s.day == d))
+const daysLabel = ds => ds.length > 1 ? "Speaking both days" : dayLabel(ds[0])
+const sessionsFor = day => sessions.filter(s => s.day == day && ($track == "all" || s.track == $track))
 
-seats = $qtyCommunity + $qtyConference + $qtyWorkshop
-subtotal = $qtyCommunity * 149 + $qtyConference * 349 + $qtyWorkshop * 549
-teamDiscount = seats >= 5 ? Math.round(subtotal * 0.15) : 0
-vat = Math.round((subtotal - teamDiscount) * 0.19)
-total = subtotal - teamDiscount + vat
-savedSessions = sessions.filter(s => $saved.includes(s.id))
+const seats = $qtyCommunity + $qtyConference + $qtyWorkshop
+const subtotal = $qtyCommunity * 149 + $qtyConference * 349 + $qtyWorkshop * 549
+const teamDiscount = seats >= 5 ? Math.round(subtotal * 0.15) : 0
+const vat = Math.round((subtotal - teamDiscount) * 0.19)
+const total = subtotal - teamDiscount + vat
+const savedSessions = sessions.filter(s => $saved.includes(s.id))
 
 function setQty(id, n) {
   const v = Math.max(0, Math.min(12, n))
@@ -106,7 +106,7 @@ function jumpToSession() {
 }
 
 // ---------- nav + hero -------------------------------------------------------
-nav = NavBar({
+const nav = NavBar({
   brand: Brand("ShipConf 2026"),
   links: [Link("Speakers", { href: "#speakers" }), Link("Agenda", { href: "#agenda" }), Link("Tickets", { href: "#tickets" }), Link("Venue", { href: "#venue" })],
   actions: [
@@ -118,7 +118,7 @@ nav = NavBar({
   blur: true
 })
 
-hero = Section([
+const hero = Section([
   Backdrop({ grid: true }),
   Column([
     Eyebrow("BERLIN · 12-13 NOVEMBER 2026"),
@@ -136,7 +136,7 @@ hero = Section([
   ], { gap: "lg", align: "center" })
 ], { background: "base", width: "lg", align: "center", padding: "lg" })
 
-metrics = Section([
+const metrics = Section([
   Reveal(MetricStrip([
     Metric("32", { label: "Speakers", countUp: true, trend: "+7 vs 2025" }),
     Metric("48", { label: "Talks and workshops", countUp: true, trend: "+12 vs 2025" }),
@@ -154,7 +154,7 @@ function speakerCard(p) {
   })
 }
 
-speakerWall = Section([
+const speakerWall = Section([
   Reveal(Grid(speakers.map(p => speakerCard(p)), { columns: { base: 1, sm: 2, lg: 4 }, gap: "lg" }), { animation: "fade-up" })
 ], { eyebrow: "SPEAKERS", title: "The people on stage", subtitle: "Eight of the thirty-two confirmed so far. Open a card for the full bio, the talk and where to find them.", align: "center", width: "xl", id: "speakers" })
 
@@ -184,7 +184,7 @@ function speakerPanel(p) {
   ], { gap: "md" })
 }
 
-speakerModal = Modal($speaker ? $speaker.name : "Speaker", {
+const speakerModal = Modal($speaker ? $speaker.name : "Speaker", {
   open: $speaker != null, size: "md", closeOnBackdrop: true,
   onClose: () => { $speaker = null },
   children: [speakerPanel($speaker)],
@@ -217,9 +217,9 @@ function dayPane(day, subtitle) {
   ], { gap: "md" })
 }
 
-trackFilters = ["all", "Frontend", "Platform", "AI"].map(t => ({ value: t, label: t == "all" ? "All tracks" : t }))
+const trackFilters = ["all", "Frontend", "Platform", "AI"].map(t => ({ value: t, label: t == "all" ? "All tracks" : t }))
 
-agendaToolbar = Toolbar({
+const agendaToolbar = Toolbar({
   left: [Text("Track", { variant: "small-heavy", tone: "muted" }), ToggleGroup("track", { items: trackFilters, value: $track, size: "sm", label: "Filter sessions by track" })],
   right: [
     Pill(`${$util.plural($saved.length, "session")} saved`, { tone: $saved.length > 0 ? "success" : "neutral", icon: "bookmark" }),
@@ -227,7 +227,7 @@ agendaToolbar = Toolbar({
   ]
 })
 
-agenda = Section([
+const agenda = Section([
   Card([
     agendaToolbar,
     Tabs([
@@ -237,7 +237,7 @@ agenda = Section([
   ])
 ], { eyebrow: "AGENDA", title: "Two days, three tracks", subtitle: "Filter by track, then save the sessions you want. Your picks stay in the schedule drawer.", align: "center", width: "lg", background: "soft", id: "agenda" })
 
-scheduleDrawer = Drawer("My schedule", {
+const scheduleDrawer = Drawer("My schedule", {
   open: $scheduleOpen, side: "right", width: "440px",
   onClose: () => { $scheduleOpen = false },
   children: [Show(savedSessions.length > 0, {
@@ -254,9 +254,9 @@ scheduleDrawer = Drawer("My schedule", {
 })
 
 // ---------- tickets ----------------------------------------------------------
-orderLines = tiers.filter(t => qtyOf(t.id) > 0).map(t => ({ label: t.name, qty: qtyOf(t.id), amount: money(t.price * qtyOf(t.id)) }))
+const orderLines = tiers.filter(t => qtyOf(t.id) > 0).map(t => ({ label: t.name, qty: qtyOf(t.id), amount: money(t.price * qtyOf(t.id)) }))
 
-orderCard = Card([
+const orderCard = Card([
   SectionHeader("Your order", { eyebrow: "CHECKOUT", status: Pill(seats > 0 ? $util.plural(seats, "seat") : "No seats yet", { tone: seats > 0 ? "success" : "neutral" }) }),
   Column(tiers.map(t => Row([
     StackItem(Column([Text(t.name, { variant: "body-heavy" }), Text(`${money(t.price)} per seat, plus VAT`, { variant: "small", tone: "muted" })], { gap: "none" }), { grow: 1 }),
@@ -272,22 +272,22 @@ orderCard = Card([
   Button("Checkout securely", { variant: "primary", size: "lg", fullWidth: true, icon: "lock", onClick: checkout })
 ])
 
-tierCard = t => PricingCard(t.name, {
+const tierCard = t => PricingCard(t.name, {
   price: money(t.price), period: "+ VAT", description: t.blurb,
   features: t.features, featured: t.featured, badge: t.badge,
   action: Button(qtyOf(t.id) > 0 ? `In order (${qtyOf(t.id)})` : "Add to order", { variant: t.featured ? "primary" : "secondary", fullWidth: true, icon: "ticket", onClick: () => addTicket(t) })
 })
 
-tickets = Section([
+const tickets = Section([
   Reveal(PricingTable(tiers.map(t => tierCard(t))), { animation: "fade-up" }),
   Spacer("lg"),
   Container([orderCard], { size: "md", padding: "none" })
 ], { eyebrow: "TICKETS", title: "Pick your seats", subtitle: "Prices hold until 30 September 2026. Five seats or more and the 15% team rate applies itself in the summary below.", align: "center", width: "lg", id: "tickets" })
 
 // ---------- sponsors, venue, faq --------------------------------------------
-chips = (names, icons) => names.map((n, i) => LogoChip(n, { icon: icons[i] }))
+const chips = (names, icons) => names.map((n, i) => LogoChip(n, { icon: icons[i] }))
 
-sponsors = Section([
+const sponsors = Section([
   Column([
     LogoCloud(chips(["Northwind Cloud", "Cadence Payments", "Halden Systems"], ["cloud", "credit-card", "microchip"]), { label: "Platinum partners" }),
     LogoCloud(chips(["Kastell", "Lumen Labs", "Brightpath", "Tessellate"], ["shield-halved", "lightbulb", "route", "table-cells"]), { label: "Gold partners" }),
@@ -295,7 +295,7 @@ sponsors = Section([
   ], { gap: "lg" })
 ], { background: "soft", eyebrow: "PARTNERS", title: "Who makes it affordable", subtitle: "Partner support is what keeps the community tier at 149 EUR and every talk free to watch.", align: "center", width: "lg", padding: "md", id: "partners" })
 
-travel = [
+const travel = [
   ["Address", "Koepenicker Str. 70, 10179 Berlin", "location-dot"],
   ["Doors", "08:00 both days, first talk 09:30", "clock"],
   ["U-Bahn", "Heinrich-Heine-Strasse (U8), 6 minutes on foot", "train-subway"],
@@ -304,24 +304,24 @@ travel = [
   ["Quiet room", "Ground floor, open all day, no laptops", "spa"]
 ]
 
-venueCard = Card([
+const venueCard = Card([
   SectionHeader("Kraftwerk Berlin", { eyebrow: "GETTING THERE", status: Pill("Step-free throughout", { tone: "success" }) }),
   DescriptionList(travel.map(r => DescriptionItem(r[0], r[1], { icon: r[2] })), { columns: 1 }),
   Callout("info", { title: "Travel grants are open", description: "We cover trains and a hotel night for 40 attendees each year. Apply with your ticket order.", icon: "hand-holding-heart", compact: true })
 ])
 
-venueMap = Map({
+const venueMap = Map({
   lat: 52.5104, lng: 13.4241, zoom: 14, height: "380px",
   caption: "Kraftwerk Berlin, Koepenicker Str. 70",
   title: "Map of the ShipConf 2026 venue in Berlin-Mitte",
   markers: [{ lat: 52.5104, lng: 13.4241, label: "Kraftwerk Berlin" }, { lat: 52.5122, lng: 13.4176, label: "U Heinrich-Heine-Strasse" }]
 })
 
-venue = Section([
+const venue = Section([
   Split(venueCard, venueMap, { ratio: "1/1", gap: "lg", stackAt: "md", align: "start" })
 ], { eyebrow: "VENUE AND TRAVEL", title: "A power station in Berlin-Mitte", align: "center", width: "xl", id: "venue" })
 
-faqs = [
+const faqs = [
   { q: "Are the talks recorded?", a: "Yes. Every talk is recorded and published free on the ShipConf channel within three weeks. Workshops are not recorded, by request of the facilitators." },
   { q: "Can I switch my ticket to a colleague?", a: "Up to 48 hours before the event, from the order page in your confirmation email. No fee, no questions." },
   { q: "What is included with the workshop tier?", a: "One seat in one of the eight workshops on day two, all materials, and priority in the afternoon Q&A queues. Seats are allocated in order of purchase." },
@@ -330,27 +330,27 @@ faqs = [
   { q: "Do you offer a diversity ticket?", a: "Yes. 120 free tickets, including travel support, go to people from groups under-represented in our industry. Applications close 20 September 2026." }
 ]
 
-faq = Section([
+const faq = Section([
   Accordion(faqs.map(f => AccordionItem(f.q, { children: [Text(f.a, { tone: "muted" })] })), { type: "single", showArrow: true })
 ], { eyebrow: "FAQ", title: "Before you book", align: "center", width: "md", background: "soft", id: "faq" })
 
 // ---------- call for papers --------------------------------------------------
-$subscribed = false
+let $subscribed = false
 
-cfpForm = $form({
+const cfpForm = $form({
   values: { email: "" },
   rules: { email: [$util.rules.required("Add an email so we can reach you"), $util.rules.email("That does not look like a valid address")] },
   onSubmit: (v) => { $subscribed = true; $toast.success(`The CFP brief is on its way to ${v.email}`) }
 })
 
-cfpPitch = Column([
+const cfpPitch = Column([
   Eyebrow("CALL FOR PAPERS"),
   Heading("Speak at ShipConf 2026", { size: "section" }),
   Text("Submissions close 5 September 2026. First-time speakers get a mentor, two rehearsal slots and travel covered, no exceptions.", { tone: "muted" }),
   Row([Badge("30 min talks", { tone: "primary" }), Badge("Lightning slots", { tone: "info" }), Badge("Workshops", { tone: "warning" })], { gap: "xs", wrap: true })
 ], { gap: "sm" })
 
-cfpCapture = Show($subscribed, {
+const cfpCapture = Show($subscribed, {
   fallback: Column([
     Input("cfpEmail", { label: "Work email", type: "email", placeholder: "you@company.com", autocomplete: "email", value: cfpForm.values.email, error: cfpForm.errors.email, onChange: v => cfpForm.setField("email", v), onBlur: () => cfpForm.touch("email"), required: true }),
     Button("Send me the CFP brief", { variant: "primary", icon: "paper-plane", fullWidth: true, loading: cfpForm.submitting, onClick: () => cfpForm.submit() }),
@@ -359,11 +359,11 @@ cfpCapture = Show($subscribed, {
   children: SuccessState("You are on the list", { description: "The CFP brief and the speaker handbook are on their way to your inbox.", icon: "envelope-circle-check", actions: [Button("Use another address", { variant: "ghost", onClick: () => { $subscribed = false; cfpForm.reset() } })] })
 })
 
-cfp = Section([
+const cfp = Section([
   Reveal(Card([Grid([cfpPitch, cfpCapture], { columns: { base: 1, md: 2 }, gap: "lg", alignItems: "center" })]), { animation: "fade-up" })
 ], { background: "brand", width: "lg", padding: "lg", id: "cfp" })
 
-pageFooter = Footer({
+const pageFooter = Footer({
   brand: Brand("ShipConf 2026"),
   tagline: "A practitioner conference for the people who keep production running. Berlin, 12-13 November 2026.",
   columns: [

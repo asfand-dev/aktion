@@ -3,10 +3,10 @@
 // Uses: SegmentedControl shelves, Rating, $store({ persist }), $form, FlipList reorder animation.
 $app(Column([header, kpis, toolbar, shelfView, addCard], { gap: "lg", padding: "md" }))
 
-shelves = ["to-read", "reading", "finished"]
-shelfLabel = s => s == "to-read" ? "To read" : s == "reading" ? "Reading" : "Finished"
+const shelves = ["to-read", "reading", "finished"]
+const shelfLabel = s => s == "to-read" ? "To read" : s == "reading" ? "Reading" : "Finished"
 
-library = $store({
+const library = $store({
   persist: "books.shelf",
   books: [
     { id: "b1", title: "Project Hail Mary", author: "Andy Weir",        shelf: "finished", rating: 5, pages: 476, page: 476 },
@@ -22,9 +22,9 @@ library = $store({
   remove:   (s, id) => { s.books = s.books.filter(b => b.id != id) }
 })
 
-$shelf = "reading"
+let $shelf = "reading"
 
-addForm = $form({
+const addForm = $form({
   values: { title: "", author: "", pages: 300 },
   rules: {
     title:  [$util.rules.required("What's the title?")],
@@ -36,34 +36,34 @@ addForm = $form({
   }
 })
 
-onShelf = library.books.filter(b => b.shelf == $shelf)
-finished = library.books.filter(b => b.shelf == "finished")
-avgRating = finished.filter(b => b.rating > 0).length > 0
+const onShelf = library.books.filter(b => b.shelf == $shelf)
+const finished = library.books.filter(b => b.shelf == "finished")
+const avgRating = finished.filter(b => b.rating > 0).length > 0
   ? Math.round($util.avg(finished.filter(b => b.rating > 0).map(b => b.rating)) * 10) / 10
   : 0
 
-header = PageHeader("Reading List", {
+const header = PageHeader("Reading List", {
   subtitle: `${library.books.length} books across three shelves · saved locally`,
   badge: Badge(`${finished.length} finished`, { tone: "success", icon: "book" })
 })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("On the pile", { value: String(library.books.filter(b => b.shelf == "to-read").length), icon: "layer-group", tone: "info" }),
   StatCard("In progress", { value: String(library.books.filter(b => b.shelf == "reading").length), icon: "bookmark", tone: "primary" }),
   StatCard("Avg. rating", { value: avgRating > 0 ? `${avgRating} / 5` : "—", icon: "star", tone: "warning" })
 ])
 
-toolbar = Row([
+const toolbar = Row([
   SegmentedControl(shelves, { value: $shelf, onChange: (s) => { $shelf = s } }),
   Spacer(),
   Badge(`${onShelf.length} on this shelf`, { tone: "neutral" })
 ], { gap: "md", align: "center", wrap: true })
 
-moveButtons = b => Row(shelves.filter(s => s != b.shelf).map(s =>
+const moveButtons = b => Row(shelves.filter(s => s != b.shelf).map(s =>
   Button(shelfLabel(s), { variant: "ghost", size: "xs", icon: s == "finished" ? "check" : "arrow-right", onClick: () => library.moveTo(b.id, s) })
 ), { gap: "xs", wrap: true })
 
-bookCard = b => Card([
+const bookCard = b => Card([
   Row([
     StackItem(Column([
       Text(b.title, { variant: "large-heavy" }),
@@ -87,12 +87,12 @@ bookCard = b => Card([
   moveButtons(b)
 ], { key: b.id, sx: { states: { hover: { shadow: "md", translateY: "-2px" } } } })
 
-shelfView = Show(onShelf.length > 0, {
+const shelfView = Show(onShelf.length > 0, {
   fallback: EmptyState(`Nothing on the ${shelfLabel($shelf)} shelf`, { description: "Add a book below or move one across shelves.", icon: "book-open" }),
   children: FlipList(onShelf.map(b => bookCard(b)), { duration: 250 })
 })
 
-addCard = Card([
+const addCard = Card([
   SectionHeader("Add a book", { eyebrow: "NEW" }),
   Grid([
     FormControl("Title", { field: Input("title", { placeholder: "e.g. Dune", value: addForm.values.title, error: addForm.errors.title, onBlur: () => addForm.touch("title") }) }),

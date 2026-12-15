@@ -4,7 +4,7 @@
 //        ProductCard, VariantSelector, PriceTag, QuantityStepper, Cart, OrderSummary, $form.
 $app(Column([nav, RouteView(pages, { routeKey: route.path, animation: "fade-up", duration: 250 }), pageFooter], { gap: "lg" }))
 
-catalog = [
+const catalog = [
   { id: "p1", name: "Trail Runner 2",   price: 129, compareAt: 159, category: "Shoes",   colors: ["#1f2937", "#6366f1", "#ef4444"], rating: 4.6, blurb: "Lightweight grip for any terrain — rain or shine." },
   { id: "p2", name: "Everyday Hoodie",  price: 64,  compareAt: 0,   category: "Apparel", colors: ["#6b7280", "#0ea5e9", "#22c55e"], rating: 4.8, blurb: "Heavyweight organic cotton with a brushed inside." },
   { id: "p3", name: "Commuter Bottle",  price: 32,  compareAt: 40,  category: "Gear",    colors: ["#111827", "#f59e0b"],            rating: 4.4, blurb: "Keeps drinks cold 24h — fits every bike cage." },
@@ -13,7 +13,7 @@ catalog = [
   { id: "p6", name: "Camp Mug",         price: 24,  compareAt: 0,   category: "Gear",    colors: ["#16a34a", "#dc2626"],            rating: 4.5, blurb: "Enamel classic. Survives drops, fires and dishwashers." }
 ]
 
-cart = $store({
+const cart = $store({
   persist: "shop.cart",
   items: [],
   count: (s) => $util.sum(s.items.map(i => i.qty)),
@@ -37,13 +37,13 @@ $util.onNavigate(({ to }) => {
   if (to == "/checkout" && cart.items.length == 0) return "/cart"
 })
 
-money = n => $util.currency(n, "USD")
-shipping = cart.subtotal() >= 75 || cart.items.length == 0 ? 0 : 6
-tax = Math.round(cart.subtotal() * 0.08 * 100) / 100
+const money = n => $util.currency(n, "USD")
+const shipping = cart.subtotal() >= 75 || cart.items.length == 0 ? 0 : 6
+const tax = Math.round(cart.subtotal() * 0.08 * 100) / 100
 
-$orderPlaced = false
+let $orderPlaced = false
 
-checkoutForm = $form({
+const checkoutForm = $form({
   values: { name: "", email: "", address: "" },
   rules: {
     name:    [$util.rules.required("We need a name for the parcel")],
@@ -56,7 +56,7 @@ checkoutForm = $form({
   }
 })
 
-nav = NavBar({
+const nav = NavBar({
   brand: Brand("North & Pine", { href: "#/" }),
   links: [
     NavLink("Shop", { to: "/", exact: true }),
@@ -171,7 +171,7 @@ function CheckoutPage() {
   ], { columns: { base: 1, md: 2 }, gap: "lg", alignItems: "start" })], { size: "lg" })
 }
 
-pages = $router({
+const pages = $router({
   "/":            CatalogPage(),
   "/product/:id": ProductPage(params.id),
   "/cart":        CartPage(),
@@ -179,7 +179,7 @@ pages = $router({
   default:        CatalogPage()
 })
 
-pageFooter = Footer({
+const pageFooter = Footer({
   brand: Brand("North & Pine"),
   tagline: "Outdoor goods built to outlast trends.",
   columns: [

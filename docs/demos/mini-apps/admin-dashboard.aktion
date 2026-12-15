@@ -5,9 +5,9 @@
 // Uses: AppShell + Sidebar + $router, $store shared data, DataGrid, charts, Stats.
 $app(AppShell(mainSidebar, [pages], { topbar: topbar, collapsible: true }))
 
-money = n => $util.currency(n, "USD")
+const money = n => $util.currency(n, "USD")
 
-db = $store({
+const db = $store({
   customers: [
     { id: "c1", name: "Ada Lovelace", email: "ada@calc.io", plan: "Pro", mrr: 79, status: "active", since: "2025-02-11" },
     { id: "c2", name: "Alan Turing", email: "alan@enigma.uk", plan: "Team", mrr: 199, status: "active", since: "2025-04-02" },
@@ -26,7 +26,7 @@ db = $store({
   ]
 })
 
-prefs = $store({
+const prefs = $store({
   persist: "admin.prefs",
   workspace: "Northwind Inc.",
   emailDigests: true,
@@ -34,15 +34,15 @@ prefs = $store({
   setWorkspace: (s, v) => { s.workspace = v }
 })
 
-$search = ""
+let $search = ""
 
-activeCustomers = db.customers.filter(c => c.status == "active").length
-mrr = $util.sum(db.customers.filter(c => c.status != "churned").map(c => c.mrr))
-revenue = $util.sum(db.orders.filter(o => o.status == "paid").map(o => o.total))
+const activeCustomers = db.customers.filter(c => c.status == "active").length
+const mrr = $util.sum(db.customers.filter(c => c.status != "churned").map(c => c.mrr))
+const revenue = $util.sum(db.orders.filter(o => o.status == "paid").map(o => o.total))
 
-statusTone = s => s == "active" || s == "paid" ? "success" : s == "trialing" || s == "pending" ? "warning" : s == "churned" || s == "refunded" ? "danger" : "neutral"
+const statusTone = s => s == "active" || s == "paid" ? "success" : s == "trialing" || s == "pending" ? "warning" : s == "churned" || s == "refunded" ? "danger" : "neutral"
 
-mainSidebar = Sidebar([
+const mainSidebar = Sidebar([
   SidebarSection("Workspace", { items: [
     SidebarItem("Overview", { icon: "gauge-high", to: "/" }),
     SidebarItem("Customers", { icon: "users", to: "/customers", badge: String(db.customers.length) }),
@@ -57,7 +57,7 @@ mainSidebar = Sidebar([
   footer: [PersonChip("Jordan Lee", { role: "Owner", status: "online" })]
 })
 
-topbar = Row([
+const topbar = Row([
   StackItem(SearchBar("search", { placeholder: "Search customers, orders…", value: $search, shortcut: "/" }), { grow: 1 }),
   IconButton("bell", { label: "Notifications", variant: "ghost" }),
   Avatar("Jordan Lee", { size: "sm" })
@@ -116,7 +116,7 @@ function CustomersPage() {
   ], { gap: "lg" })
 }
 
-$orderFilter = "all"
+let $orderFilter = "all"
 function OrdersPage() {
   const rows = $orderFilter == "all" ? db.orders : db.orders.filter(o => o.status == $orderFilter)
   return Column([
@@ -166,7 +166,7 @@ function SettingsPage() {
   ], { gap: "lg" })
 }
 
-pages = $router({
+const pages = $router({
   "/": OverviewPage(),
   "/customers": CustomersPage(),
   "/orders": OrdersPage(),

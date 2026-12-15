@@ -2,7 +2,7 @@
 // Uses: $store({ persist, history }) for the document, $util.currency, QRCode pay link, ConfirmDialog.
 $app(Column([header, meta, itemsCard, body, confirmReset], { gap: "lg", padding: "md" }))
 
-inv = $store({
+const inv = $store({
   persist: "invoice.doc",
   history: 30,
   invNo: "INV-1042",
@@ -24,19 +24,19 @@ inv = $store({
   clearItems: (s) => { s.items = [] }
 })
 
-$confirmOpen = false
+let $confirmOpen = false
 
-money = n => $util.currency(n, "USD")
-lineTotal = it => (Number(it.qty) || 0) * (Number(it.price) || 0)
-subtotal = $util.sum(inv.items.map(it => lineTotal(it)))
-taxable = Math.max(0, subtotal - (Number(inv.discount) || 0))
-tax = taxable * (Number(inv.taxPct) || 0) / 100
-total = taxable + tax
-payLink = `https://pay.example.com/${inv.invNo}?amount=${Math.round(total * 100)}`
+const money = n => $util.currency(n, "USD")
+const lineTotal = it => (Number(it.qty) || 0) * (Number(it.price) || 0)
+const subtotal = $util.sum(inv.items.map(it => lineTotal(it)))
+const taxable = Math.max(0, subtotal - (Number(inv.discount) || 0))
+const tax = taxable * (Number(inv.taxPct) || 0) / 100
+const total = taxable + tax
+const payLink = `https://pay.example.com/${inv.invNo}?amount=${Math.round(total * 100)}`
 
 function printInvoice() { window.print() }
 
-header = PageHeader("Invoice Builder", {
+const header = PageHeader("Invoice Builder", {
   subtitle: `${inv.invNo} · ${inv.items.length} line items · autosaved`,
   badge: Badge(money(total), { tone: "primary", icon: "file-invoice-dollar" }),
   actions: [
@@ -46,7 +46,7 @@ header = PageHeader("Invoice Builder", {
   ]
 })
 
-confirmReset = ConfirmDialog("Remove every line item?", {
+const confirmReset = ConfirmDialog("Remove every line item?", {
   open: $confirmOpen,
   message: "The biller, client and totals settings stay. Undo can bring the lines back.",
   tone: "danger",
@@ -55,7 +55,7 @@ confirmReset = ConfirmDialog("Remove every line item?", {
   onCancel: () => { $confirmOpen = false }
 })
 
-meta = Grid([
+const meta = Grid([
   Card([SectionHeader("From", { eyebrow: "BILLER" }), TextArea("from", { value: inv.from, rows: 4 })]),
   Card([SectionHeader("Bill to", { eyebrow: "CLIENT" }), TextArea("client", { value: inv.client, rows: 4 })]),
   Card([SectionHeader("Details", { eyebrow: "META" }),
@@ -67,7 +67,7 @@ meta = Grid([
   ])
 ], { columns: { base: 1, lg: 3 }, gap: "lg" })
 
-itemHead = Row([
+const itemHead = Row([
   StackItem(Text("Description", { variant: "small-heavy", tone: "muted" }), { grow: 1 }),
   StackItem(Text("Qty", { variant: "small-heavy", tone: "muted" }), { basis: "80px" }),
   StackItem(Text("Unit price", { variant: "small-heavy", tone: "muted" }), { basis: "120px" }),
@@ -75,7 +75,7 @@ itemHead = Row([
   Box([Text("", { variant: "small" })], { padding: "xs" })
 ], { gap: "sm", align: "center" })
 
-itemRow = it => Row([
+const itemRow = it => Row([
   StackItem(Input(`desc-${it.id}`, { value: it.desc, placeholder: "Service or product", onChange: v => inv.setItem(it.id, "desc", v) }), { grow: 1 }),
   StackItem(NumberInput(`qty-${it.id}`, { value: it.qty, min: 0, step: 1, onChange: v => inv.setItem(it.id, "qty", Number(v)) }), { basis: "130px" }),
   StackItem(NumberInput(`price-${it.id}`, { value: it.price, min: 0, step: 0.5, onChange: v => inv.setItem(it.id, "price", Number(v)) }), { basis: "130px" }),
@@ -83,7 +83,7 @@ itemRow = it => Row([
   IconButton("trash", { label: "Remove line", variant: "ghost", size: "sm", onClick: () => inv.removeItem(it.id) })
 ], { gap: "sm", align: "center", key: it.id })
 
-itemsCard = Card([
+const itemsCard = Card([
   SectionHeader("Line items", { eyebrow: "WORK", actions: [Button("Add line", { onClick: () => inv.addItem(), variant: "ghost", size: "sm", icon: "plus" })] }),
   itemHead,
   Separator("horizontal"),
@@ -93,7 +93,7 @@ itemsCard = Card([
   })
 ])
 
-totalsCard = Card([
+const totalsCard = Card([
   SectionHeader("Totals", { eyebrow: "SUMMARY" }),
   FormControl("Discount (flat $)", { field: NumberInput("discount", { value: inv.discount, min: 0, step: 5 }) }),
   FormControl("Tax rate", { field: Slider("taxPct", { min: 0, max: 25, step: 0.5, value: inv.taxPct, showValue: true }) }),
@@ -107,7 +107,7 @@ totalsCard = Card([
   Row([StackItem(Text("Total due", { variant: "large-heavy" }), { grow: 1 }), Text(money(total), { variant: "title", tone: "primary" })], { align: "center" })
 ])
 
-preview = Card([
+const preview = Card([
   SectionHeader(inv.invNo, { subtitle: `Issued ${inv.issued} · Due ${inv.due}`, eyebrow: "PREVIEW" }),
   Table([
     Col("Description", { values: inv.items.map(it => it.desc || "—") }),
@@ -124,4 +124,4 @@ preview = Card([
   ], { gap: "md", align: "center", wrap: true })
 ])
 
-body = Grid([preview, totalsCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
+const body = Grid([preview, totalsCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })

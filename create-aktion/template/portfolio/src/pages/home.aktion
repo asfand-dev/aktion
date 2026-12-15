@@ -3,7 +3,7 @@
 import { ProjectCard } from "../components/project-card.aktion"
 import { profile, skills, projects } from "../data/portfolio.aktion"
 
-featured = projects.filter(p => p.highlight)
+const featured = projects.filter(p => p.highlight)
 
 export function HomePage() {
   return Column([

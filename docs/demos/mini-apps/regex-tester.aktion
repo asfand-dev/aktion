@@ -5,9 +5,9 @@
 // Uses: try/catch in a helper, CheckBoxGroup flags, TextArea, Table, Callout.
 $app(Column([header, Grid([patternCard, textCard], { columns: { base: 1, md: 2 }, gap: "lg", alignItems: "start" }), resultCard, cheatCard], { gap: "lg", padding: "md" }))
 
-$pattern = "\\b(\\w+)@(\\w+)\\.(\\w+)\\b"
-$flags = { g: true, i: true, m: false }
-$text = "Contact us at hello@aktion.dev or sales@example.com — replies within 24h."
+let $pattern = "\\b(\\w+)@(\\w+)\\.(\\w+)\\b"
+let $flags = { g: true, i: true, m: false }
+let $text = "Contact us at hello@aktion.dev or sales@example.com — replies within 24h."
 
 function flagString() {
   let f = ""
@@ -37,14 +37,14 @@ function analyze() {
     return { ok: false, error: String(e.message ?? e), matches: [] }
   }
 }
-result = analyze()
+const result = analyze()
 
-header = PageHeader("Regex Tester", {
+const header = PageHeader("Regex Tester", {
   subtitle: "Test a regular expression against sample text",
   badge: result.ok ? Badge(`${result.matches.length} ${$util.plural(result.matches.length, "match", "matches")}`, { tone: result.matches.length > 0 ? "success" : "neutral" }) : Badge("invalid", { tone: "danger" })
 })
 
-patternCard = Card([
+const patternCard = Card([
   SectionHeader("Pattern", { eyebrow: "REGEX" }),
   Row([
     Text("/", { variant: "large", tone: "muted" }),
@@ -58,12 +58,12 @@ patternCard = Card([
   ], value: $flags }) })
 ], { animate: "fade-up" })
 
-textCard = Card([
+const textCard = Card([
   SectionHeader("Test string"),
   TextArea("text", { value: $text, rows: 7, placeholder: "Paste text to search…" })
 ], { animate: { preset: "fade-up", delay: 80 } })
 
-resultCard = Card([
+const resultCard = Card([
   SectionHeader("Matches", { eyebrow: "RESULT" }),
   result.ok
     ? Show(result.matches.length > 0, {
@@ -78,7 +78,7 @@ resultCard = Card([
     : Callout("danger", { title: "Invalid pattern", description: result.error, icon: "triangle-exclamation" })
 ])
 
-cheats = [
+const cheats = [
   { token: "\\d", meaning: "Any digit (0–9)" },
   { token: "\\w", meaning: "Word char (a–z, 0–9, _)" },
   { token: "\\s", meaning: "Whitespace" },
@@ -89,7 +89,7 @@ cheats = [
   { token: "( )", meaning: "Capture group" }
 ]
 
-cheatCard = Card([
+const cheatCard = Card([
   SectionHeader("Cheatsheet"),
   Grid(cheats.map(c => Row([Kbd(c.token), StackItem(Text(c.meaning, { variant: "small", tone: "muted" }), { grow: 1 })], { gap: "sm", align: "center" })), { columns: { base: 1, sm: 2, md: 4 }, gap: "sm" })
 ])

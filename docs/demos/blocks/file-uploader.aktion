@@ -3,16 +3,16 @@
 // and clear-completed, and summarises total size. Simulated upload progress.
 $app(Container([Column([header, dropzone, list, footer], { gap: "lg" })], { size: "md" }))
 
-$files = []
-sample = [
+let $files = []
+const sample = [
   { name: "design-spec.pdf", size: 2400000, type: "pdf" },
   { name: "hero-banner.png", size: 880000, type: "image" },
   { name: "data-export.csv", size: 145000, type: "csv" }
 ]
-$nextSample = 0
+let $nextSample = 0
 
-iconFor = t => t == "pdf" ? "file-pdf" : t == "image" ? "file-image" : t == "csv" ? "file-csv" : "file"
-fmtSize = b => b >= 1000000 ? `${$util.round(b / 1000000, 1)} MB` : `${Math.round(b / 1000)} KB`
+const iconFor = t => t == "pdf" ? "file-pdf" : t == "image" ? "file-image" : t == "csv" ? "file-csv" : "file"
+const fmtSize = b => b >= 1000000 ? `${$util.round(b / 1000000, 1)} MB` : `${Math.round(b / 1000)} KB`
 
 function tick(id) {
   setTimeout(() => {
@@ -39,12 +39,12 @@ function addFile() {
 function removeFile(id) { $files = $files.filter(f => f.id != id) }
 function clearDone() { $files = $files.filter(f => f.status != "done") }
 
-uploading = $files.filter(f => f.status == "uploading").length
-totalSize = $util.sum($files.map(f => f.size))
+const uploading = $files.filter(f => f.status == "uploading").length
+const totalSize = $util.sum($files.map(f => f.size))
 
-header = PageHeader("Upload files", { subtitle: uploading > 0 ? `${uploading} uploading…` : `${$files.length} ${$util.plural($files.length, "file")}`, breadcrumbs: false })
+const header = PageHeader("Upload files", { subtitle: uploading > 0 ? `${uploading} uploading…` : `${$files.length} ${$util.plural($files.length, "file")}`, breadcrumbs: false })
 
-dropzone = OnMouse(Box([Center([Column([
+const dropzone = OnMouse(Box([Center([Column([
   Icon("cloud-arrow-up", { size: "lg", color: "var(--rui-color-primary)" }),
   Text("Drag & drop files here", { variant: "body-heavy" }),
   Text("or click to browse · PDF, PNG, CSV up to 10 MB", { variant: "small", tone: "muted" }),
@@ -68,12 +68,12 @@ function fileRow(f) {
   ], { gap: "md", align: "center" })])
 }
 
-list = Show($files.length > 0, {
+const list = Show($files.length > 0, {
   fallback: EmptyState("No files yet", { description: "Add a file to see upload progress.", icon: "inbox" }),
   children: Column($files.map(f => fileRow(f)), { gap: "sm" })
 })
 
-footer = Show($files.length > 0, {
+const footer = Show($files.length > 0, {
   children: Row([
     Text(`Total: ${fmtSize(totalSize)}`, { variant: "small", tone: "muted" }),
     Spacer(),

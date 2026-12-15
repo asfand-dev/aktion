@@ -1,7 +1,7 @@
 // Buttons — 10 reusable, fully-functional button components.
 $app(Column([header, Column(demos, { gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Buttons", { subtitle: "10 reusable button components", badge: Badge("Components", { tone: "primary", icon: "hand-pointer" }) })
+const header = PageHeader("Buttons", { subtitle: "10 reusable button components", badge: Badge("Components", { tone: "primary", icon: "hand-pointer" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — primary/secondary/ghost/danger action button
@@ -69,7 +69,7 @@ function LinkButton(label, { href = "https://example.com", icon = "arrow-up-righ
   return Link(Button(label || "Open docs", { variant: "secondary", icon }), { href, external: true })
 }
 
-demos = [
+const demos = [
   Demo("ActionButton", "Variant-driven action button", Row([ActionButton("Primary"), ActionButton("Secondary", { variant: "secondary" }), ActionButton("Ghost", { variant: "ghost" }), ActionButton("Danger", { variant: "danger", icon: "trash" })], { wrap: true, gap: "md", align: "center" })),
   Demo("LoadingButton", "Shows a spinner for 1.5s on click", Row([LoadingButton("Save changes"), LoadingButton("Upload", { variant: "secondary", icon: "upload" })], { wrap: true, gap: "md" })),
   Demo("IconAction", "Icon-only button with a11y label", Row([IconAction("pen", { label: "Edit" }), IconAction("trash", { label: "Delete", variant: "danger" }), IconAction("gear", { label: "Settings", variant: "ghost" }), IconAction("heart", { label: "Like", variant: "primary" })], { gap: "md", align: "center" })),

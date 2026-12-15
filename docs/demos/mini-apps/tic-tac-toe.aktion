@@ -4,7 +4,7 @@
 // Uses: $store({ persist }) scoreboard, pure win-check helper, Grid board, Confetti.
 $app(Center([Container([Column([header, status, board, scores, controls], { gap: "lg" })], { size: "sm" })], { minHeight: "85vh" }))
 
-score = $store({
+const score = $store({
   persist: "ttt.scores",
   x: 0, o: 0, draws: 0,
   win: (s, p) => { if (p == "X") s.x += 1; else s.o += 1 },
@@ -12,12 +12,12 @@ score = $store({
   reset: (s) => { s.x = 0; s.o = 0; s.draws = 0 }
 })
 
-$cells = ["", "", "", "", "", "", "", "", ""]
-$turn = "X"
-$winner = null      // "X" | "O" | "draw" | null
-$line = []          // winning indices
+let $cells = ["", "", "", "", "", "", "", "", ""]
+let $turn = "X"
+let $winner = null      // "X" | "O" | "draw" | null
+let $line = []          // winning indices
 
-lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
 
 function winnerOf(cells) {
   for (let l of lines) {
@@ -50,12 +50,12 @@ function newRound() {
   $line = []
 }
 
-header = PageHeader("Tic-Tac-Toe", {
+const header = PageHeader("Tic-Tac-Toe", {
   subtitle: "Two players, one board",
   badge: Badge("X vs O", { tone: "primary", icon: "hashtag" })
 })
 
-status = Center([
+const status = Center([
   $winner == null
     ? Row([Text("Turn:", { tone: "muted" }), Badge($turn, { tone: $turn == "X" ? "primary" : "warning", size: "lg" })], { gap: "sm", align: "center" })
     : $winner == "draw"
@@ -82,18 +82,18 @@ function cellBox(i) {
   })
 }
 
-board = Card([
+const board = Card([
   Grid($util.range(0, 8).map(i => cellBox(i)), { columns: 3, gap: "sm" }),
   Show($winner != null && $winner != "draw", { children: Confetti({ fire: true, count: 80, key: `${score.x}-${score.o}` }) })
 ])
 
-scores = Stats([
+const scores = Stats([
   StatCard("Player X", { value: String(score.x), icon: "xmark", tone: "primary" }),
   StatCard("Draws", { value: String(score.draws), icon: "handshake", tone: "default" }),
   StatCard("Player O", { value: String(score.o), icon: "o", tone: "warning" })
 ])
 
-controls = Row([
+const controls = Row([
   Button("New round", { variant: "primary", icon: "rotate-right", onClick: newRound }),
   Spacer(),
   Button("Reset scores", { variant: "ghost", icon: "trash", onClick: () => { score.reset(); newRound() } })

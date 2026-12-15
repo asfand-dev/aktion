@@ -13,7 +13,7 @@ $theme({
   radius: { md: "0.9rem", button: "999px" }
 })
 
-pages = $router({
+const pages = $router({
   "/": HomePage(),
   "/services": ServicesPage(),
   "/pricing": PricingPage(),

@@ -5,10 +5,10 @@
 // Uses: $store({ persist }), $form + validation, ProfileCard grid, Sheet drawer, Modal.
 $app(Column([header, stats, toolbar, directory, detailSheet, addModal], { gap: "lg", padding: "md" }))
 
-groups = ["Lead", "Customer", "Partner", "Vendor"]
-groupTone = g => g == "Customer" ? "success" : g == "Lead" ? "info" : g == "Partner" ? "primary" : "warning"
+const groups = ["Lead", "Customer", "Partner", "Vendor"]
+const groupTone = g => g == "Customer" ? "success" : g == "Lead" ? "info" : g == "Partner" ? "primary" : "warning"
 
-crm = $store({
+const crm = $store({
   persist: "crm.contacts",
   contacts: [
     { id: "p1", name: "Ada Lovelace", role: "CTO, Analytical Engines", email: "ada@analytical.io", phone: "+44 20 7946 0011", group: "Customer", tags: ["VIP", "Enterprise"] },
@@ -22,11 +22,11 @@ crm = $store({
   remove: (s, id) => { s.contacts = s.contacts.filter(c => c.id != id) }
 })
 
-$search = ""
-$group = "all"
-$openId = null
+let $search = ""
+let $group = "all"
+let $openId = null
 
-addForm = $form({
+const addForm = $form({
   values: { name: "", role: "", email: "", phone: "", group: "Lead" },
   rules: {
     name: [$util.rules.required("Name is required")],
@@ -34,22 +34,22 @@ addForm = $form({
   },
   onSubmit: (v) => { crm.add(v); $addOpen = false; addForm.reset() }
 })
-$addOpen = false
+let $addOpen = false
 
-visible = crm.contacts
+const visible = crm.contacts
   .filter(c => $group == "all" ? true : c.group == $group)
   .filter(c => $search == "" ? true : (c.name + c.role + c.email).toLowerCase().includes($search.toLowerCase()))
-current = crm.contacts.find(c => c.id == $openId)
+const current = crm.contacts.find(c => c.id == $openId)
 
-header = PageHeader("Contacts", {
+const header = PageHeader("Contacts", {
   subtitle: `${crm.contacts.length} people across ${groups.length} groups`,
   badge: Badge("CRM", { tone: "primary", icon: "address-book" }),
   actions: [Button("Add contact", { variant: "primary", icon: "user-plus", size: "sm", onClick: () => { addForm.reset(); $addOpen = true } })]
 })
 
-stats = Stats(groups.map(g => StatCard(g + "s", { value: String(crm.contacts.filter(c => c.group == g).length), icon: g == "Customer" ? "handshake" : g == "Lead" ? "user-plus" : g == "Partner" ? "people-group" : "truck", tone: groupTone(g) })))
+const stats = Stats(groups.map(g => StatCard(g + "s", { value: String(crm.contacts.filter(c => c.group == g).length), icon: g == "Customer" ? "handshake" : g == "Lead" ? "user-plus" : g == "Partner" ? "people-group" : "truck", tone: groupTone(g) })))
 
-toolbar = Toolbar({
+const toolbar = Toolbar({
   left: [StackItem(SearchBar("search", { placeholder: "Search by name, role or email…", value: $search }), { grow: 1 })],
   right: [ToggleGroup("group", { items: [{ value: "all", label: "All" }, ...groups.map(g => ({ value: g, label: g }))], value: $group, size: "sm" })]
 })
@@ -66,12 +66,12 @@ function card(c) {
   })
 }
 
-directory = Show(visible.length > 0, {
+const directory = Show(visible.length > 0, {
   fallback: EmptyState("No contacts found", { icon: "user-slash", description: "Adjust your search or filter, or add a new contact." }),
   children: Grid(visible.map(c => card(c)), { columns: { base: 1, sm: 2, lg: 3 }, gap: "lg" })
 })
 
-detailSheet = Sheet(current ? [Column([
+const detailSheet = Sheet(current ? [Column([
   Center([Avatar(current.name, { size: "xl" })]),
   Center([Column([Text(current.name, { variant: "heading" }), Text(current.role, { variant: "small", tone: "muted" })], { gap: "none", align: "center" })]),
   Center([Badge(current.group, { tone: groupTone(current.group) })]),
@@ -94,7 +94,7 @@ detailSheet = Sheet(current ? [Column([
   onClose: () => { $openId = null }
 })
 
-addModal = Modal("Add a contact", {
+const addModal = Modal("Add a contact", {
   open: $addOpen,
   closeOnBackdrop: true,
   onClose: () => { $addOpen = false },

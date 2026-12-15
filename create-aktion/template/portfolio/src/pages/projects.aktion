@@ -4,7 +4,7 @@
 import { ProjectCard } from "../components/project-card.aktion"
 import { projects, techs } from "../data/portfolio.aktion"
 
-techFilters = ["All", ...techs]
+const techFilters = ["All", ...techs]
 
 export function ProjectsPage() {
   $tech = "All"

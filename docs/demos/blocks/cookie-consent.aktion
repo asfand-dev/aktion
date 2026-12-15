@@ -3,11 +3,11 @@
 // decision persists and the banner collapses to a small status card.
 $app(Column([content, banner, prefsModal], { gap: "lg", padding: "md" }))
 
-$decision = $storage.get("cookie.decision") ?? null
-$prefsOpen = false
-$prefs = $storage.get("cookie.prefs") ?? { necessary: true, analytics: false, marketing: false }
+let $decision = $storage.get("cookie.decision") ?? null
+let $prefsOpen = false
+let $prefs = $storage.get("cookie.prefs") ?? { necessary: true, analytics: false, marketing: false }
 
-categories = [
+const categories = [
   { key: "necessary", label: "Strictly necessary", desc: "Required for the site to function. Always on.", locked: true },
   { key: "analytics", label: "Analytics", desc: "Helps us understand how the site is used.", locked: false },
   { key: "marketing", label: "Marketing", desc: "Personalised ads and campaign measurement.", locked: false }
@@ -27,7 +27,7 @@ function savePrefs() { decide("custom", $prefs) }
 function setPref(k, v) { $prefs = { ...$prefs, [k]: v } }
 function reopen() { $decision = null; $storage.remove("cookie.decision") }
 
-content = Card([Column([
+const content = Card([Column([
   SectionHeader("Demo page content", { eyebrow: "PREVIEW" }),
   Text("This block shows a cookie-consent flow. Scroll-blocking banners are a common pattern; here the banner sits at the bottom until you make a choice.", { tone: "muted" }),
   $decision ? Row([
@@ -36,7 +36,7 @@ content = Card([Column([
   ], { gap: "sm", align: "center" }) : Text("No choice made yet — see the banner below.", { variant: "small", tone: "muted" })
 ], { gap: "md" })])
 
-banner = Show($decision == null, {
+const banner = Show($decision == null, {
   children: Card([Row([
     Icon("cookie-bite", { size: "lg", color: "var(--rui-color-primary)" }),
     StackItem(Column([
@@ -51,7 +51,7 @@ banner = Show($decision == null, {
     ], { gap: "md", align: "center", wrap: true })])
 })
 
-prefsModal = Modal("Cookie preferences", {
+const prefsModal = Modal("Cookie preferences", {
   open: $prefsOpen, closeOnBackdrop: true, onClose: () => { $prefsOpen = false },
   children: [Column(categories.map(c => Box([Row([
     StackItem(Column([Text(c.label, { variant: "body-heavy" }), Text(c.desc, { variant: "small", tone: "muted" })], { gap: "xs" }), { grow: 1 }),
