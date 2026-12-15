@@ -47,8 +47,8 @@ const recommended: Config = {
 const needsTypes: Rule.RuleModule = {
   meta: { type: "problem", schema: [], docs: { requiresTypeChecking: true } as Rule.RuleMetaData["docs"] },
   create(context) {
-    const services = (context.sourceCode as { parserServices?: { program?: unknown } }).parserServices;
-    if (!services?.program) throw new Error("You have used a rule which requires type information");
+    const services = (context.sourceCode as { parserServices?: { hasFullTypeInformation?: boolean } }).parserServices;
+    if (!services?.hasFullTypeInformation) throw new Error("You have used a rule which requires type information");
     return {};
   },
 };
