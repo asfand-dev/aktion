@@ -499,8 +499,8 @@ import {
 import { getDiagnostics, getCompletions, formatProgram } from "aktion-runtime/language";
 // DOM-free language service for editor integrations — see Tooling below
 
-import aktionEslint, { aktionProcessor, aktionRecommendedRules, aktionGlobals } from "aktion-runtime/eslint";
-// ESLint processor + recommended rule overrides + injected globals — see ESLint integration below
+import aktionEslint, { withAktion, aktionProcessor, aktionRecommendedRules, aktionGlobals } from "aktion-runtime/eslint";
+// extend an existing flat config, or the ESLint processor + recommended rule overrides + injected globals — see ESLint integration below
 ```
 
 The four subpath entries (`/test`, `/devtools`, `/language`, `/eslint`) and the
@@ -2025,6 +2025,70 @@ policy — add them yourself, for example `globals.browser` from the
 [`globals`](https://www.npmjs.com/package/globals) package. A program's own
 keyword-less bindings (`count = 0`) are not declarations to a JavaScript
 linter either; write `let count = 0` / `const …` to have `no-undef` see them.
+
+### `withAktion`: extend the config you already have
+
+Some shared configs, XO among them, key every rule block by file extension
+(`files: ["**/*.{js,mjs}"]`, `files: ["**/*.{ts,tsx}"]`). A static
+`{ files: ["**/*.aktion"], rules: … }` block in a shareable `.aktion` config
+would therefore apply none of their rules, so the package cannot hand you a
+ready-made one. What it can do is rewrite the config you have:
+
+```js
+// eslint.config.js
+import { withAktion } from "aktion-runtime/eslint";
+import xo from "xo/eslint-adapter";
+
+export default withAktion(xo, {
+  globals: { window: "readonly", document: "readonly" }, // host globals your programs read
+});
+```
+
+`withAktion(config, options?)` returns a new array (the input is not changed):
+
+1. It adds the `.aktion` twin of every JavaScript / TypeScript source glob to
+   the `files` of your blocks: `**/*.{js,mjs}` gains `**/*.aktion`, and
+   `tests/**/*.ts` gains `tests/**/*.aktion`, so a block scoped to a directory
+   stays scoped to it. Blocks without `files`, globs that name files instead of
+   an extension (`**/*.config.js`) and blocks that already list the twin are
+   left alone. `.aktion.ts` and `.aktion.js` need nothing: they already match
+   your `.ts` and `.js` blocks.
+2. It appends one Aktion block for `**/*.aktion` with the `typescript-eslint`
+   parser your config already uses (or `options.parser`; with neither, ESLint's
+   own parser reads the file), no type information, `aktionGlobals` plus
+   `options.globals`, the Node-only names (`process`, `require`, …) switched off
+   because a program runs in the browser, and these rules:
+   - every rule your plugins declare with `meta.docs.requiresTypeChecking` is off
+     (`.aktion` is in no tsconfig). A type-aware rule that does not declare it,
+     such as eslint-react's `no-leaked-conditional-rendering`, throws until you
+     name it in `options.rules`;
+   - with the `typescript-eslint` parser, the checks its `eslint-recommended`
+     config leaves to the compiler are switched back on
+     (`aktionCompilerCheckRules`: `no-undef`, `no-const-assign`,
+     `no-dupe-keys`, …), because `tsc` never sees an `.aktion` file, and without
+     `no-undef` the globals above would do nothing;
+   - the turn-offs of `aktionTypeScriptRules` that hold for `.aktion` too
+     (rewrites that change behaviour, such as `prefer-destructuring`, and
+     idioms such as `import-x/no-mutable-exports` and `prefer-const`), then
+     `aktionRecommendedRules`;
+   - `aktionLinkOrderRules`: `import-x/order` and `import/order` are off.
+     Import order is link order (see [docs/modules.html](./docs/modules.html#link-order)), so a sorter or its autofix changes the order the
+     modules' top-level statements run in. Turn any other import sorter off too;
+   - `options.rules`, last, so you have the final word.
+3. It appends the `aktionTypeScriptConfig` overrides for `.aktion.ts` and
+   `.aktion.js` (`options.modules: false` leaves them out). Without an
+   `unicorn` plugin in the config, `unicorn/switch-case-braces` is switched off
+   there instead of failing the config.
+
+Files are linted as written, with no processor, so the legacy bare
+`export NAME = …` is a parse error and keyword-less bindings (`count = 0`) are
+undefined to `no-undef`. Declare bindings with `const` and `let`, or keep using
+`configs.recommended` and its processor for such files. A `**/*.aktion` entry in
+your ignores is not removed; delete it. The plugin is registered as `aktion`,
+so a config that registers a different plugin under that name needs it renamed.
+It works with any flat config: it was run against ESLint 10 with XO 5 and
+against a bare `eslint:recommended` array
+(`tests/eslint-with-aktion.test.ts`).
 
 ### The ten rule overrides — why each one is needed
 
