@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
+  <title>Cookies &amp; storage · Aktion</title>
+  <meta name="description" content="Aktion's documentation website sets no cookies while you browse. This page lists what it saves in your browser and lets you allow or withdraw third-party content." />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('doc-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = (saved === 'light' || saved === 'dark') ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-doc-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
+</head>
+<body data-page="cookies">
+  <div class="layout">
+    <aside class="sidebar"></aside>
+
+    <main>
+      <header class="hero">
+        <span class="hero-eyebrow">Legal</span>
+        <h1>Cookies &amp; storage.</h1>
+        <p class="lead">
+          This website sets no cookies while you browse and has no tracking. This
+          page lists the few things it saves in your browser, and is where you
+          allow or withdraw third-party content.
+        </p>
+        <p class="legal-updated">Last updated: 15 December 2026</p>
+      </header>
+
+      <h2 id="consent">Third-party content</h2>
+      <p>
+        Sample photos, videos, a map and the public APIs used by the live demos
+        come from other servers. Loading them reveals your IP address and browser
+        details to those servers, so the site blocks them until you allow them.
+        Your choice is saved on this device for 180 days. The
+        <a href="privacy.html#third-party-content">privacy policy</a> names the
+        services and explains the legal basis.
+      </p>
+      <div class="consent-panel">
+        <p id="consent-status" role="status" aria-live="polite">
+          <noscript>These controls need JavaScript. Without it, third-party content stays blocked.</noscript>
+        </p>
+        <div class="consent-actions">
+          <button type="button" class="btn btn-ghost" id="consent-allow" disabled>Allow third-party content</button>
+          <button type="button" class="btn btn-ghost" id="consent-block" disabled>Block third-party content</button>
+        </div>
+      </div>
+
+      <h2 id="cookies">Cookies</h2>
+      <p>
+        None while you browse. The website does not set cookies of its own, and
+        GitHub Pages, which hosts it, does not set any on this site. There is one
+        exception that only you can trigger: the playground sample
+        &ldquo;Storage + console globals&rdquo; demonstrates cookies, and its
+        <em>Accept</em> button stores a cookie named <code>rui:demo:consent</code>
+        (value <code>accepted</code>, 30 days) in your browser. It is never read
+        or sent anywhere by this site, and the sample&rsquo;s <em>Clear</em>
+        button removes it. If you allow third-party content, the servers you then
+        contact may set cookies or similar identifiers of their own, which this
+        site cannot control.
+      </p>
+
+      <h2 id="storage">What is saved in your browser</h2>
+      <p>
+        The site uses your browser&rsquo;s local storage (and, for one playground
+        sample, session storage and a cookie). Nothing is written when a
+        page simply loads: an entry appears only after you do something that needs
+        remembering, such as pressing the theme button. None of it is sent to a
+        server, except the chat bot&rsquo;s API key, which goes to OpenRouter when
+        you use the chat bot (see the <a href="privacy.html#chat-bot">privacy policy</a>).
+      </p>
+      <table class="signature-table">
+        <thead><tr><th>Entry</th><th>Where</th><th>What it holds</th><th>Written when you</th></tr></thead>
+        <tbody>
+          <tr><td><code>aktion.consent.third-party</code></td><td>All pages</td><td>The time you pressed &ldquo;Allow third-party content&rdquo;. Expires after 180 days.</td><td>Allow third-party content</td></tr>
+          <tr><td><code>doc-theme</code></td><td>All pages</td><td>Light or dark appearance</td><td>Press the theme button</td></tr>
+          <tr><td><code>fw</code>, <code>mig-fw</code></td><td>Frameworks, Migration guide</td><td>The framework tab you picked</td><td>Pick a framework</td></tr>
+          <tr><td><code>rui:playground:*</code></td><td>Playground</td><td>Your files and code, layout, theme and tool settings</td><td>Edit code or change a setting</td></tr>
+          <tr><td><code>rui:demo:*</code></td><td>Playground sample &ldquo;Storage + console globals&rdquo;</td><td>A name you type, a theme choice (session storage) and a demo cookie (see above)</td><td>Press that sample&rsquo;s Save or Accept buttons</td></tr>
+          <tr><td><code>rui:ve:state</code></td><td>Visual editor</td><td>The design you are editing</td><td>Edit the design</td></tr>
+          <tr><td><code>aktion-quest-v2</code></td><td>Interactive tutorial</td><td>Your progress and settings</td><td>Play the tutorial</td></tr>
+          <tr><td><code>aktion.chat.*</code></td><td>Chat bot</td><td>Your OpenRouter API key, the model, theme, mode and history size</td><td>Connect the chat bot or change its settings</td></tr>
+          <tr><td><code>aktion-devtools*</code></td><td>Pages with the DevTools panel</td><td>Layout of the panel</td><td>Change the panel</td></tr>
+          <tr><td>Demo-specific names</td><td>Live demos</td><td>What a demo app keeps, such as a to-do list or form settings</td><td>Use the demo</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="legal-basis">Legal basis</h2>
+      <p>
+        Section&nbsp;25 of the German Telecommunications Digital Services Data
+        Protection Act (TDDDG) and the ePrivacy rules behind it require consent to
+        store or read information on your device, unless that is strictly necessary
+        to provide a service you asked for. Every entry in the table is written
+        only because of something you did and exists to provide that function
+        (Section&nbsp;25(2) no.&nbsp;2 TDDDG), including the note of your own
+        consent decision. Loading third-party content is different, so it needs
+        your consent (Section&nbsp;25(1) TDDDG and Art.&nbsp;6(1)(a) GDPR).
+      </p>
+
+      <h2 id="delete">Deleting what is saved</h2>
+      <ul>
+        <li>Use <em>Block third-party content</em> above to withdraw your consent and delete its record.</li>
+        <li>In the chat bot, <em>Settings &rarr; Reset key</em> deletes the API key.</li>
+        <li>To remove everything, clear this site&rsquo;s data in your browser&rsquo;s settings (look for &ldquo;cookies and site data&rdquo;).</li>
+      </ul>
+    </main>
+  </div>
+  <script type="module" src="assets/site.js?v=2026.08.07"></script>
+  <script>
+    (function () {
+      var api = window.AktionThirdParty;
+      var status = document.getElementById("consent-status");
+      var allow = document.getElementById("consent-allow");
+      var block = document.getElementById("consent-block");
+      if (!api) return;
+
+      var allowed = api.isAllowed();
+      status.textContent = allowed
+        ? "Third-party content is allowed on this device."
+        : "Third-party content is blocked.";
+      allow.disabled = allowed;
+      block.disabled = !allowed;
+
+      allow.addEventListener("click", function () {
+        if (!api.grant()) status.textContent = "Your browser blocks local storage, so this choice cannot be saved.";
+      });
+      block.addEventListener("click", function () { api.revoke(); });
+    })();
+  </script>
+</body>
+</html>
