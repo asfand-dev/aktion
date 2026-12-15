@@ -29,6 +29,14 @@ Each entry is dated and summarises what was added, changed, or fixed.
 - The deployment guide has a new **Privacy & self-hosting** section listing every outside host the library can contact (icons, theme fonts, generated avatars, maps, a CDN-hosted bundle) and how to avoid each one.
 - The `create-aktion` and `aktion-language-server` packages now ship the MIT licence file.
 
+### Import SVGs And Images Straight Into `.aktion` Modules
+
+- A module can now import a data file directly: `import logo from "./logo.svg" with { type: "text" }` gives the file's contents as a string for `Svg(logo)`, and `import hero from "./hero.png" with { type: "url" }` gives the address the file is served from for `Image(hero, "Hero")`. No generated code or host glue is needed, and two modules that import the same file share one copy.
+- Text imports accept `.svg`, `.txt` and `.json` up to 256 KiB; URL imports accept `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif`, `.gif`, `.svg` and `.ico`. The `with { type }` clause is required; it is the only default import Aktion has, and every other default import still reports the same error.
+- With the Vite plugin, URL imports go through Vite's normal asset handling, so file hashing, `base` and `assetsInlineLimit` work as for any other asset. A text import is a watched file, so editing the SVG rebuilds the modules that use it. In tests and other non-Vite code the URL is the file's path from the project root.
+- Importing an asset the old way (a named import of an `.svg`, or of a `.json`) now says how to import it as an asset instead of failing with a parse error or a generic native-module message. Importing `.ts`, `.js`, `.css` and `.wasm` files is still refused.
+- `aktion-dts` types an exported constant that holds an imported asset as `string`, and the formatter, language service and editor go-to-definition understand the new form. `aktion-runtime/aktion-modules` also declares `*.txt` as a string module for `.aktion.ts` files.
+
 ## [0.12.2](https://github.com/asfand-dev/aktion/compare/v0.12.1...v0.12.2) (2026-12-04)
 
 
