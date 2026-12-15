@@ -234,7 +234,7 @@ describe("tools/validate-aktion-app.mjs — every module in the graph is linted"
       join(dir, "await-lib.aktion"),
       [
         "// The clipboard shape that shipped broken in two real apps.",
-        "export function copyValue(value) {",
+        "export async function copyValue(value) {",
         "  const ok = await $util.copy(value)",
         '  return Badge(ok ? "copied" : "failed", {tone: "success"})',
         "}",
@@ -251,7 +251,7 @@ describe("tools/validate-aktion-app.mjs — every module in the graph is linted"
     writeFileSync(
       join(dir, "single-await.aktion"),
       [
-        "function Copy() {",
+        "async function Copy() {",
         '  const ok = await $util.copy("x")',
         '  return Text(ok ? "yes" : "no")',
         "}",
@@ -309,7 +309,7 @@ describe("tools/validate-aktion-app.mjs — every module in the graph is linted"
     writeFileSync(
       join(dir, "mixed-lib.aktion"),
       [
-        "export function Widget(value) {",
+        "export async function Widget(value) {",
         "  const ok = await $util.copy(value)",
         '  return Badge(ok ? "y" : "n", {nopeProp: true})',
         "}",
@@ -327,7 +327,7 @@ describe("tools/validate-aktion-app.mjs — every module in the graph is linted"
     // and the CLI keeps its own `linted` set, so the finding must appear once.
     writeFileSync(
       join(dir, "diamond-shared.aktion"),
-      'export function copyValue(value) {\n  const ok = await $util.copy(value)\n  return Badge(ok ? "y" : "n", {tone: "success"})\n}\n',
+      'export async function copyValue(value) {\n  const ok = await $util.copy(value)\n  return Badge(ok ? "y" : "n", {tone: "success"})\n}\n',
       "utf8",
     );
     writeFileSync(
@@ -661,5 +661,37 @@ describe("tools/validate-aktion*.mjs — TypeScript and JavaScript modules", () 
     const { output } = run(fileTool, [file("unknown.aktion.ts")]);
     expect(output).toMatch(/unknown\.aktion\.ts: L2: warning: Unknown component <Nope>/);
     expect(output).not.toMatch(/Type annotations/);
+  });
+});
+
+/**
+ * The valid-JavaScript warnings (W201-W207) reach the CLIs with their code, as
+ * warnings that leave the exit code at 0, and `--no-valid-javascript` leaves them out.
+ */
+describe("tools/validate-aktion*.mjs — valid-JavaScript warnings", () => {
+  let dir: string;
+  const file = (name: string): string => join(dir, name);
+  const tools: Array<[string, string]> = [
+    ["validate-aktion.mjs", fileTool],
+    ["validate-aktion-app.mjs", appTool],
+  ];
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "aktion-validate-valid-js-"));
+    writeFileSync(file("octal.aktion"), 'const mode = 010\n$app(Text(`${mode}`))\n', "utf8");
+  });
+
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it.each(tools)("%s prints the code and exits 0", (_name, tool) => {
+    const { status, output } = run(tool, [file("octal.aktion")]);
+    expect(output).toMatch(/L1: warning: W206 `010` is a legacy octal literal/);
+    expect(status).toBe(0);
+  });
+
+  it.each(tools)("%s leaves it out with --no-valid-javascript", (_name, tool) => {
+    const { status, output } = run(tool, ["--no-valid-javascript", file("octal.aktion")]);
+    expect(output).toMatch(/octal\.aktion: OK$/m);
+    expect(status).toBe(0);
   });
 });

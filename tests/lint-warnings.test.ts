@@ -195,7 +195,7 @@ describe("lint warnings — unknown component", () => {
 describe("awaited-value", () => {
   const awaits = (src: string): string[] =>
     getLintWarnings(src)
-      .filter((d) => d.message.includes("`await`"))
+      .filter((d) => d.code === undefined && d.message.includes("`await`"))
       .map((d) => d.message);
 
   it("flags an awaited value bound to a name", () => {

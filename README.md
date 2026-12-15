@@ -1816,8 +1816,12 @@ reachable as `el.applyDelta(ops)`, and the inspector by importing from source.
   and a stale editor library must never turn a working file red. The other
   warnings are `shadowed-i18n` (a parameter or loop variable shadowing a binding
   destructured from `$i18n(...)`, typically `t`), `awaited-value` (the result of
-  an `await`, which is the promise), `continuation-line` (a line that starts
-  with `(`, `[` or a template literal right after an unterminated statement:
+  an `await`, which is the promise), the valid-JavaScript warnings `W201`–`W207` (each with a
+  `code`: top-level `return`, a stray `break` / `continue`, a name declared twice
+  in one scope, `await` outside `async`, `delete x`, a legacy octal literal like
+  `010`, `a?.b = 1`; on by default, `{ validJavaScript: false }` turns them off,
+  see [Valid-JavaScript warnings](docs/errors.html#js-warnings)), `continuation-line` (a line that starts
+  with `(`, `[`, a template literal or a negative number (`W208`) right after an unterminated statement:
   JavaScript continues the previous expression there, so `f⏎(1)` is `f(1)`,
   while Aktion ends the statement at the line break and parses two) and
   `invalid-regexp`: a `/…/flags` literal,

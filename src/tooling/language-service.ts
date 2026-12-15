@@ -32,6 +32,7 @@ import type { ComponentLibrary, ComponentSpec, PropSpec } from "../library/types
 import { findComponent } from "../library/registry.js";
 import { validateProgramSchema } from "../library/validate.js";
 import { suggestComponent } from "./schema.js";
+import { lintValidJavaScript } from "./lint-valid-javascript.js";
 import { findPositionalProp, chooseNamedBagIndex, slotForNthPositional } from "../library/types.js";
 import { keywordDocs, type KeywordDoc } from "../language/grammar.js";
 import { builtinCatalog, findBuiltin } from "../language/builtins.js";
@@ -62,6 +63,12 @@ export interface Diagnostic {
   message: string;
   /** `error` when the program will not render; `warning` is reserved for the future. */
   severity: "error" | "warning";
+  /**
+   * A stable code for a warning that is documented one by one (`W201`…`W208`, the
+   * valid-JavaScript lints; see `lint-valid-javascript.ts` and `docs/errors.html#js-warnings`).
+   * Absent on parse errors, schema errors and the older lints, which are named in prose.
+   */
+  code?: string;
 }
 
 /**
@@ -88,6 +95,16 @@ export interface LintOptions {
    * report it too (`--no-imported-state-writes` turns it off).
    */
   importedStateWrites?: boolean;
+  /**
+   * Report the valid-JavaScript warnings `W201`–`W208`: top-level `return`, a stray
+   * `break` / `continue`, a name declared twice in one scope, `await` outside an
+   * `async` function, `delete x`, a legacy octal literal (`010`), an assignment
+   * to an optional chain (`a?.b = 1`) and a line starting with `-x` / `+x` that
+   * JavaScript would continue the previous expression with. Each is accepted by
+   * Aktion and rejected, or read differently, by JavaScript. Default `true`;
+   * pass `false` to turn them all off. Warnings only.
+   */
+  validJavaScript?: boolean;
 }
 
 export interface CompletionItem {
@@ -210,6 +227,13 @@ export function getDiagnostics(
  *     to a `$` atom this module imports: an assignment, a compound assignment, `++`
  *     / `--`, or a write through a property (`$o.k = 1`). Warning only; see
  *     {@link lintImportedStateWrites}.
+ *   - `W201`–`W207` (on by default; `{ validJavaScript: false }` turns them off) —
+ *     constructs Aktion accepts and a JavaScript module rejects: a top-level `return`,
+ *     a `break` / `continue` outside a loop, a `let` / `const` name declared twice in a
+ *     scope, `await` outside an `async` function, `delete x`, a legacy octal literal
+ *     (`010`) and an assignment to an optional chain (`a?.b = 1`). Each warning
+ *     carries its `code`; see `lint-valid-javascript.ts`. `W208` is `continuation-line`
+ *     for a line starting with a negative number (`a⏎-1`, which JavaScript reads as `a - 1`).
  */
 export function getLintWarnings(
   source: string,
@@ -233,6 +257,7 @@ function lintProgram(
     ...lintContinuationLine(program, source),
     ...(options.bareDeclarations !== false ? lintBareDeclarations(program, source) : []),
     ...(options.importedStateWrites !== false ? lintImportedStateWrites(program) : []),
+    ...(options.validJavaScript !== false ? lintValidJavaScript(program, source) : []),
   ];
 }
 
@@ -846,7 +871,10 @@ function lintContinuationLine(program: ReturnType<typeof parse>, source: string)
     if (!head) return;
     const startsTemplate = head.type === "TemplateString" || (head.type === "String" && head.template === true);
     const startsBracket = head.type === "Punctuation" && (head.value === "(" || head.value === "[");
-    if (!startsTemplate && !startsBracket) return;
+    // `-1`: the lexer reads a sign glued to a digit as a negative number literal, so `a⏎-1` is two statements here but
+    // `a - 1` in JavaScript. (`-x`, `- 1` and `+1` continue the previous line in Aktion too, as they do in JavaScript.)
+    const startsSign = head.type === "Number" && head.value.startsWith("-");
+    if (!startsTemplate && !startsBracket && !startsSign) return;
     let before = index - 1;
     while (before >= 0 && tokens[before]!.type === "Newline") before -= 1;
     const last = tokens[before];
@@ -857,15 +885,19 @@ function lintContinuationLine(program: ReturnType<typeof parse>, source: string)
     if (!closesExpression && !closesLiteral && !EXPRESSION_END_TOKENS.has(last.type)) return;
     const what = startsTemplate
       ? "a template literal, so JavaScript would read the previous line as its tag (`` f⏎`x` `` is `` f`x` ``)"
-      : `\`${head.value}\`, so JavaScript would continue the previous line (\`${
-        head.value === "(" ? "f⏎(1)` is `f(1)" : "f⏎[1]` is `f[1]"}\`)`;
+      : startsSign
+        ? `a negative number (\`${head.value}\`), so JavaScript would continue the previous line as a subtraction (\`a⏎${head.value}\` is \`a - ${head.value.slice(1)}\`)`
+        : `\`${head.value}\`, so JavaScript would continue the previous line (\`${
+          head.value === "(" ? "f⏎(1)` is `f(1)" : "f⏎[1]` is `f[1]"}\`)`;
+    const outcome = startsSign ? "so the subtraction is not done and the number is a statement of its own" : "so the call, index or tag is not made";
     warnings.push({
       line: at.line,
       column: at.column,
       severity: "warning",
+      ...(startsSign ? { code: "W208" } : {}),
       message:
         `This line starts with ${what}. Aktion ends a statement at the line break and reads this as a new one, ` +
-        "so the call, index or tag is not made. End the previous statement with `;` to say so, " +
+        `${outcome}. End the previous statement with \`;\` to say so, ` +
         "or put both on one line to continue it.",
     });
   };

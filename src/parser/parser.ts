@@ -343,7 +343,7 @@ function parseStatementImpl(ctx: ParserContext, _topLevel: boolean): Statement |
         // as a no-op modifier in front of a function declaration.
         if (ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function") {
           ctx.consume();
-          return parseFunctionDecl(ctx);
+          return markAsync(parseFunctionDecl(ctx));
         }
         break;
       }
@@ -818,6 +818,12 @@ function parseEffectDep(
     line: head.line,
     column: head.column,
   } satisfies ParseError;
+}
+
+/** Record `async` on a parsed function declaration (the runtime ignores it; the printer and a lint read it). */
+function markAsync<T extends Statement>(declaration: T): T {
+  if (declaration.kind === "ComponentDeclaration" || declaration.kind === "ActionDeclaration") declaration.async = true;
+  return declaration;
 }
 
 /** `{ declaration }` for a `let` / `const` / `var` token, spread so keyword-less nodes stay field-free. */
@@ -1764,7 +1770,7 @@ function parseExportStatement(ctx: ParserContext): Statement {
     ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function"
   ) {
     ctx.consume(); // async — accepted as a no-op modifier, mirroring parseStatement
-    stmt = parseFunctionDecl(ctx);
+    stmt = markAsync(parseFunctionDecl(ctx));
   } else if (next.type === "Keyword" && (next.value === "let" || next.value === "const" || next.value === "var")) {
     stmt = parseVarDecl(ctx);
     // `export let a = 1, b = 2` exports every declarator.

@@ -322,6 +322,16 @@ TypeError) and for any name assigned again, `const` for the rest. Pass
 `{ bareDeclarations: false }` (CLIs: `--no-bare-declarations`) to leave the
 warning out. It never changes the exit code.
 
+### Constructs JavaScript rejects, now warned about
+
+Aktion accepts a few things a JavaScript module rejects. Each is a warning with a
+code (`W201`–`W208`, listed in `docs/errors.html#js-warnings`), so write the valid
+form: no top-level `return`; `break` only in a loop or `switch`, `continue` only in
+a loop; one `let` / `const` per name per scope; `async function` around an
+`await`; `delete obj.key`, not `delete x`; `0o10`, not `010`; `if (a) { a.b = 1 }`,
+not `a?.b = 1`; and `;` or one line before a line that starts with a negative
+number. `{ validJavaScript: false }` turns W201–W207 off.
+
 ### Equality and comparison match JavaScript
 
 - `==` / `!=` use abstract equality, so `x == null` matches `null` **and**

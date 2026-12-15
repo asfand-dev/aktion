@@ -571,7 +571,7 @@ function printStatement(stmt: Statement, indent: number, opts: ResolvedFormatOpt
     }
     case "ComponentDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       opts.calls.enclosing.push(stmt.name);
       let body: string;
       try {
@@ -596,7 +596,7 @@ function printStatement(stmt: Statement, indent: number, opts: ResolvedFormatOpt
     }
     case "ActionDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       const body = printBlockBody(stmt.body, indent + 1, opts);
       return `${head}\n${body}\n${padStr}}`;
     }
