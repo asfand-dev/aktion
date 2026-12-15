@@ -18,3 +18,14 @@ declare module "*.aktion" {
   const compiled: import("./compiler/runtime.js").CompiledProgram;
   export default compiled;
 }
+
+/**
+ * Text assets (`import data from "./notes.txt" with { type: "text" }`) are
+ * strings. `.svg` and the image types are declared by `vite/client`, which
+ * types every one of them as a `string` default export, so they are not
+ * repeated here (a second declaration would clash with it).
+ */
+declare module "*.txt" {
+  const text: string;
+  export default text;
+}

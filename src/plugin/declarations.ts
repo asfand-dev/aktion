@@ -184,6 +184,17 @@ export function aktionDeclarationText(
   sourceName = "module.aktion",
 ): { text: string; errors: ParseError[] } {
   const program = parse(source);
+  assetBindings = new Set(
+    program.statements.flatMap((s) => (s.kind === "Import" && s.attributes ? s.specifiers.map((spec) => spec.local) : [])),
+  );
+  try {
+    return declarationTextOf(program, sourceName);
+  } finally {
+    assetBindings = new Set();
+  }
+}
+
+function declarationTextOf(program: Program, sourceName: string): { text: string; errors: ParseError[] } {
   const assigned = assignedValues(program);
   // Local (non-exported) names the declarations introduce must not collide
   // with an export — nor with each other.
@@ -449,10 +460,21 @@ function valueType(expr: Expression, uses: Set<string>): string {
       return isShape(expr) ? objectType([expr], uses) : "any";
     case "Invoke":
       return expr.callee.kind === "StateRef" ? resourceType(expr.callee.name, expr.arguments, uses) : "any";
+    case "Identifier":
+      // An asset import (`import icon from "./icon.svg" with { type: "text" }`) is a string, for either type.
+      return assetBindings.has(expr.name) ? "string" : "any";
     default:
       return "any";
   }
 }
+
+/**
+ * The names the module being declared binds with an asset import. Set for the
+ * duration of {@link aktionDeclarationText}, which runs synchronously, so the
+ * type inference below — which has no module context to pass around — can tell
+ * `Logo = icon` is a string.
+ */
+let assetBindings: ReadonlySet<string> = new Set();
 
 /** An object literal whose keys the source states: no spread, no computed key. */
 const isShape = (expr: ObjectExpr): boolean => expr.properties.every((p) => !p.spread && !p.computedKey);

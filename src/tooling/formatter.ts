@@ -539,6 +539,10 @@ function printStatement(stmt: Statement, indent: number, opts: ResolvedFormatOpt
   const exp = "exported" in stmt && stmt.exported ? "export " : "";
   switch (stmt.kind) {
     case "Import": {
+      if (stmt.attributes) {
+        const name = stmt.specifiers[0]?.local ?? "asset";
+        return `${padStr}import ${name} from ${printStringLiteral(stmt.source, opts)} with { type: ${printStringLiteral(stmt.attributes.type, opts)} }`;
+      }
       const specs = stmt.specifiers
         .map((s) => {
           const imported = s.isState ? `$${s.imported}` : s.imported;

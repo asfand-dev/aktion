@@ -155,6 +155,8 @@ export {
   resolveSpecifier,
   createMemoryResolver,
   nativeImportMessage,
+  assetImportMessage,
+  assetTypeMessage,
   moduleLanguage,
   isAktionModulePath,
   isNativeModulePath,

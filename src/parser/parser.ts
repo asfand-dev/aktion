@@ -50,6 +50,7 @@ import type {
   LambdaParam,
   ExportSpecifier,
   ImportSpecifier,
+  AssetImportType,
   SourceLocation,
 } from "./types.js";
 
@@ -1527,6 +1528,8 @@ function parseAssignment(ctx: ParserContext): Statement | null {
  */
 function parseImportStatement(ctx: ParserContext): Statement {
   const start = ctx.expect("Keyword", "import");
+  const asset = parseAssetImport(ctx, start);
+  if (asset) return asset;
   const unsupported = unsupportedImportForm(ctx, start);
   if (unsupported) throw unsupported;
   ctx.expect("Punctuation", "{");
@@ -1547,7 +1550,8 @@ function parseImportStatement(ctx: ParserContext): Statement {
     if (importedTok.type === "Keyword" && importedTok.value === "default") {
       throw {
         message: "Default imports are not supported in Aktion — modules only have named exports; import the name " +
-          "the module exports (`import { Name } from \"…\"`).",
+          "the module exports (`import { Name } from \"…\"`). The one default import is an asset: " +
+          "`import icon from \"./icon.svg\" with { type: \"text\" }`.",
         line: importedTok.line,
         column: importedTok.column,
       } satisfies ParseError;
@@ -1618,12 +1622,95 @@ function parseImportStatement(ctx: ParserContext): Statement {
   }
   ctx.consume();
   const sourceTok = ctx.expect("String");
+  const withTok = ctx.peek();
+  if (isWithKeyword(withTok)) {
+    throw {
+      message: "Import attributes belong to an asset import, which binds one default name: " +
+        "`import icon from \"./icon.svg\" with { type: \"text\" }`. Named imports load Aktion modules and take none.",
+      line: withTok.line,
+      column: withTok.column,
+    } satisfies ParseError;
+  }
   skipTerminator(ctx);
 
   return {
     kind: "Import",
     specifiers,
     source: sourceTok.value,
+    loc: { line: start.line, column: start.column },
+  };
+}
+
+
+/** The kinds of asset an `import name from "…" with { type: "…" }` can load. */
+const ASSET_IMPORT_TYPES: ReadonlyArray<AssetImportType> = ["text", "url"];
+
+const ASSET_ATTRIBUTE_MESSAGE =
+  "An asset import names how the file is read: `import icon from \"./icon.svg\" with { type: \"text\" }` " +
+  "(the file's contents as a string) or `with { type: \"url\" }` (the URL the bundler serves it from).";
+
+function isWithKeyword(tok: Token): boolean {
+  return (tok.type === "Identifier" || tok.type === "Keyword") && tok.value === "with";
+}
+
+/**
+ * `import icon from "./icon.svg" with { type: "text" }` — the one default
+ * import Aktion has. An asset has no named exports, and the attribute is
+ * required so a plain `import x from "./file"` still reads as the mistake it is
+ * everywhere else. `null` when the statement is not of this shape.
+ */
+function parseAssetImport(ctx: ParserContext, start: Token): Statement | null {
+  const nameTok = ctx.peek();
+  const fromTok = ctx.peek(1);
+  if (nameTok.type !== "Identifier" || fromTok.type !== "Identifier" || fromTok.value !== "from") return null;
+  rejectUnsupportedWord(ctx, nameTok);
+  ctx.consume();
+  ctx.consume();
+  const sourceTok = ctx.expect("String");
+  const withTok = ctx.peek();
+  if (!isWithKeyword(withTok)) {
+    throw {
+      message:
+        "Default imports are not supported in Aktion — modules only have named exports; " +
+        `write \`import { ${nameTok.value} } from "…"\`. For an asset file: ${ASSET_ATTRIBUTE_MESSAGE}`,
+      line: nameTok.line,
+      column: nameTok.column,
+    } satisfies ParseError;
+  }
+  ctx.consume();
+  ctx.expect("Punctuation", "{");
+  skipWhitespace(ctx);
+  const keyTok = ctx.peek();
+  if (!((keyTok.type === "Identifier" || keyTok.type === "String") && keyTok.value === "type")) {
+    throw {
+      message: `Only the \`type\` import attribute is supported. ${ASSET_ATTRIBUTE_MESSAGE}`,
+      line: keyTok.line,
+      column: keyTok.column,
+    } satisfies ParseError;
+  }
+  ctx.consume();
+  ctx.expect("Punctuation", ":");
+  skipWhitespace(ctx);
+  const valueTok = ctx.expect("String");
+  if (!(ASSET_IMPORT_TYPES as ReadonlyArray<string>).includes(valueTok.value)) {
+    throw {
+      message: `Unknown asset type ${JSON.stringify(valueTok.value)}. ${ASSET_ATTRIBUTE_MESSAGE}`,
+      line: valueTok.line,
+      column: valueTok.column,
+    } satisfies ParseError;
+  }
+  skipWhitespace(ctx);
+  if (ctx.peek().type === "Punctuation" && ctx.peek().value === ",") {
+    ctx.consume();
+    skipWhitespace(ctx);
+  }
+  ctx.expect("Punctuation", "}");
+  skipTerminator(ctx);
+  return {
+    kind: "Import",
+    specifiers: [{ imported: "default", local: nameTok.value }],
+    source: sourceTok.value,
+    attributes: { type: valueTok.value as AssetImportType },
     loc: { line: start.line, column: start.column },
   };
 }
@@ -1738,7 +1825,8 @@ function unsupportedImportForm(ctx: ParserContext, start: Token): ParseError | n
     const name = next.type === "StateIdentifier" ? `$${next.value}` : next.value;
     return at(next,
       "Default imports are not supported in Aktion — modules only have named exports; " +
-      `write \`import { ${name} } from "…"\`.`);
+      `write \`import { ${name} } from "…"\`. An asset is the one exception and names its type: ` +
+      "`import icon from \"./icon.svg\" with { type: \"text\" }`.");
   }
   return null;
 }
