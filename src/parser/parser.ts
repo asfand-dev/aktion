@@ -125,7 +125,34 @@ export function parse(source: string, options: ParseOptions = {}): Program {
   // container's to attach.
   attachComments(ctx, statements, 0, ctx.peek().line + 1);
 
+  if (ctx.sawEffect) numberEffects(statements);
+
   return openLiteral ? { statements, errors, openLiteral } : { statements, errors };
+}
+
+/**
+ * Give every `$effect(...)` of a parsed module its runtime key: `__effect_1`,
+ * `__effect_2`, … in source order, counted per module.
+ *
+ * The key is an identity, not a position: the old `__effect_L{line}_C{column}`
+ * changed whenever the file was reformatted, so every reflow rewrote the AST.
+ * Numbering after the parse, on the finished tree, keeps the keys dense and
+ * independent of any speculative parse the grammar backtracked out of. Inserting
+ * or removing an effect renumbers the ones after it, exactly as it used to
+ * move their positions; the declaration's own `loc` still carries the position.
+ * The linker prefixes an imported module's keys with `a<id>_`, so keys stay
+ * unique across a module graph.
+ */
+function numberEffects(statements: Statement[]): void {
+  let ordinal = 0;
+  for (const statement of statements) {
+    walkNode(statement, ({ node }) => {
+      if (node.kind === "EffectDeclaration") {
+        ordinal += 1;
+        node.name = `__effect_${ordinal}`;
+      }
+    });
+  }
 }
 
 /**
@@ -739,9 +766,10 @@ function parseEffectArguments(ctx: ParserContext, start: Token): Statement {
   skipWhitespace(ctx);
   ctx.expect("Punctuation", ")");
 
+  ctx.sawEffect = true;
   const decl: Statement = {
     kind: "EffectDeclaration",
-    name: `__effect_L${start.line}_C${start.column}`,
+    name: "__effect_0", // renumbered by `numberEffects` once the module is parsed
     triggers,
     body,
     loc: { line: start.line, column: start.column },
@@ -1277,6 +1305,8 @@ const EOF_TOKEN: Token = { type: "EOF", value: "", line: 0, column: 0 };
 
 class ParserContext {
   private index = 0;
+  /** Set when an `$effect(...)` declaration was built, so `parse` knows to number them. */
+  sawEffect = false;
   /**
    * Whether newlines are significant, innermost region last: `true` while
    * inside `( … )`, `[ … ]`, an object literal or a destructuring pattern —

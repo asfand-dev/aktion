@@ -29,6 +29,11 @@ Each entry is dated and summarises what was added, changed, or fixed.
 - The deployment guide has a new **Privacy & self-hosting** section listing every outside host the library can contact (icons, theme fonts, generated avatars, maps, a CDN-hosted bundle) and how to avoid each one.
 - The `create-aktion` and `aktion-language-server` packages now ship the MIT licence file.
 
+### Effect Names No Longer Depend On Where They Are Written
+
+- The key Aktion generates for each `$effect(...)` was built from its line and column (`__effect_L12_C3`), so reformatting a file changed the compiled program. It is now the effect's number within its module (`__effect_1`, `__effect_2`, …), in source order; an imported module's effects keep the `a<id>_` prefix the linker already added. An effect still runs, re-runs and cleans up exactly as before, and error locations and the DevTools label (`effect @ L3:C1`) still show its line and column.
+- The name appears in the `source` of an effect error handed to `errorHook` and in the DevTools effect key, so anything that matched `__effect_L…_C…` there needs the new form.
+
 ## [0.12.2](https://github.com/asfand-dev/aktion/compare/v0.12.1...v0.12.2) (2026-12-04)
 
 
