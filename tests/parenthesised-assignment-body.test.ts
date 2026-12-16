@@ -83,6 +83,72 @@ describe("parenthesised assignment as an arrow body", () => {
 });
 
 /** Prettier (parser babel, width 120) over every committed `.aktion` program. */
+/** The innermost expression of `depth` nested arrow bodies, or `null` if a level is not a lambda. */
+function innermostBody(source: string, depth: number): { kind: string; name?: string } | null {
+  const program = parse(source);
+  expect(program.errors).toEqual([]);
+  let node = (program.statements[0] as unknown as { expression: { kind: string; body?: unknown } }).expression;
+  for (let level = 0; level < depth; level += 1) {
+    if (node.kind !== "Lambda") return null;
+    node = node.body as typeof node;
+  }
+  return node as { kind: string; name?: string };
+}
+
+describe("deeply nested arrow bodies stay linear", () => {
+  // Parsing a body twice per level made these 2^depth: depth 19 took 0.3 to 1.9 s and each level doubled it.
+  // The bound is far above the linear cost (a few ms) and far below the exponential one.
+  const BOUND_MS = 3000;
+  const nest = (open: string, inner: string, depth: number): string =>
+    `f = ${open.repeat(depth)}${inner}${")".repeat(depth)}\n`;
+
+  it.each([
+    ["x => (x => (… y))", "x => (", "y", "Identifier"],
+    ["() => (() => (… y))", "() => (", "y", "Identifier"],
+    ["() => (() => (… $x = 1))", "() => (", "$x = 1", "BuiltinCall"],
+  ])("%s", (_name, open, inner, kind) => {
+    for (const depth of [24, 60, 100]) {
+      const source = `f = ${open.repeat(depth)}${inner}${")".repeat(depth)}\n`;
+      const started = performance.now();
+      const body = innermostBody(source, depth);
+      expect(performance.now() - started).toBeLessThan(BOUND_MS);
+      expect(body?.kind).toBe(kind);
+      if (kind === "BuiltinCall") expect(body?.name).toBe("__rui_assign__");
+    }
+  });
+
+  it("a deep chain whose every level fails the parenthesised-assignment check", () => {
+    // `(a = …).x` is not an arrow body: each level must be rejected without a trial parse.
+    const depth = 24;
+    const source = `f = ${"() => (a = ".repeat(depth)}1${").x".repeat(depth)}\n`;
+    const started = performance.now();
+    parse(source);
+    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+  });
+
+  it("a deep chain of erroring bodies reports its error in bounded time", () => {
+    const depth = 24;
+    const source = `f = ${"() => (a[() => (a = ".repeat(depth)}1 +${")] = 1)".repeat(depth)}\n`;
+    const started = performance.now();
+    expect(parse(source).errors.length).toBeGreaterThan(0);
+    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+  });
+
+  it("a run of 200 plain parentheses and a wide list of 5000 assignments", () => {
+    const started = performance.now();
+    expect(parse(nest("(", "y", 200)).errors).toEqual([]);
+    const wide = `f = [${Array.from({ length: 5000 }, () => "() => ($x = 1)").join(", ")}]\n`;
+    expect(parse(wide).errors).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+  });
+
+  it("keeps the errors of bodies that are not a parenthesised assignment", () => {
+    for (const source of ["f = () => ($x = 1) + 2\n", "f = () => ($x = 1).a\n", "f = () => (1 = 2)\n", "f = () => ($x = 1, 2)\n"]) {
+      expect(parse(source).errors.length, source).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe("Prettier round trip over the repo's programs", () => {
   const files = execFileSync("git", ["ls-files", "*.aktion"], { cwd: join(__dirname, ".."), encoding: "utf8" })
     .split("\n").filter(Boolean);
