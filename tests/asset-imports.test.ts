@@ -233,7 +233,7 @@ describe("Vite plugin", () => {
       addWatchFile: (f: string) => watched.push(f),
       warn: () => undefined,
       error: (e: { message: string }): never => {
-        throw new Error(e.message);
+        throw Object.assign(new Error(e.message), e);
       },
     };
     plugin.configResolved({ command: "build", root: dir });
@@ -272,6 +272,92 @@ describe("Vite plugin", () => {
     expect(JSON.stringify(compiled.program)).not.toContain("__AKTION_ASSET_URL_");
     expect(compiled.source).toContain('"/assets/hero-ab12cd.png"');
     expect(compiled.source).not.toContain("__AKTION_ASSET_URL_");
+  });
+});
+
+describe("Vite plugin: placeholder safety", () => {
+  const HERO = 'import hero from "./pics/hero.png" with { type: "url" }\n';
+  type Hooks = {
+    configResolved(c: { command: string; root: string }): void;
+    buildStart(this: unknown): Promise<void>;
+    transform: { handler(this: unknown, code: string, id: string): Promise<{ code: string } | null> };
+  };
+  type Positioned = Error & { loc: { file: string; line: number; column: number } };
+  const build = async (source: string): Promise<string> => {
+    const plugin = aktionPlugin({ config: false, typescript: false }) as unknown as Hooks;
+    const ctx = {
+      addWatchFile: () => undefined,
+      warn: () => undefined,
+      error: (e: { message: string }): never => {
+        throw Object.assign(new Error(e.message), e);
+      },
+    };
+    plugin.configResolved({ command: "build", root: dir });
+    await plugin.buildStart.call(ctx);
+    return (await plugin.transform.handler.call(ctx, source, entry))!.code;
+  };
+  const failure = async (source: string): Promise<Positioned> => {
+    try {
+      await build(source);
+    } catch (e) {
+      return e as Positioned;
+    }
+    throw new Error("expected the build to fail");
+  };
+  const evaluate = (code: string, url: string): { program: unknown; source: string } => {
+    const body = code
+      .replace(/import \{ defineCompiledProgram \} from "[^"]*";/, "")
+      .replace(/import __aktionAssetUrl0 from [^\n]*;\n/, "const __aktionAssetUrl0 = __url;\n")
+      .replace("export default", "return");
+    return new Function("defineCompiledProgram", "__url", body)((x: unknown) => x, url) as { program: unknown; source: string };
+  };
+
+  it("uses a different placeholder token for every build", async () => {
+    const source = `${HERO}$app(Image(hero, "Hero"))`;
+    const token = (code: string) => /__AKTION_ASSET_URL_([0-9a-f]+)_0__/.exec(code)?.[1];
+    const [a, b] = [token(await build(source)), token(await build(source))];
+    expect(a).toMatch(/^[0-9a-f]{24}$/);
+    expect(a).not.toBe(b);
+  });
+
+  it.each([
+    ["the old fixed placeholder", "__AKTION_ASSET_URL_0__"],
+    ["the bare prefix", "__AKTION_ASSET_URL_"],
+  ])("refuses a source that already contains %s, with its position", async (_name, text) => {
+    const source = `${HERO}$app(Col([Image(hero, "Hero"), Text("${text}")]))`;
+    const error = await failure(source);
+    expect(error.message).toMatch(/reserves.*asset URLs/);
+    expect(error.loc).toEqual({ file: entry, line: 2, column: source.split("\n")[1]!.indexOf("__AKTION") + 1 });
+  });
+
+  it("refuses the prefix inside a linked module, naming that file", async () => {
+    const dep = file("clash/dep.aktion", 'export const sneaky = "__AKTION_ASSET_URL_0__"\n');
+    const error = await failure(`${HERO}import { sneaky } from "./clash/dep.aktion"\n$app(Col([Image(hero, "Hero"), Text(sneaky)]))`);
+    expect(error.loc).toMatchObject({ file: dep, line: 1 });
+  });
+
+  it("refuses the prefix inside a text asset", async () => {
+    const note = file("clash/note.txt", "see __AKTION_ASSET_URL_0__");
+    const error = await failure(`${HERO}import note from "./clash/note.txt" with { type: "text" }\n$app(Col([Image(hero, "Hero"), Text(note)]))`);
+    expect(error.message).toMatch(/reserves/);
+    expect(error.loc.file).toBe(note);
+  });
+
+  it("inserts a hostile URL as data, in the tree and in the printed source", async () => {
+    const url = '/a"b\\c$&$1$`$\'</script>\u2028\n__AKTION_ASSET_URL_0__.png';
+    const compiled = evaluate(await build(`${HERO}$app(Image(hero, "Hero"))`), url);
+    const escaped = JSON.stringify(url).slice(1, -1);
+    expect(JSON.stringify(compiled.program)).toContain(escaped);
+    expect(compiled.source).toContain(escaped);
+    expect(compiled.source).not.toMatch(/__AKTION_ASSET_URL_[0-9a-f]{24}_/);
+  });
+
+  it("escapes a hostile asset path in the generated import", async () => {
+    file("pics/we'ird<b>.png", "x");
+    const code = await build(`import odd from "./pics/we'ird<b>.png" with { type: "url" }\n$app(Image(odd, "Odd"))`);
+    const line = code.split("\n").find((l) => l.startsWith("import __aktionAssetUrl0"))!;
+    expect(line).not.toMatch(/[<>&]/);
+    expect(line).toContain("\\u003c");
   });
 });
 
