@@ -91,6 +91,38 @@ describe("W204 await outside async", () => {
   });
 });
 
+describe("W204 advice follows the enclosing function", () => {
+  const w204 = (src: string): string[] =>
+    getLintWarnings(src, undefined, { bareDeclarations: false }).filter((w) => w.code === "W204").map((w) => w.message);
+  const MARK_ASYNC = "Mark the enclosing function `async`";
+  const USE_THEN = "chain Promises with `.then(...)`";
+  it.each([
+    ["a function declaration", "function f() {\n  await g()\n}\n", MARK_ASYNC, USE_THEN],
+    ["an arrow", "const h = () => { await g() }\n", USE_THEN, MARK_ASYNC],
+    ["an $effect callback", "$effect(() => {\n  await g()\n}, [])\n", USE_THEN, MARK_ASYNC],
+    ["an arrow inside an async function", "async function f() {\n  const h = () => { await g() }\n}\n", USE_THEN, MARK_ASYNC],
+    ["a method shorthand", "const o = { m() { await g() } }\n", USE_THEN, MARK_ASYNC],
+    ["a function expression", "const o = { m: function() { await g() } }\n", USE_THEN, MARK_ASYNC],
+  ])("%s gets the matching advice", (_n, src, present, absent) => {
+    const messages = w204(src);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain(present);
+    expect(messages[0]).not.toContain(absent);
+  });
+  it("a function declaration nested in an arrow gets the declaration advice", () => {
+    expect(w204("const h = () => {\n  function k() { await g() }\n}\n")[0]).toContain(MARK_ASYNC);
+  });
+  it("the suggested `.then` rewrite parses cleanly and raises no warning", () => {
+    const src = "const h = (u) => fetch(u).then((r) => r.json()).then((d) => { $x = d })\n$effect(() => {\n  fetch(\"/a\").then((r) => r)\n}, [])\n";
+    expect(codes(src)).toEqual([]);
+    expect(getDiagnostics(src, defaultLibrary, { bareDeclarations: false }).filter((d) => d.code !== undefined)).toEqual([]);
+  });
+  it("rejects an async arrow, so the arrow advice is the only fix", () => {
+    const errors = getDiagnostics("const h = async () => { await g() }\n", defaultLibrary);
+    expect(errors.some((d) => d.message.includes("`async` arrow functions are not supported"))).toBe(true);
+  });
+});
+
 describe("`async function` survives parsing and formatting", () => {
   it("is kept by the formatter and recorded in the tree", () => {
     const source = "async function f() {\n  await g()\n}\n\nexport async function h() {\n  return 1\n}\n";

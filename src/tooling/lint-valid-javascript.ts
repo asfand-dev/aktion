@@ -48,6 +48,11 @@ const FUNCTION_KINDS: ReadonlySet<string> = new Set([
   "Lambda",
 ]);
 
+const AWAIT_IN_FUNCTION =
+  "`await` is a SyntaxError in JavaScript outside an `async` function (it is only valid there and at the top level of a module). Mark the enclosing function `async`; Aktion does not suspend either way.";
+const AWAIT_IN_CALLBACK =
+  "`await` is a SyntaxError in JavaScript outside an `async` function (it is only valid there and at the top level of a module). Aktion has no `async` arrows, so this callback cannot be marked `async`: chain Promises with `.then(...)` instead.";
+
 const LOOP_KINDS: ReadonlySet<string> = new Set([
   "ForOfStatement",
   "ForInStatement",
@@ -85,6 +90,8 @@ export function lintValidJavaScript(program: Program, source: string): Diagnosti
     loop: boolean;
     switched: boolean;
     asyncOk: boolean;
+    /** Whether the enclosing function could be written `async` in Aktion (arrows, methods and `$effect` callbacks cannot). */
+    canBeAsync: boolean;
     /** Position of the nearest enclosing node that has one, for nodes that carry none (`delete x`). */
     near?: Loc;
   }
@@ -99,7 +106,7 @@ export function lintValidJavaScript(program: Program, source: string): Diagnosti
     let next = ctx;
     if (typeof kind === "string") {
       if (FUNCTION_KINDS.has(kind)) {
-        next = { loop: false, switched: false, asyncOk: node["async"] === true, near: ctx.near };
+        next = { loop: false, switched: false, asyncOk: node["async"] === true, canBeAsync: kind !== "Lambda" && kind !== "EffectDeclaration", near: ctx.near };
       } else if (LOOP_KINDS.has(kind)) {
         next = { ...ctx, loop: true };
       } else if (kind === "SwitchStatement") {
@@ -113,7 +120,7 @@ export function lintValidJavaScript(program: Program, source: string): Diagnosti
         !ctx.asyncOk
       ) {
         warnings.push(
-          warn("W204", node["loc"] as Loc, "`await` is a SyntaxError in JavaScript outside an `async` function (it is only valid there and at the top level of a module). Mark the enclosing function `async`; Aktion does not suspend either way."),
+          warn("W204", node["loc"] as Loc, ctx.canBeAsync ? AWAIT_IN_FUNCTION : AWAIT_IN_CALLBACK),
         );
       } else if (kind === "Unary" && node["operator"] === "delete" && isNode(node["argument"]) && node["argument"]["kind"] === "Identifier") {
         warnings.push(
@@ -133,7 +140,7 @@ export function lintValidJavaScript(program: Program, source: string): Diagnosti
       visit(value, next);
     }
   };
-  const TOP: Context = { loop: false, switched: false, asyncOk: true };
+  const TOP: Context = { loop: false, switched: false, asyncOk: true, canBeAsync: true };
   visit(program.statements, TOP);
 
   // ---- W203 duplicate declarations ---------------------------------------------
