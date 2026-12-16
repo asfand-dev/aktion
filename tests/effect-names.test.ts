@@ -211,3 +211,119 @@ describe("what the runtime does with the names", () => {
     expect(failure!.location).toMatchObject({ file: "/lib.aktion", line: 5, column: 3 });
   });
 });
+
+describe("effects nested in an imported module", () => {
+  const resolverFor = (files: Record<string, string>): ModuleResolver => ({
+    resolve: (spec) => `/${spec.replace(/^\.\//, "")}`,
+    load: (path) => files[path]!,
+  });
+  const link = (files: Record<string, string>) => linkProgram(files["/app.aktion"]!, "/app.aktion", resolverFor(files));
+  const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+  /** A nested effect: written in a function the module calls at its top level, so the runtime registers it globally. */
+  const nestedLib = (state: string): string =>
+    `export function x() {}\nfunction setup() {\n  $effect(() => { $${state} = $${state} + 1 }, ["mount"])\n}\nsetup()`;
+  const entry = (imports: string[]): string =>
+    [...imports, "$a = 0", "$b = 0", "$c = 0", '$effect(() => { $a = $a + 1 }, ["mount"])', '$app(Text(`${$a}-${$b}-${$c}`))'].join("\n");
+
+  const mount = async (files: Record<string, string>, onError?: (info: AktionElementErrorInfo) => void) => {
+    const linked = link(files);
+    const el = document.createElement("aktion-app") as HTMLElement & {
+      mountCompiled(compiled: ReturnType<typeof defineCompiledProgram>): void;
+      errorHook: ((info: AktionElementErrorInfo) => void) | null;
+      context: { state: Map<string, unknown>; effectDecls: Map<string, EffectDeclaration> };
+    };
+    document.body.appendChild(el);
+    if (onError) el.errorHook = onError;
+    el.mountCompiled(
+      defineCompiledProgram({
+        __aktionCompiled: COMPILED_PROGRAM_VERSION,
+        program: linked.program,
+        source: files["/app.aktion"]!,
+        path: "/app.aktion",
+        sourcesContent: linked.modules.map((module) => module.originalSource),
+      }),
+    );
+    await flush();
+    await flush();
+    return { linked, el };
+  };
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+    const hook = getDevtoolsHook();
+    if (hook) {
+      hook.apps.clear();
+      hook.buffer.length = 0;
+    }
+  });
+
+  it("are prefixed like the module's top-level ones, so the entry's effect of the same number survives", async () => {
+    const files = {
+      "/app.aktion": entry(['import { x } from "./lib.aktion"']),
+      "/lib.aktion": nestedLib("b"),
+    };
+    const { linked, el } = await mount(files);
+    const names = effectsOf(linked.program).map((effect) => effect.name);
+    expect(names).toHaveLength(2);
+    expect(names).toContain("__effect_1");
+    expect(names.filter((name) => /^__effect_a\d+_1$/.test(name))).toHaveLength(1);
+    expect([...el.context.effectDecls.keys()].sort()).toEqual([...names].sort());
+    expect(el.context.state.get("a")).toBe(1);
+    expect(el.context.state.get("b")).toBe(1);
+  });
+
+  it("do not collide with the nested effects of another imported module", async () => {
+    const files = {
+      "/app.aktion": entry(['import { x } from "./one.aktion"', 'import { x as y } from "./two.aktion"']),
+      "/one.aktion": nestedLib("b"),
+      "/two.aktion": nestedLib("c"),
+    };
+    const { linked, el } = await mount(files);
+    const names = effectsOf(linked.program).map((effect) => effect.name);
+    expect(names).toHaveLength(3);
+    expect(new Set(names).size).toBe(3);
+    expect([el.context.state.get("a"), el.context.state.get("b"), el.context.state.get("c")]).toEqual([1, 1, 1]);
+  });
+
+  it("prefix an effect at any depth and leave the entry's keys as they were", () => {
+    const files = {
+      "/app.aktion": 'import { x } from "./lib.aktion"\n$effect(() => {}, ["mount"])\n$app(Text("x"))',
+      "/lib.aktion": [
+        "export function x() {}",
+        '$effect(() => {}, ["mount"])',
+        "function outer() {",
+        "  if (true) {",
+        '    $effect(() => {}, ["mount"])',
+        "  }",
+        "}",
+        '$effect(() => {}, ["mount"])',
+      ].join("\n"),
+    };
+    const names = effectsOf(link(files).program).map((effect) => effect.name);
+    expect(names.filter((name) => name === "__effect_1")).toHaveLength(1);
+    const prefixed = names.filter((name) => /^__effect_a\d+_\d+$/.test(name));
+    expect(prefixed.map((name) => name.replace(/^__effect_a\d+_/, "")).sort()).toEqual(["1", "2", "3"]);
+    expect(names).toHaveLength(4);
+  });
+
+  it("keep the DevTools label and the error location of a nested effect on its own file and position", async () => {
+    const hook = installDevtoolsHook();
+    const events: DevtoolsEvent[] = [];
+    const stop = hook.subscribe((event) => events.push(event));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const reports: AktionElementErrorInfo[] = [];
+    const files = {
+      "/app.aktion": entry(['import { x } from "./lib.aktion"']),
+      "/lib.aktion": 'export function x() {}\n\nfunction setup() {\n  $effect(() => {\n    throw new Error("nested")\n  }, ["mount"])\n}\nsetup()',
+    };
+    await mount(files, (info) => reports.push(info));
+    stop();
+    const mounts = events.filter((event): event is EffectEvent => event.kind === "effect" && event.phase === "mount");
+    expect(mounts.map((event) => event.label)).toContain("effect @ L4:C3");
+    const failure = reports.find((report) => report.kind === "effect");
+    expect(failure!.location).toMatchObject({ file: "/lib.aktion", line: 5 });
+  });
+});

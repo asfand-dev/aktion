@@ -140,8 +140,8 @@ export function parse(source: string, options: ParseOptions = {}): Program {
  * independent of any speculative parse the grammar backtracked out of. Inserting
  * or removing an effect renumbers the ones after it, exactly as it used to
  * move their positions; the declaration's own `loc` still carries the position.
- * The linker prefixes an imported module's keys with `a<id>_`, so keys stay
- * unique across a module graph.
+ * The linker prefixes every key of an imported module, nested effects included,
+ * with `a<id>_`, so keys stay unique across a module graph.
  */
 function numberEffects(statements: Statement[]): void {
   let ordinal = 0;
