@@ -133,7 +133,7 @@
         the atom/store style of state.
       </p>
       <p>Three lines capture the whole loop &mdash; declare, read, write:</p>
-<pre><code>$count = 0                                  // 1. declare an atom (top level)
+<pre><code>let $count = 0                                  // 1. declare an atom (top level)
 
 function Counter() {
   return Button(`Clicked ${$count} times`, {  // 2. reading subscribes this Button to "count"
@@ -205,7 +205,7 @@ $app(Counter())</code></pre>
 
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; path-scoped atom update</span>
-<pre><code>$user = { name: "Ada", role: "admin" }
+<pre><code>let $user = { name: "Ada", role: "admin" }
 function Profile() {
   return Column([
     // Reads only $user.name — a write to $user.role won't re-render this.
@@ -227,7 +227,7 @@ $app(Profile())</code></pre>
 <pre><code>// Re-creates the object, so any
 // component that read ANY part of
 // $user must re-render.
-$user = { ...$user, name: "Grace" }</code></pre>
+let $user = { ...$user, name: "Grace" }</code></pre>
         </div>
         <div class="pair-card good">
           <div class="pair-head">Prefer &mdash; invalidates only "user.name"</div>

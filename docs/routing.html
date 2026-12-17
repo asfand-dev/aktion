@@ -83,7 +83,7 @@
         your shell. Only the arm matching the current hash runs &mdash; the others
         are never evaluated.
       </p>
-<pre><code>pages = $router({
+<pre><code>const pages = $router({
   "/":             Home(),
   "/users/:id":    User(params.id),
   "/docs/*":       Docs(params._),
@@ -118,7 +118,7 @@ $app(AppShell(MainSidebar(), pages))</code></pre>
         current path matches <code>to</code>. Drop a row of them anywhere for a nav
         bar.
       </p>
-<pre><code>nav = Row([
+<pre><code>const nav = Row([
   NavLink("Home",  { to: "/", exact: true }),
   NavLink("Users", { to: "/users" })
 ], { gap: "sm" })</code></pre>
@@ -148,7 +148,7 @@ $app(AppShell(MainSidebar(), pages))</code></pre>
           <tr><td><code>route.navigate("/path")</code></td><td><code>fn</code></td><td>Programmatic transition.</td></tr>
         </tbody>
       </table>
-<pre><code>label = "Sorted by " + (route.query.sort || "default")</code></pre>
+<pre><code>const label = "Sorted by " + (route.query.sort || "default")</code></pre>
 
       <h2 id="navigate">Imperative navigation</h2>
       <p>
@@ -175,14 +175,14 @@ $app(AppShell(MainSidebar(), pages))</code></pre>
         <code>SidebarItem(label, { to, icon?, badge? })</code>, which navigate and
         auto&#8209;highlight just like <code>NavLink</code>.
       </p>
-<pre><code>pages = $router({
+<pre><code>const pages = $router({
   "/":          Home(),
   "/projects":  Projects(),
   "/calendar":  Calendar(),
   default:      NotFound()
 })
 
-nav = Sidebar([SidebarSection("Workspace", [
+const nav = Sidebar([SidebarSection("Workspace", [
   SidebarItem("Home",     { to: "/",         icon: "house" }),
   SidebarItem("Projects", { to: "/projects", icon: "folder", badge: "4" }),
   SidebarItem("Calendar", { to: "/calendar", icon: "calendar" })
@@ -211,7 +211,7 @@ $app(AppShell(nav, pages))</code></pre>
   ], { gap: "lg" })
 }
 
-pages = $router({
+const pages = $router({
   "/": Home(),
   "/settings": {
     layout: SettingsShell,
@@ -273,9 +273,9 @@ pages = $router({
           <tr><td><code>$util.url.navigate("/path")</code></td><td>Imperative navigation (same as <code>route.navigate</code>).</td></tr>
         </tbody>
       </table>
-<pre><code>$tab = route.query.tab || "overview"
+<pre><code>let $tab = route.query.tab || "overview"
 
-nav = Row([
+const nav = Row([
   Button("Overview", { onClick: () =&gt; $util.url.setQuery("tab", "overview") }),
   Button("Billing",  { onClick: () =&gt; $util.url.setQuery("tab", "billing") })
 ])
@@ -288,7 +288,7 @@ nav = Row([
         <code>route.path</code>, so the fresh page re&#8209;runs its entrance &mdash;
         no JavaScript timing, and it respects <code>prefers-reduced-motion</code>.
       </p>
-<pre><code>pages = $router({ "/": Home(), "/about": About(), default: NotFound() })
+<pre><code>const pages = $router({ "/": Home(), "/about": About(), default: NotFound() })
 
 $app(AppShell(nav,
   RouteView(pages, { routeKey: route.path, animation: "fade", duration: 250 })

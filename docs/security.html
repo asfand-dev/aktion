@@ -292,7 +292,7 @@ setGlobalAccessPolicy(["Intl", "RegExp", "parseInt", "parseFloat", "isNaN"]);</c
         are refused on <em>every</em> access path: dot access, computed access,
         method-call dispatch, and both write paths.
       </p>
-<pre><code>$f = () =&gt; 1
+<pre><code>let $f = () =&gt; 1
 $f.constructor            // undefined — not the Function constructor
 $f["cons" + "tructor"]    // undefined — computed access is checked too
 $o.__proto__              // falsy

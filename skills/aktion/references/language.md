@@ -43,8 +43,8 @@ Reserved top-level names: `$app(...)`, `$theme({...})`, and the always-in-scope
 ## State
 
 ```js
-$count = 0                       // atom
-$user = { name: "Ada", role: "admin" }
+let $count = 0                       // atom
+let $user = { name: "Ada", role: "admin" }
 $count += 1                      // assignment operators work inside bodies
 $user.role = "editor"            // path-level update — only readers of .role re-render
 ```
@@ -114,12 +114,12 @@ Dependencies must be `$`-atoms or those string tokens — nothing else parses. S
 ## Data
 
 ```js
-$orders   = $http({ url: "https://api.example.com/orders" })        // reactive bag
-$profile  = $query({ url: "…/me", key: "me", ttl: 60000 })          // cached + deduped read
-$save     = $mutation({ url: "…/orders", method: "POST" })          // fires on .mutate()
-$feed     = $sse({ url: "…/stream", event: "tick" })
-$socket   = $socket({ url: "wss://…", reconnect: true })
-$form     = $form({ values: { email: "" }, rules: { email: ["required", "email"] }, onSubmit })
+let $orders   = $http({ url: "https://api.example.com/orders" })        // reactive bag
+let $profile  = $query({ url: "…/me", key: "me", ttl: 60000 })          // cached + deduped read
+let $save     = $mutation({ url: "…/orders", method: "POST" })          // fires on .mutate()
+let $feed     = $sse({ url: "…/stream", event: "tick" })
+let $socket   = $socket({ url: "wss://…", reconnect: true })
+let $form     = $form({ values: { email: "" }, rules: { email: ["required", "email"] }, onSubmit })
 ```
 
 Every one returns a **bag** — `.data`, `.loading`, `.error`, `.refetch()`, … —

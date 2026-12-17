@@ -108,7 +108,7 @@
           a concatenation, a ternary &mdash; arrives as a value with no path
           attached. The control renders it and then has nowhere to write back
           to.</p>
-<pre><code>$name = ""
+<pre><code>let $name = ""
 
 // ❌ interpolated — the field shows the value, typing goes nowhere
 Input("name", { placeholder: "Your name", value: `${$name}` })
@@ -195,7 +195,7 @@ $items.map(item =&gt; Card([Text(item.title)], { key: item.id }))</code></pre>
           <code>data</code> / <code>error</code>), not the data directly. Rendering
           the resource object itself shows nothing useful while it&rsquo;s still
           loading.</p>
-<pre><code>$users = $http({ url: "/api/users" })
+<pre><code>let $users = $http({ url: "/api/users" })
 
 // ✅ switch on the resource state with Async
 Async($users, {
@@ -517,7 +517,7 @@ storage.cookies.set("sid", $token, { sameSite: "None", secure: true })</code></p
         <p>Either way the resource comes back with <code>error</code> set and
           <code>ready</code> still <code>false</code>. It never throws, so a program
           that gates on <code>ready</code> degrades instead of crashing.</p>
-<pre><code>$stripe = $script({ src: "https://js.stripe.com/v3/", global: "Stripe" })
+<pre><code>let $stripe = $script({ src: "https://js.stripe.com/v3/", global: "Stripe" })
 
 $app(Column([
   $stripe.error ? Callout("Payment SDK unavailable", { tone: "danger", description: `${$stripe.error}` }) : Spacer(),

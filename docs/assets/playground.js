@@ -95,11 +95,11 @@ const EXAMPLES = {
     code: `// Highlights: the canonical call form (positional + named args), template literals, FollowUpBlock dispatch.
 $app(Stack([greeting, sample, follow]))
 
-greeting = Card([
+const greeting = Card([
   CardHeader("Hello, world", { subtitle: "Edit this text and watch it update" })
 ])
 
-sample = Card([
+const sample = Card([
   CardHeader("Sample stats"),
   Stats([
     StatCard("Active users", { value: \`\${$util.format(12540, "number")}\`, trend: "up",   delta: "+12% vs last week", icon: "users" }),
@@ -108,7 +108,7 @@ sample = Card([
   ])
 ])
 
-follow = FollowUpBlock([
+const follow = FollowUpBlock([
   FollowUpItem("Add a chart"),
   FollowUpItem("Show an alert"),
   FollowUpItem("Export as CSV")
@@ -150,14 +150,14 @@ export function increment() {
   dashboard: {
     label: "Project dashboard",
     code: `// Highlights: function declaration, for-loop with destructuring, named args, Badge tone alias.
-projects = [
+const projects = [
   {title: "Migrate auth",      description: "Roll out the new SDK.",   tags: ["auth"],     assignee: "Asha", tone: "default", icon: "shield-halved",       stage: "todo"},
   {title: "Streaming UI v2",   description: "20 new components.",      tags: ["frontend"], assignee: "Alex", tone: "primary", icon: "wand-magic-sparkles", stage: "doing"},
   {title: "Mobile onboarding", description: "Awaiting design review.", tags: ["mobile"],   assignee: "Wren", tone: "warning", icon: "mobile-screen",       stage: "review"},
   {title: "Activity timeline", description: "Shipped to everyone.",    tags: ["shipped"],  assignee: "Mira", tone: "success", icon: "circle-check",        stage: "done"}
 ]
 
-$atRisk = $util.filter(projects, "tone", "==", "warning")
+let $atRisk = $util.filter(projects, "tone", "==", "warning")
 
 function Card2(p) {
   return KanbanCard(p.title, { description: p.description, tags: p.tags, assignee: p.assignee, tone: p.tone, icon: p.icon })
@@ -189,8 +189,8 @@ $app(Stack([
   todo: {
     label: "Reactive todo",
     code: `// Highlights: $-prefixed reactive state, template literals, .map for lists, ternary for the empty state.
-$todos = [{id: 1, text: "Welcome — try editing. Refresh me, I persist!", done: false}]
-$draft = ""
+let $todos = [{id: 1, text: "Welcome — try editing. Refresh me, I persist!", done: false}]
+let $draft = ""
 
 function addTodo() {
   $todos = [...$todos, {id: $todos.length + 1, text: $draft, done: false}]
@@ -206,8 +206,8 @@ function TodoRow(t) {
   ], { direction: "row", gap: "sm", align: "center", justify: "between" })])
 }
 
-list = $todos.map(t => TodoRow(t))
-body = $todos.length > 0
+const list = $todos.map(t => TodoRow(t))
+const body = $todos.length > 0
   ? list
   : EmptyState("Nothing to do", { description: "Add a task above to get started.", icon: "list-check" })
 
@@ -222,7 +222,7 @@ $app(Stack([
     label: "Reactive app",
     code: `$app(Grid([items, addBtn], 2))
 
-$events = [
+let $events = [
   { title: "Product Sync" },
   { title: "Design Review" },
   { title: "Daily Standup" },
@@ -243,14 +243,14 @@ function Item(name) {
   ])
 }
 
-addBtn = Card([Button("New Event", { variant: "ghost", action: addEvent })])
+const addBtn = Card([Button("New Event", { variant: "ghost", action: addEvent })])
 
-items = $events.map(e => Item(e.title))`,
+const items = $events.map(e => Item(e.title))`,
   },
   routing: {
     label: "Routing demo",
     code: `// Highlights: $router({…}) call, params injected per-arm, route.path reads, named-arg NavLink.
-page = $router({
+const page = $router({
   "/":          Card([CardHeader("Welcome", { subtitle: "Click a link above to navigate" })]),
   "/dashboard": Card([
     CardHeader("Dashboard"),
@@ -263,7 +263,7 @@ page = $router({
   default:      Callout("Not found", { tone: "warning", description: \`Nothing here at \${route.path}.\` })
 })
 
-nav = Stack([
+const nav = Stack([
   NavLink("Home",      { to: "/",            variant: "ghost" }),
   NavLink("Dashboard", { to: "/dashboard",   variant: "ghost" }),
   NavLink("Alice",     { to: "/users/alice", variant: "ghost" })
@@ -274,7 +274,7 @@ $app(Stack([nav, page]))`,
   counter: {
     label: "JS counter",
     code: `// Highlights: actions assign $atoms directly, @Clamp safe arithmetic, ?? for fallbacks.
-$count = 0
+let $count = 0
 
 function inc() { $count = ($count ?? 0) + 1 }
 function dec() { $count = ($count ?? 0) - 1 }
@@ -295,9 +295,9 @@ $app(Card([
   chart: {
     label: "Chart + metrics",
     code: `// Highlights: derived totals via @Sum + template literals, responsive Grid for chart row.
-$range = "7"
-thisWk = [820, 1240, 1500, 1180, 1310, 980, 740]
-lastWk = [780, 1180, 1420, 1090, 1240, 920, 690]
+let $range = "7"
+const thisWk = [820, 1240, 1500, 1180, 1310, 980, 740]
+const lastWk = [780, 1180, 1420, 1090, 1240, 920, 690]
 
 $app(Stack([
   PageHeader("Analytics", { subtitle: \`Daily traffic last \${$range} days\` }),
@@ -322,11 +322,11 @@ $app(Stack([
   dataGrid: {
     label: "DataGrid + bulk actions",
     code: `// Highlights: sortable DataGrid, per-column filter chips, $-prefixed selection state, bulk-action toolbar.
-$sort = {key: "Score", direction: "desc"}
-$selectedIds = []
-$page = 1
+let $sort = {key: "Score", direction: "desc"}
+let $selectedIds = []
+let $page = 1
 
-people = [
+const people = [
   {id: "u01", name: "Ada Lovelace",      team: "Compilers",   score: 98, commits: 412},
   {id: "u02", name: "Linus Torvalds",    team: "Kernel",      score: 96, commits: 380},
   {id: "u03", name: "Grace Hopper",      team: "Compilers",   score: 95, commits: 358},
@@ -337,7 +337,7 @@ people = [
   {id: "u08", name: "Barbara Liskov",    team: "Compilers",   score: 89, commits: 272}
 ]
 
-bulkBar = $util.count($selectedIds) > 0
+const bulkBar = $util.count($selectedIds) > 0
   ? Toolbar(
       {
         left: [Badge(\`\${$util.count($selectedIds)} selected\`, { tone: "primary", icon: "check", size: "sm" })],
@@ -374,14 +374,14 @@ $app(Stack([
   calendar: {
     label: "CalendarView planner",
     code: `// Highlights: CalendarView grid, OnboardingChecklist with reactive state, ActivityLog timeline.
-$selectedDate = "2026-05-17"
-$ob1 = false
-$ob2 = false
-$ob3 = false
+let $selectedDate = "2026-05-17"
+let $ob1 = false
+let $ob2 = false
+let $ob3 = false
 
-$obDone = ($ob1 ? 1 : 0) + ($ob2 ? 1 : 0) + ($ob3 ? 1 : 0)
+let $obDone = ($ob1 ? 1 : 0) + ($ob2 ? 1 : 0) + ($ob3 ? 1 : 0)
 
-events = [
+const events = [
   {date: "2026-05-04", title: "Sprint planning", time: "09:00", tone: "primary"},
   {date: "2026-05-12", title: "Standup",         time: "09:00", tone: "primary"},
   {date: "2026-05-12", title: "1:1 · Ada",       time: "16:00", tone: "info"},
@@ -421,11 +421,11 @@ $app(Stack([
   media: {
     label: "Media gallery + Map",
     code: `// Highlights: Carousel hero, Gallery wired to Lightbox via $variable, VideoPlayer + AudioPlayer + Map.
-$slide = 0
-$lightboxOpen = false
-$lightboxIdx = 0
+let $slide = 0
+let $lightboxOpen = false
+let $lightboxIdx = 0
 
-photos = [
+const photos = [
   {src: "https://picsum.photos/seed/aurora-cliffs/1200/700",  caption: "Cliffs at dawn"},
   {src: "https://picsum.photos/seed/aurora-village/1200/700", caption: "Fishing village"},
   {src: "https://picsum.photos/seed/aurora-forest/1200/700",  caption: "Boreal forest"},
@@ -434,7 +434,7 @@ photos = [
   {src: "https://picsum.photos/seed/aurora-aurora/1200/700",  caption: "Northern lights"}
 ]
 
-slides = photos.map(p => ({src: p.src, alt: p.caption, caption: p.caption}))
+const slides = photos.map(p => ({src: p.src, alt: p.caption, caption: p.caption}))
 
 $app(Stack([
   PageHeader("Aurora Expedition", { subtitle: "Iceland · Aug 2026", breadcrumbs: ["Trips", "Aurora"] }),
@@ -484,19 +484,19 @@ $app(Stack([
   wizard: {
     label: "MultiStepForm wizard",
     code: `// Highlights: MultiStepForm steps, RichTextEditor, ColorPicker, PinInput, ValidationSummary.
-$step = 0
-$title = "Streaming UI v3 — release notes"
-$body = "<h2>What's new</h2><p>Thirty new components — DataGrid, CalendarView, RichTextEditor, six charts.</p>"
-$tags = ["release", "ui", "v3"]
-$brand = "#6366f1"
-$pin = ""
+let $step = 0
+let $title = "Streaming UI v3 — release notes"
+let $body = "<h2>What's new</h2><p>Thirty new components — DataGrid, CalendarView, RichTextEditor, six charts.</p>"
+let $tags = ["release", "ui", "v3"]
+let $brand = "#6366f1"
+let $pin = ""
 
-$errors = $util.filter([
+let $errors = $util.filter([
   $title == "" ? {label: "title", message: "Title is required."} : null,
   $pin.length != 4 ? {label: "pin",   message: "PIN must be 4 digits."} : null
 ], "label", "!=", null)
 
-publishGate = $util.count($errors) > 0
+const publishGate = $util.count($errors) > 0
   ? Card([ValidationSummary($errors, { title: "Fix these before publishing" })])
   : Card([Callout("Ready to publish", { tone: "success", description: "All gates passed.", icon: "circle-check", compact: true })])
 
@@ -592,9 +592,9 @@ $app(Stack([
 // $variable; \`value: $name ?? ""\` is an expression, so the field has nothing to
 // write back to — you type, $name stays null, and "Save" persists an empty
 // string. Give the atom its fallback at the point of INITIALISATION instead.
-$name = $storage.get("rui:demo:name") ?? ""
-$themePref = $storage.session.get("rui:demo:theme") ?? "auto"
-$consent = $storage.cookies.get("rui:demo:consent")
+let $name = $storage.get("rui:demo:name") ?? ""
+let $themePref = $storage.session.get("rui:demo:theme") ?? "auto"
+let $consent = $storage.cookies.get("rui:demo:consent")
 
 function saveName(value) {
   $storage.set("rui:demo:name", value)
@@ -653,7 +653,7 @@ $app(Stack([
   gridLayout: {
     label: "12-col grid + named args",
     code: `// Highlights: Grid(columns: 12), GridItem(span: "1/4"), named-arg layout props.
-sidebar = Card([
+const sidebar = Card([
   CardHeader("Sidebar", { subtitle: "GridItem span='1/4'" }),
   Stack([
     NavLink("Overview", { to: "/",         variant: "ghost" }),
@@ -662,7 +662,7 @@ sidebar = Card([
   ], { direction: "column", gap: "sm" })
 ])
 
-content = Card([
+const content = Card([
   CardHeader("Main workspace", { subtitle: "GridItem span='3/4' fills the rest" }),
   Text("Use Grid([...], { columns: 12, gap: 'lg' }) with GridItem(child, { span: '1/4' }) for sidebar layouts.")
 ])
@@ -679,11 +679,11 @@ $app(Grid([
 // QueryBuilder, Sortable and VirtualList. These are the "power tool" widgets:
 // each one replaces a few hundred lines of hand-rolled interaction code.
 
-$paletteOpen = false
-$lastCommand = "(none)"
-$rules = [{ field: "status", operator: "==", value: "open" }]
-$order = ["Draft the RFC", "Review with design", "Ship behind a flag", "Announce"]
-$picked = "(nothing yet)"
+let $paletteOpen = false
+let $lastCommand = "(none)"
+let $rules = [{ field: "status", operator: "==", value: "open" }]
+let $order = ["Draft the RFC", "Review with design", "Ship behind a flag", "Announce"]
+let $picked = "(nothing yet)"
 
 // onReorder hands back (fromIndex, toIndex); the list itself stays yours to own.
 function reorder(from, to) {
@@ -693,12 +693,12 @@ function reorder(from, to) {
 }
 
 // 5,000 rows — VirtualList only ever renders the visible window.
-rows = $util.range(1, 5000).map(n => ({ id: n, label: \`Row \${n}\`, score: (n * 37) % 100 }))
+const rows = $util.range(1, 5000).map(n => ({ id: n, label: \`Row \${n}\`, score: (n * 37) % 100 }))
 
-before = "function total(items) {\\n  let sum = 0\\n  for (const i of items) {\\n    sum += i.price\\n  }\\n  return sum\\n}"
-after  = "function total(items) {\\n  return items.reduce((sum, i) => sum + i.price, 0)\\n}"
+const before = "function total(items) {\\n  let sum = 0\\n  for (const i of items) {\\n    sum += i.price\\n  }\\n  return sum\\n}"
+const after  = "function total(items) {\\n  return items.reduce((sum, i) => sum + i.price, 0)\\n}"
 
-config = {
+const config = {
   runtime: { version: "0.8.0", strict: true },
   features: { router: "hash", i18n: ["en", "de", "fr"] },
   limits: { requests: 60, budgetMs: 2000 }

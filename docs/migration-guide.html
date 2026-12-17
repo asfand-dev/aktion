@@ -484,7 +484,7 @@ return &lt;button onClick={() =&gt; setCount(c =&gt; c + 1)}&gt;{count}&lt;/butt
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$count = 0
+<pre><code>let $count = 0
 $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre>
           </div>
         </div>
@@ -498,7 +498,7 @@ $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$count = 0
+<pre><code>let $count = 0
 $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre>
           </div>
         </div>
@@ -513,7 +513,7 @@ $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$count = 0
+<pre><code>let $count = 0
 $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre>
           </div>
         </div>
@@ -527,7 +527,7 @@ $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$count = 0
+<pre><code>let $count = 0
 $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre>
           </div>
         </div>
@@ -541,7 +541,7 @@ $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$count = 0
+<pre><code>let $count = 0
 $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre>
           </div>
         </div>
@@ -557,7 +557,7 @@ btn.addEventListener('click', () =&gt; { count++; btn.textContent = count; });</
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$count = 0
+<pre><code>let $count = 0
 $app(Button(`${$count}`, { onClick: () =&gt; $count = $count + 1 }))</code></pre>
           </div>
         </div>
@@ -575,9 +575,9 @@ $app(Button(`Count: ${$count}`, { onClick: () => $count = $count + 1, variant: "
         local. They re&#8209;evaluate whenever any <code>$</code>variable they
         read changes, no <code>useMemo</code> or <code>computed()</code> required.
       </p>
-      <pre><code>$first = "Ada"
-$last  = "Lovelace"
-fullName = `${$first} ${$last}`     // recomputes when either changes
+      <pre><code>let $first = "Ada"
+let $last  = "Lovelace"
+const fullName = `${$first} ${$last}`     // recomputes when either changes
 $app(Text(fullName))</code></pre>
 
       <!-- ===================== EVENTS ===================== -->
@@ -894,7 +894,7 @@ $app(Column($todos.map(t => Card([Text(t.title)])), { gap: "sm" }))</script>
         </div>
         <div class="mig-pane">
           <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$name = ""
+<pre><code>let $name = ""
 $app(Input("name", { value: $name, placeholder: "Your name" }))</code></pre>
         </div>
       </div>
@@ -905,7 +905,7 @@ $app(Input("name", { value: $name, placeholder: "Your name" }))</code></pre>
         <code>handleSubmit()</code> that only fires when valid. See
         <a href="stores.html#forms">Global state &rarr; Forms</a>.
       </p>
-<pre><code>signup = $form({
+<pre><code>const signup = $form({
   values: { email: "" },
   rules:  { email: [$util.rules.required(), $util.rules.email()] },
   onSubmit: (v) =&gt; $save.mutate({ body: v })
@@ -932,7 +932,7 @@ $app(Input("name", { value: $name, placeholder: "Your name" }))</code></pre>
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$now = Date.now()
+<pre><code>let $now = Date.now()
 $effect(() =&gt; { $now = Date.now() }, ["every(1000)"])</code></pre>
           </div>
         </div>
@@ -1026,7 +1026,7 @@ return isLoading ? &lt;Spinner /&gt; : &lt;List items={data} /&gt;;</code></pre>
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$todos = $http({ url: "/api/todos" })
+<pre><code>let $todos = $http({ url: "/api/todos" })
 $app(Async($todos, {
   loading: Spinner(),
   error:   ErrorState("Couldn't load"),
@@ -1044,7 +1044,7 @@ $app(Async($todos, {
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$todos = $http({ url: "/api/todos" })</code></pre>
+<pre><code>let $todos = $http({ url: "/api/todos" })</code></pre>
           </div>
         </div>
       </div>
@@ -1058,7 +1058,7 @@ $app(Async($todos, {
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$todos = $http({ url: "/api/todos" })
+<pre><code>let $todos = $http({ url: "/api/todos" })
 $app(Async($todos, { data: List($todos.data) }))</code></pre>
           </div>
         </div>
@@ -1075,7 +1075,7 @@ $app(Async($todos, { data: List($todos.data) }))</code></pre>
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$todos = $http({ url: "/api/todos" })
+<pre><code>let $todos = $http({ url: "/api/todos" })
 $app(Async($todos, { data: List($todos.data) }))</code></pre>
           </div>
         </div>
@@ -1088,7 +1088,7 @@ $app(Async($todos, { data: List($todos.data) }))</code></pre>
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$todos = $http({ url: "/api/todos" })</code></pre>
+<pre><code>let $todos = $http({ url: "/api/todos" })</code></pre>
           </div>
         </div>
       </div>
@@ -1100,7 +1100,7 @@ $app(Async($todos, { data: List($todos.data) }))</code></pre>
           </div>
           <div class="mig-pane">
             <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
-<pre><code>$todos = $http({ url: "/api/todos" })</code></pre>
+<pre><code>let $todos = $http({ url: "/api/todos" })</code></pre>
           </div>
         </div>
       </div>
@@ -1297,7 +1297,7 @@ const initial = localStorage.getItem('theme') ?? 'light';</code></pre>
         <div class="mig-pane">
           <div class="mig-pane-head is-aktion"><i class="fa-solid fa-bolt"></i>Aktion</div>
 <pre><code>$storage.set("theme", $pref)              // localStorage by default
-$pref = $storage.get("theme") ?? "light"
+let $pref = $storage.get("theme") ?? "light"
 $storage.session.set("draft", $draft)     // sessionStorage
 $storage.cookies.set("uid", id, { expires: 7 })</code></pre>
         </div>
@@ -1310,7 +1310,7 @@ $storage.cookies.set("uid", id, { expires: 7 })</code></pre>
         <code>history: true</code> &mdash; see <a href="stores.html#persist">Global
         state &rarr; Persistence</a>.
       </p>
-<pre><code>prefs = $store({ theme: "system", persist: "prefs", history: true })
+<pre><code>const prefs = $store({ theme: "system", persist: "prefs", history: true })
 // survives reload · prefs.undo() / prefs.redo()</code></pre>
 
       <!-- ===================== EVENTS OUT ===================== -->

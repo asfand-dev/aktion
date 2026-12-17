@@ -417,7 +417,7 @@ const CounterButton = {
   },
 };</code></pre>
       <p>Usage in Aktion (after registering):</p>
-      <pre><code>$count = 0
+      <pre><code>let $count = 0
 $app(CounterButton("Likes", { count: $count, onClick: () =&gt; {
   $count = $count + 1
 }}))</code></pre>
@@ -426,7 +426,7 @@ $app(CounterButton("Likes", { count: $count, onClick: () =&gt; {
         <code>Button</code> &mdash; the event-handling mechanism is the same:
       </p>
       <div class="lay-demo">
-        <pre><code>$count = 0
+        <pre><code>let $count = 0
 $app(Button("Likes: " + $count, { variant: "primary", icon: "heart", onClick: () =&gt; {
   $count = $count + 1
 }}))</code></pre>

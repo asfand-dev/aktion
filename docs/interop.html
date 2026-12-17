@@ -120,7 +120,7 @@
         element; you fill it and react to prop changes through a clean
         three-phase lifecycle. <code>setup</code> is the only required prop.
       </p>
-<pre><code>chart = Mount({
+<pre><code>const chart = Mount({
   tag: "div",                          // host element (default "div")
   sx: { h: "320px" },                  // layout the host like any component
   setup: (node, props) =&gt; {            // runs ONCE after the host attaches
@@ -224,8 +224,8 @@
         plain objects and arrays are walked, and anything else &mdash; a widget
         handle, a class instance, a DOM node &mdash; is compared by identity.
       </p>
-<pre><code>$series = [12, 19, 7, 15]
-$clicks = 0
+<pre><code>let $series = [12, 19, 7, 15]
+let $clicks = 0
 
 function SalesChart() {
   return Mount({
@@ -256,7 +256,7 @@ $app(Column([
         the structure comparing equal. Pass an explicit list and
         <code>props</code> stops being consulted for the decision:
       </p>
-<pre><code>chart = Mount({
+<pre><code>const chart = Mount({
   setup: (node, props) =&gt; new Chart(node, props.config),
   update: (chart, props) =&gt; chart.setOption(props.config),
   cleanup: (chart) =&gt; chart.destroy(),
@@ -304,8 +304,8 @@ $app(Column([
         the <code>Mount</code> on it being ready, then push reactive series in
         through <code>props</code>:
       </p>
-<pre><code>$chartjs = $script({ src: "https://cdn.jsdelivr.net/npm/chart.js", global: "Chart" })
-$series  = [12, 19, 7, 15]
+<pre><code>let $chartjs = $script({ src: "https://cdn.jsdelivr.net/npm/chart.js", global: "Chart" })
+let $series  = [12, 19, 7, 15]
 
 function SalesChart() {
   if (!$chartjs.ready) {
@@ -339,7 +339,7 @@ $app(Column([
         properties?, on?, children? })</code> renders and hydrates one with
         reactive attributes, rich JS properties, and event hooks.
       </p>
-<pre><code>widget = WebComponent("stripe-pricing-table", {
+<pre><code>const widget = WebComponent("stripe-pricing-table", {
   attributes: {                         // reactive — re-applied on $state change
     "pricing-table-id": $id,
     "publishable-key":  $pk
@@ -362,7 +362,7 @@ $app(Column([
         Use <code>attributes</code> for simple string-ish values and
         <code>properties</code> when the element exposes a rich property API:
       </p>
-<pre><code>viewer = WebComponent("model-viewer", {
+<pre><code>const viewer = WebComponent("model-viewer", {
   attributes: { src: $modelUrl, "camera-controls": true, ar: true },
   properties: { cameraOrbit: $orbit },   // a rich, non-string property
   on: { "load": () =&gt; $loaded = true }
@@ -403,7 +403,7 @@ $app(Column([
         (or stylesheet) <strong>exactly once</strong> per <code>src</code> across
         the whole app, and returns a reactive bag you gate your UI on.
       </p>
-<pre><code>$stripe = $script({ src: "https://js.stripe.com/v3/", global: "Stripe" })
+<pre><code>let $stripe = $script({ src: "https://js.stripe.com/v3/", global: "Stripe" })
 // → { ready, loading, error, value }   (value = window.Stripe once loaded)</code></pre>
       <table class="signature-table">
         <thead><tr><th>Field / option</th><th>Meaning</th></tr></thead>
@@ -422,7 +422,7 @@ $app(Column([
         The canonical pattern is &ldquo;don&rsquo;t render the widget until its
         SDK exists&rdquo;, with an explicit branch for the failure case:
       </p>
-<pre><code>$maps = $script({ src: "https://maps.example.com/sdk.js", global: "MapSDK" })
+<pre><code>let $maps = $script({ src: "https://maps.example.com/sdk.js", global: "MapSDK" })
 
 function MapView() {
   if ($maps.error)  return Alert("Map failed to load", { variant: "danger" })
@@ -535,14 +535,14 @@ setGlobalAccessPolicy("safe");    // → every $script in every program now fail
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; resize the window</span>
-<pre><code>$w = 0
+<pre><code>let $w = 0
 $app(OnMount(
   Box([ Text(`Container width: ${$w}px`, { sx: { weight: "600" } }) ], { sx: { p: "20px" } }),
   { onMount: (node) =&gt; $dom.onResize(node, ({ width }) =&gt; $w = Math.round(width)) }
 ))</code></pre>
         <div class="lay-demo-preview"></div>
       </div>
-<pre><code>$seen = false
+<pre><code>let $seen = false
 
 // Lazy-load an image / fire analytics when a section scrolls into view:
 $app(OnMount(Box([ Text("Reveal me") ]), {
@@ -607,8 +607,8 @@ $app(OnMount(Box([ Text("Reveal me") ]), {
       <h2 id="recipes">Recipes</h2>
 
       <h3 id="monaco">Monaco editor with two-way binding</h3>
-<pre><code>$monaco = $script({ src: "https://cdn.example.com/monaco/loader.js", global: "monaco" })
-$code   = "function hi() {}"
+<pre><code>let $monaco = $script({ src: "https://cdn.example.com/monaco/loader.js", global: "monaco" })
+let $code   = "function hi() {}"
 
 function Editor() {
   if (!$monaco.ready) return Skeleton({ sx: { h: "300px" } })
@@ -632,7 +632,7 @@ function Editor() {
       </p>
 
       <h3 id="stripe">Stripe payment element</h3>
-<pre><code>$stripe = $script({ src: "https://js.stripe.com/v3/", global: "Stripe" })
+<pre><code>let $stripe = $script({ src: "https://js.stripe.com/v3/", global: "Stripe" })
 
 function Checkout() {
   if (!$stripe.ready) return Spinner()

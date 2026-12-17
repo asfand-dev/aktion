@@ -345,7 +345,7 @@
       </p>
 <pre><code>$app(Center([Container([Column([header, addRow, list], { gap: "md" })], { size: "sm" })], { minHeight: "85vh" }))
 
-todos = $store({
+const todos = $store({
   persist: "todo.items",
   history: 50,
   items: [{ id: "t1", title: "Read the Aktion docs", done: false }],
@@ -353,16 +353,16 @@ todos = $store({
   toggle: (s, id) =&gt; { s.items = s.items.map(t =&gt; t.id == id ? { ...t, done: !t.done } : t) }
 })
 
-$draft = ""
+let $draft = ""
 
-header = PageHeader("To-do List", { subtitle: `${todos.items.length} tasks` })
+const header = PageHeader("To-do List", { subtitle: `${todos.items.length} tasks` })
 
-addRow = Row([
+const addRow = Row([
   StackItem(Input("draft", { placeholder: "What needs doing?", value: $draft }), { grow: 1 }),
   Button("Add", { variant: "primary", onClick: () =&gt; { todos.add($draft); $draft = "" } })
 ], { gap: "sm", align: "end" })
 
-list = Card([Column(todos.items.map(t =&gt; Row([
+const list = Card([Column(todos.items.map(t =&gt; Row([
   Checkbox(`done-${t.id}`, { value: t.done, onChange: () =&gt; todos.toggle(t.id) }),
   Text(t.title)
 ], { gap: "sm", align: "center", key: t.id })), { gap: "sm" })])</code></pre>

@@ -401,7 +401,7 @@
           empty link instead of erroring &mdash; which is exactly why it is worth
           calling out.</p>
       </div>
-<pre><code>$status = "Nothing saved yet"
+<pre><code>let $status = "Nothing saved yet"
 $app(Column([
   SkipLink("#main", { label: "Skip to content" }),
   Column([Text("Main content starts here.")], { id: "main" }),
@@ -418,7 +418,7 @@ $app(Column([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; tab into the page: the skip link appears first, and the status text is announced politely</span>
-<pre><code>$status = "Nothing saved yet"
+<pre><code>let $status = "Nothing saved yet"
 $app(Column([
   SkipLink("#main", { label: "Skip to content" }),
   Button("Save", { variant: "primary", onClick: () =&gt; { $status = "Saved just now" } }),
@@ -456,7 +456,7 @@ $app(Column([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; open the panel, then press Tab repeatedly (focus cycles) and Escape (onEscape closes it)</span>
-<pre><code>$open = false
+<pre><code>let $open = false
 function closePanel() { $open = false }
 $app(Column([
   Button("Open panel", { variant: "primary", onClick: () =&gt; { $open = true } }),
@@ -512,7 +512,7 @@ $app(Column([
       <p>
         You can branch on the same flag from a program:
       </p>
-<pre><code>anim = $util.media.prefersReducedMotion ? "none" : "fade-up"
+<pre><code>const anim = $util.media.prefersReducedMotion ? "none" : "fade-up"
 Card([Text("Respectful by default")], { animate: anim })</code></pre>
       <p>
         Looping indicators are slowed rather than frozen &mdash; a
