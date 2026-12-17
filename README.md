@@ -499,8 +499,8 @@ import {
 import { getDiagnostics, getCompletions, formatProgram } from "aktion-runtime/language";
 // DOM-free language service for editor integrations — see Tooling below
 
-import aktionEslint, { aktionProcessor, aktionRecommendedRules, aktionGlobals } from "aktion-runtime/eslint";
-// ESLint processor + recommended rule overrides + injected globals — see ESLint integration below
+import aktionEslint, { withAktion, aktionProcessor, aktionRecommendedRules, aktionGlobals } from "aktion-runtime/eslint";
+// extend an existing flat config, or the ESLint processor + recommended rule overrides + injected globals — see ESLint integration below
 ```
 
 The four subpath entries (`/test`, `/devtools`, `/language`, `/eslint`) and the
@@ -561,8 +561,8 @@ commits each line as soon as it streams in, so the user sees the page
 shell before the leaves arrive.
 
 ```js
-$count = 0
-$theme = "dark"
+let $count = 0
+let $theme = "dark"
 
 function Counter(label = "Count") {
   return Stack([
@@ -580,7 +580,7 @@ $effect(() => {
   $save = $http({ url: "https://api.example.com/draft", method: "PUT", body: $draft })
 }, [$draft, "debounce(500)"])
 
-$orders = $http({
+let $orders = $http({
   url:    "https://api.example.com/users/42/orders",
   method: "GET",
   query:  { limit: 5 }
@@ -594,7 +594,7 @@ function NotFound() {
   return EmptyState("No such page", { icon: "compass" })
 }
 
-pages = $router({
+const pages = $router({
   "/":         Counter(),
   "/orders":   Async($orders, { loading: Spinner(), data: OrderTable($orders.data) }),
   default:     NotFound()
@@ -840,15 +840,15 @@ belong inside an `$effect(...)` so they're cleaned up on unmount.
 ### The 60-second pitch
 
 ```js
-$days = "7"
-$data = $http({ url: "https://api.example.com/metrics", method: "GET", query: { days: $days } })
+let $days = "7"
+let $data = $http({ url: "https://api.example.com/metrics", method: "GET", query: { days: $days } })
 
-filter = FormControl("Range", { control: Select("days", {
+const filter = FormControl("Range", { control: Select("days", {
   items: [SelectItem("7", "7d"), SelectItem("30", "30d")],
   value: $days
 }) })
-kpi    = StatCard("Events", { value: `${$data.data?.events ?? 0}`, trend: "up" })
-chart  = LineChart({
+const kpi    = StatCard("Events", { value: `${$data.data?.events ?? 0}`, trend: "up" })
+const chart  = LineChart({
   labels: $data.data?.daily?.day ?? [],
   series: [Series("Events", $data.data?.daily?.events ?? [])]
 })
@@ -875,8 +875,8 @@ Highlights:
 ### Declarative todo app
 
 ```js
-$todos = [{ id: 1, text: "Welcome — try editing", done: false }]
-$draft = ""
+let $todos = [{ id: 1, text: "Welcome — try editing", done: false }]
+let $draft = ""
 
 function add() {
   $todos = [...$todos, { id: $todos.length + 1, text: $draft, done: false }]
@@ -887,12 +887,12 @@ function remove(id) {
   $todos = $util.filter($todos, "id", "!=", id)
 }
 
-row = t => Card([Stack([
+const row = t => Card([Stack([
   Text(t.text),
   Button("Delete", { onClick: () => remove(t.id), variant: "ghost" })
 ])])
 
-list  = $todos.map(t => row(t))
+const list  = $todos.map(t => row(t))
 $app(Stack([
   Input("draft-input", { placeholder: "What needs doing?", value: $draft }),
   Button("Add", { onClick: add, variant: "primary" }),
@@ -1097,7 +1097,7 @@ handle is an app-global singleton with reference-stable methods, so any
 component reads it or calls its actions directly — no prop drilling.
 
 ```js
-cart = $store({
+const cart = $store({
   items: [],                                          // state
   count: (s) => s.items.length,                       // getter → cart.count()
   total: (s) => $util.sum(s.items.map(i => i.price)),  // getter → cart.total()
@@ -1307,21 +1307,21 @@ live previews is at
 function export_q3() { $exp = $http({ url: "https://api.example.com/exports/q3", method: "POST" }) }
 function new_project() { route.navigate("/projects/new") }
 
-dashHeader  = PageHeader("Engineering Q3", { subtitle: "12 active · 4 at risk", breadcrumbs: ["Workspace", "Engineering"], actions: dashActions, status: Badge("On track", "success") })
-dashActions = [Button("Export", { onClick: export_q3, variant: "secondary" }), Button("New project", { onClick: new_project, variant: "primary" })]
-kpis        = Stats([
+const dashHeader  = PageHeader("Engineering Q3", { subtitle: "12 active · 4 at risk", breadcrumbs: ["Workspace", "Engineering"], actions: dashActions, status: Badge("On track", "success") })
+const dashActions = [Button("Export", { onClick: export_q3, variant: "secondary" }), Button("New project", { onClick: new_project, variant: "primary" })]
+const kpis        = Stats([
   StatCard("Active",  { value: "12",  trend: "flat" }),
   StatCard("At risk", { value: "4",   trend: "up",   delta: "+2" }),
   StatCard("Shipped", { value: "8",   trend: "up",   delta: "+3" }),
   StatCard("On-time", { value: "87%", trend: "down", delta: "-3%" })
 ])
-board = KanbanBoard([
+const board = KanbanBoard([
   KanbanColumn("To do",  { items: [KanbanCard("Migrate auth", { description: "Roll out new SDK.", tags: ["auth"],     assignee: "Asha" })] }),
   KanbanColumn("Doing",  { items: [KanbanCard("Streaming UI v2", { description: "20 new components.", tags: ["frontend"], assignee: "Alex", tone: "primary" })] }),
   KanbanColumn("Review", { items: [KanbanCard("Mobile onboarding", { description: "Awaiting design.", tags: ["mobile"], assignee: "Wren", tone: "warning" })] }),
   KanbanColumn("Done",   { items: [KanbanCard("Activity timeline",  { description: "Shipped to 100%.", tags: ["shipped"], assignee: "Mira", tone: "success" })] })
 ])
-follow = FollowUpBlock(["Show at-risk projects", "Compare to Q2", "Who needs help?"])
+const follow = FollowUpBlock(["Show at-risk projects", "Compare to Q2", "Who needs help?"])
 
 $app(Column([dashHeader, kpis, board, follow]))
 ```
@@ -1532,10 +1532,10 @@ shadow root. See [Privacy & self-hosting](docs/deployment.html#privacy).
   proper icon.
 
 ```js
-brandIcon  = Icon("rocket", { variant: "solid", size: "lg" })
-homeIcon   = Icon("house")
-profileTab = NavLink("Profile", { to: "/profile", variant: "ghost", icon: "user" })
-kpis       = Stats([
+const brandIcon  = Icon("rocket", { variant: "solid", size: "lg" })
+const homeIcon   = Icon("house")
+const profileTab = NavLink("Profile", { to: "/profile", variant: "ghost", icon: "user" })
+const kpis       = Stats([
   StatCard("Revenue", { value: "$48k", trend: "up",   delta: "+12%", icon: "sack-dollar" }),
   StatCard("Orders",  { value: "1,284", trend: "up",   delta: "+8%",  icon: "cart-shopping" }),
   StatCard("Refunds", { value: "12",   trend: "down", delta: "-3",   icon: "rotate-left" })
@@ -1563,14 +1563,14 @@ requires the server to fall back to `index.html` for unknown paths:
 ```
 
 ```js
-pages = $router({
+const pages = $router({
   "/":          homePage,
   "/dashboard": dashboardPage,
   "/users/:id": userPage({ id: params.id }),
   default:      notFoundPage
 })
 
-nav = Row([
+const nav = Row([
   NavLink("Home",      { to: "/", exact: true }),
   NavLink("Dashboard", { to: "/dashboard" }),
   NavLink("Users",     { to: "/users" })
@@ -1578,10 +1578,10 @@ nav = Row([
 
 $app(Stack([nav, pages]))
 
-homePage      = Card([CardHeader("Welcome")])
-dashboardPage = Card([CardHeader("Dashboard")])
-userPage      = (id) => Card([CardHeader(`User ${id}`)])
-notFoundPage  = Callout("Not found", { description: `We couldn't find ${route.path}.`, variant: "warning" })
+const homePage      = Card([CardHeader("Welcome")])
+const dashboardPage = Card([CardHeader("Dashboard")])
+const userPage      = (id) => Card([CardHeader(`User ${id}`)])
+const notFoundPage  = Callout("Not found", { description: `We couldn't find ${route.path}.`, variant: "warning" })
 ```
 
 - `pages = $router({ "/path": Component(), default: Fallback() })` picks
@@ -1700,7 +1700,7 @@ For reactive language switching, drive `currentLanguage` from a state
 atom and either call `setCurrentLanguage(...)` or rebuild the bundle:
 
 ```js
-$lang = "fr"
+let $lang = "fr"
 const i18nInstance = $i18n({
   defaultLanguage: "en",
   currentLanguage: $lang,
@@ -1816,8 +1816,12 @@ reachable as `el.applyDelta(ops)`, and the inspector by importing from source.
   and a stale editor library must never turn a working file red. The other
   warnings are `shadowed-i18n` (a parameter or loop variable shadowing a binding
   destructured from `$i18n(...)`, typically `t`), `awaited-value` (the result of
-  an `await`, which is the promise), `continuation-line` (a line that starts
-  with `(`, `[` or a template literal right after an unterminated statement:
+  an `await`, which is the promise), the valid-JavaScript warnings `W201`–`W207` (each with a
+  `code`: top-level `return`, a stray `break` / `continue`, a name declared twice
+  in one scope, `await` outside `async`, `delete x`, a legacy octal literal like
+  `010`, `a?.b = 1`; on by default, `{ validJavaScript: false }` turns them off,
+  see [Valid-JavaScript warnings](docs/errors.html#js-warnings)), `continuation-line` (a line that starts
+  with `(`, `[`, a template literal or a negative number (`W208`) right after an unterminated statement:
   JavaScript continues the previous expression there, so `f⏎(1)` is `f(1)`,
   while Aktion ends the statement at the line break and parses two) and
   `invalid-regexp`: a `/…/flags` literal,
@@ -1829,14 +1833,14 @@ reachable as `el.applyDelta(ops)`, and the inspector by importing from source.
   `(?i:…)` modifiers is reported on Node 20 and 22 but not on Node 24.
   `getLintWarnings(source,
   library?)` returns only the warnings; pass the library to enable the
-  unknown-component pass, omit it to skip it. An opt-in warning,
+  unknown-component pass, omit it to skip it. A warning,
   `bare-declaration`, flags a top-level assignment that declares a binding
   without `let` / `const` (`export B = 1`, `export $s = 4`, or the first `y = 4`
-  of a name; a keyword-less `for (item of items)` head is not covered); enable it
-  with `getLintWarnings(source, library, { bareDeclarations: true })` (the same
-  option works on `getDiagnostics`). It is off by default because the system
-  prompt, the agent skill and the bundled demos all teach the keyword-less
-  `$x = 0`. A second warning, `imported-state-write`, is on by default: it flags
+  of a name; a keyword-less `for (item of items)` head is not covered). It is on
+  by default, so a program that is meant to be valid JavaScript is told where it
+  is not; turn it off with `{ bareDeclarations: false }` (the same option works
+  on `getDiagnostics`). The system prompt, the agent skill and the bundled demos
+  write the keyword. A second warning, `imported-state-write`, is on by default: it flags
   a write to a `$` atom the module imports (`$open = true`, `$n += 1`,
   `$o.k = 1`) and suggests an exported setter action in the owning module; turn
   it off with `{ importedStateWrites: false }`.
@@ -1910,8 +1914,7 @@ to declare the name on its own, since neither can carry `export`. An assignment
 to a name a `function`, hook, `import`, `var`, `let` or `const` declares, or to
 the writable legacy roots `aktion` and `theme`, is a write, not a declaration, and is not flagged. It is a
 warning only, so the exit code does not change; pass `--no-bare-declarations` to
-leave it out of the report. The agent skill and the system prompt still write
-`$x = 0`, so a run over their output is loud until they move to keywords.
+leave it out of the report.
 
 Both scripts also report `imported-state-write` by default: a write to a `$`
 atom the file imports, which JavaScript forbids (`no-import-assign`) although
@@ -1962,7 +1965,7 @@ import tsParser from "@typescript-eslint/parser";
 
 export default [
   // The two portable blocks this package documents — processor wiring, plus
-  // the names the runtime injects (`aktionGlobals`) and ten DSL-general rule
+  // the names the runtime injects (`aktionGlobals`) and eleven DSL-general rule
   // overrides (grammar incompatibilities and DSL-idiom false positives — see
   // `aktionRecommendedRules` for the full citations).
   ...aktionEslint.configs.recommended,
@@ -2026,10 +2029,74 @@ policy — add them yourself, for example `globals.browser` from the
 keyword-less bindings (`count = 0`) are not declarations to a JavaScript
 linter either; write `let count = 0` / `const …` to have `no-undef` see them.
 
-### The ten rule overrides — why each one is needed
+### `withAktion`: extend the config you already have
+
+Some shared configs, XO among them, key every rule block by file extension
+(`files: ["**/*.{js,mjs}"]`, `files: ["**/*.{ts,tsx}"]`). A static
+`{ files: ["**/*.aktion"], rules: … }` block in a shareable `.aktion` config
+would therefore apply none of their rules, so the package cannot hand you a
+ready-made one. What it can do is rewrite the config you have:
+
+```js
+// eslint.config.js
+import { withAktion } from "aktion-runtime/eslint";
+import xo from "xo/eslint-adapter";
+
+export default withAktion(xo, {
+  globals: { window: "readonly", document: "readonly" }, // host globals your programs read
+});
+```
+
+`withAktion(config, options?)` returns a new array (the input is not changed):
+
+1. It adds the `.aktion` twin of every JavaScript / TypeScript source glob to
+   the `files` of your blocks: `**/*.{js,mjs}` gains `**/*.aktion`, and
+   `tests/**/*.ts` gains `tests/**/*.aktion`, so a block scoped to a directory
+   stays scoped to it. Blocks without `files`, globs that name files instead of
+   an extension (`**/*.config.js`) and blocks that already list the twin are
+   left alone. `.aktion.ts` and `.aktion.js` need nothing: they already match
+   your `.ts` and `.js` blocks.
+2. It appends one Aktion block for `**/*.aktion` with the `typescript-eslint`
+   parser your config already uses (or `options.parser`; with neither, ESLint's
+   own parser reads the file), no type information, `aktionGlobals` plus
+   `options.globals`, the Node-only names (`process`, `require`, …) switched off
+   because a program runs in the browser, and these rules:
+   - every rule your plugins declare with `meta.docs.requiresTypeChecking` is off
+     (`.aktion` is in no tsconfig). A type-aware rule that does not declare it,
+     such as eslint-react's `no-leaked-conditional-rendering`, throws until you
+     name it in `options.rules`;
+   - with the `typescript-eslint` parser, the checks its `eslint-recommended`
+     config leaves to the compiler are switched back on
+     (`aktionCompilerCheckRules`: `no-undef`, `no-const-assign`,
+     `no-dupe-keys`, …), because `tsc` never sees an `.aktion` file, and without
+     `no-undef` the globals above would do nothing;
+   - the turn-offs of `aktionTypeScriptRules` that hold for `.aktion` too
+     (rewrites that change behaviour, such as `prefer-destructuring`, and
+     idioms such as `import-x/no-mutable-exports` and `prefer-const`), then
+     `aktionRecommendedRules`;
+   - `aktionLinkOrderRules`: `import-x/order` and `import/order` are off.
+     Import order is link order (see [docs/modules.html](./docs/modules.html#link-order)), so a sorter or its autofix changes the order the
+     modules' top-level statements run in. Turn any other import sorter off too;
+   - `options.rules`, last, so you have the final word.
+3. It appends the `aktionTypeScriptConfig` overrides for `.aktion.ts` and
+   `.aktion.js` (`options.modules: false` leaves them out). Without an
+   `unicorn` plugin in the config, `unicorn/switch-case-braces` is switched off
+   there instead of failing the config.
+
+Files are linted as written, with no processor, so the legacy bare
+`export NAME = …` is a parse error and keyword-less bindings (`count = 0`) are
+undefined to `no-undef`. Declare bindings with `const` and `let`, or keep using
+`configs.recommended` and its processor for such files. A `**/*.aktion` entry in
+your ignores is not removed; delete it. The plugin is registered as `aktion`,
+so a config that registers a different plugin under that name needs it renamed.
+It works with any flat config: it was run against ESLint 10 with XO 5 and
+against a bare `eslint:recommended` array
+(`tests/eslint-with-aktion.test.ts`).
+
+### The eleven rule overrides — why each one is needed
 
 Every consumer routing `.aktion` files through `aktionProcessor` hits the same
-ten false positives / grammar incompatibilities, because they all stem from
+eleven false positives / grammar incompatibilities, because they all stem from
 this repo's own grammar or its own component/reactivity idiom — not from
 anything any one app wrote. Each is cited as either a **GENUINE GRAMMAR
 INCOMPATIBILITY** (the rule's autofix produces a construct this grammar
@@ -2050,6 +2117,7 @@ it flags is this DSL's normal, unavoidable idiom):
 | `unicorn/no-optional-chaining-on-undeclared-variable` | IDIOM: `route` is a runtime-injected screen-scope global (`src/runtime/evaluator.ts`), never declared via `let`/`const`/`import`, so `route.params?.id` reads as "undeclared" to a JS/TS linter. |
 | `unicorn/no-top-level-side-effects` | IDIOM: registering `$effect(...)`/`$store(...)` via a bare call at module top level is how this DSL wires up its reactive system — there is no other call site for it. |
 | `unicorn/no-top-level-assignment-in-function` | IDIOM: an action that assigns a module-level atom (`function addTodo() { $draft = "" }`) is how state changes — assigning a `$` atom is what re-renders. |
+| `unicorn/consistent-boolean-name` | GRAMMAR: its fix renames a boolean state atom `$joined` to `isIs$joined`, and a `$` can only start a name in Aktion, so the result does not parse. It only sees an atom that is declared with `let` / `const`. |
 
 `tests/eslint-corpus-sweep.test.ts` re-verifies the overrides against this
 repo's own real `.aktion` corpus (every example under `docs/demos/` and

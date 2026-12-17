@@ -459,6 +459,13 @@ export interface ComponentDeclaration {
   /** Names of the declared slots (from props object convention). */
   slots: ReadonlyArray<string>;
   body: BlockExpr;
+  /**
+   * Written `async function`. The runtime ignores it (bodies run synchronously and
+   * `await` never suspends); it is kept so the printer writes the keyword back and
+   * the `await-outside-async` lint can tell an `await` in an `async` function from one
+   * in a plain function.
+   */
+  async?: boolean;
   /** True when prefixed with `export` (multi-file modules). */
   exported?: boolean;
   /**
@@ -531,7 +538,7 @@ export interface DestructuringPattern {
  */
 export interface EffectDeclaration {
   kind: "EffectDeclaration";
-  /** Auto-generated name (`__effect_L{line}_C{column}`) — used as a runtime key. */
+  /** Auto-generated name (`__effect_{n}`, the n-th effect of its module in source order) — used as a runtime key. */
   name: string;
   triggers: ReadonlyArray<EffectTrigger>;
   /** Optional rate-limit modifier (`"debounce(N)"` / `"throttle(N)"`). */
@@ -567,6 +574,8 @@ export interface ActionDeclaration {
   name: string;
   params: ReadonlyArray<DeclParam>;
   body: BlockExpr;
+  /** Written `async function`; see `ComponentDeclaration.async`. */
+  async?: boolean;
   /** True when prefixed with `export` (multi-file modules). */
   exported?: boolean;
   loc?: SourceLocation;

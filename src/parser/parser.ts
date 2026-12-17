@@ -126,7 +126,34 @@ export function parse(source: string, options: ParseOptions = {}): Program {
   // container's to attach.
   attachComments(ctx, statements, 0, ctx.peek().line + 1);
 
+  if (ctx.sawEffect) numberEffects(statements);
+
   return openLiteral ? { statements, errors, openLiteral } : { statements, errors };
+}
+
+/**
+ * Give every `$effect(...)` of a parsed module its runtime key: `__effect_1`,
+ * `__effect_2`, … in source order, counted per module.
+ *
+ * The key is an identity, not a position: the old `__effect_L{line}_C{column}`
+ * changed whenever the file was reformatted, so every reflow rewrote the AST.
+ * Numbering after the parse, on the finished tree, keeps the keys dense and
+ * independent of any speculative parse the grammar backtracked out of. Inserting
+ * or removing an effect renumbers the ones after it, exactly as it used to
+ * move their positions; the declaration's own `loc` still carries the position.
+ * The linker prefixes every key of an imported module, nested effects included,
+ * with `a<id>_`, so keys stay unique across a module graph.
+ */
+function numberEffects(statements: Statement[]): void {
+  let ordinal = 0;
+  for (const statement of statements) {
+    walkNode(statement, ({ node }) => {
+      if (node.kind === "EffectDeclaration") {
+        ordinal += 1;
+        node.name = `__effect_${ordinal}`;
+      }
+    });
+  }
 }
 
 /**
@@ -344,7 +371,7 @@ function parseStatementImpl(ctx: ParserContext, _topLevel: boolean): Statement |
         // as a no-op modifier in front of a function declaration.
         if (ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function") {
           ctx.consume();
-          return parseFunctionDecl(ctx);
+          return markAsync(parseFunctionDecl(ctx));
         }
         break;
       }
@@ -740,9 +767,10 @@ function parseEffectArguments(ctx: ParserContext, start: Token): Statement {
   skipWhitespace(ctx);
   ctx.expect("Punctuation", ")");
 
+  ctx.sawEffect = true;
   const decl: Statement = {
     kind: "EffectDeclaration",
-    name: `__effect_L${start.line}_C${start.column}`,
+    name: "__effect_0", // renumbered by `numberEffects` once the module is parsed
     triggers,
     body,
     loc: { line: start.line, column: start.column },
@@ -819,6 +847,12 @@ function parseEffectDep(
     line: head.line,
     column: head.column,
   } satisfies ParseError;
+}
+
+/** Record `async` on a parsed function declaration (the runtime ignores it; the printer and a lint read it). */
+function markAsync<T extends Statement>(declaration: T): T {
+  if (declaration.kind === "ComponentDeclaration" || declaration.kind === "ActionDeclaration") declaration.async = true;
+  return declaration;
 }
 
 /** `{ declaration }` for a `let` / `const` / `var` token, spread so keyword-less nodes stay field-free. */
@@ -1278,6 +1312,8 @@ const EOF_TOKEN: Token = { type: "EOF", value: "", line: 0, column: 0 };
 
 class ParserContext {
   private index = 0;
+  /** Set when an `$effect(...)` declaration was built, so `parse` knows to number them. */
+  sawEffect = false;
   /**
    * Whether newlines are significant, innermost region last: `true` while
    * inside `( … )`, `[ … ]`, an object literal or a destructuring pattern —
@@ -1397,6 +1433,50 @@ class ParserContext {
   /** Token at absolute index `i`, or `undefined` outside the stream. */
   tokenAt(i: number): Token | undefined {
     return this.tokens[i];
+  }
+
+  /** Opening-parenthesis indices whose parenthesised-assignment attempt already failed. */
+  readonly failedParenAssignments = new Set<number>();
+
+  private brackets: { close: Int32Array; assign: Uint8Array } | undefined;
+
+  /**
+   * For the `(` at absolute token index `open`: whether it is closed, whether an
+   * assignment operator sits directly inside it (not in a nested bracket), and
+   * the token that follows its `)`. Built for the whole stream in one pass the
+   * first time it is asked, so every later question is O(1).
+   */
+  parenSummary(open: number): { hasDirectAssignment: boolean; after: Token | undefined } | null {
+    if (!this.brackets) {
+      const { tokens } = this;
+      const close = new Int32Array(tokens.length).fill(-1);
+      const assign = new Uint8Array(tokens.length);
+      const stack: number[] = [];
+      for (let i = 0; i < tokens.length; i += 1) {
+        const tok = tokens[i]!;
+        if (tok.type === "Operator" && isAssignmentOperator(tok.value)) {
+          if (stack.length > 0) assign[stack[stack.length - 1]!] = 1;
+        } else if (tok.type === "Punctuation") {
+          if (tok.value === "(" || tok.value === "[" || tok.value === "{") {
+            stack.push(i);
+          } else if (tok.value === ")" || tok.value === "]" || tok.value === "}") {
+            const opener = stack.pop();
+            if (opener !== undefined) close[opener] = i;
+          }
+        }
+      }
+      this.brackets = { close, assign };
+    }
+    const closeAt = this.brackets.close[open];
+    if (closeAt === undefined || closeAt < 0) return null;
+    return { hasDirectAssignment: this.brackets.assign[open] === 1, after: this.tokens[closeAt + 1] };
+  }
+
+  /** Absolute index of the next non-newline token at or after the cursor. */
+  nextTokenIndex(): number {
+    let i = this.index;
+    while (this.tokens[i]?.type === "Newline") i += 1;
+    return i;
   }
 
   consume(): Token {
@@ -1852,7 +1932,7 @@ function parseExportStatement(ctx: ParserContext): Statement {
     ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function"
   ) {
     ctx.consume(); // async — accepted as a no-op modifier, mirroring parseStatement
-    stmt = parseFunctionDecl(ctx);
+    stmt = markAsync(parseFunctionDecl(ctx));
   } else if (next.type === "Keyword" && (next.value === "let" || next.value === "const" || next.value === "var")) {
     stmt = parseVarDecl(ctx);
     // `export let a = 1, b = 2` exports every declarator.
@@ -3555,7 +3635,61 @@ function parseLambdaBody(ctx: ParserContext): Expression {
   if (ctx.peek().type === "Punctuation" && ctx.peek().value === "{") {
     return parseBlock(ctx);
   }
-  return parseAssignmentLikeExpression(ctx);
+  return parseParenthesisedAssignment(ctx) ?? parseAssignmentLikeExpression(ctx);
+}
+
+/**
+ * `() => ($x = 1)`: an arrow body that is one assignment in parentheses, the
+ * form Prettier writes for `() => $x = 1`. It means the same as the bare body.
+ *
+ * Only that exact shape is taken: the `)` must also end the body (a `,`, a
+ * closing bracket or the end of the line follows), so `() => ($x = 1) + 2` and
+ * `() => ($x = 1).a` keep their "assignment inside an expression" error, as
+ * does an assignment anywhere else in an expression. Returns `null`, with the
+ * cursor where it started, for any other body.
+ */
+function parseParenthesisedAssignment(ctx: ParserContext): Expression | null {
+  if (!(ctx.peek().type === "Punctuation" && ctx.peek().value === "(")) return null;
+  const open = ctx.nextTokenIndex();
+  if (ctx.failedParenAssignments.has(open) || !couldBeParenthesisedAssignment(ctx, open)) return null;
+  const saved = ctx.snapshot();
+  try {
+    ctx.consume();
+    const assignment = ctx.withNewlines(true, () => {
+      const value = parseAssignmentLikeExpression(ctx);
+      const isAssignment = value.kind === "BuiltinCall" && value.name === "__rui_assign__" &&
+        isAssignableTarget(value.arguments[0]!);
+      if (!isAssignment || !(ctx.peek().type === "Punctuation" && ctx.peek().value === ")")) return null;
+      ctx.consume(); // the `)`, inside the region so a line break before it is skipped
+      return value;
+    });
+    if (assignment) {
+      const after = ctx.peek();
+      const endsBody = after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" ||
+        (after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}"));
+      if (endsBody) return assignment;
+    }
+  } catch {
+    // Not an assignment in parentheses: the generic path reports whatever is wrong.
+  }
+  ctx.failedParenAssignments.add(open);
+  ctx.restore(saved);
+  return null;
+}
+
+/**
+ * Cheap token check, no parsing: an assignment operator sits directly inside
+ * the parentheses and the matching `)` is followed by a token that can end an
+ * arrow body. A body that fails it cannot be `(assignment)`, so it goes
+ * straight to the normal path instead of being parsed twice.
+ */
+function couldBeParenthesisedAssignment(ctx: ParserContext, open: number): boolean {
+  const summary = ctx.parenSummary(open);
+  if (!summary?.hasDirectAssignment) return false;
+  const { after } = summary;
+  if (!after) return true;
+  return after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" ||
+    (after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}"));
 }
 
 function parseAssignmentLikeExpression(ctx: ParserContext): Expression {

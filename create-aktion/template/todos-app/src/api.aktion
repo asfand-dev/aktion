@@ -3,7 +3,7 @@
 // PATCH/PUT update, DELETE remove. A todo looks like:
 //   { id, title, isCompleted }
 
-export base = "https://mock-api-one-chi.vercel.app/api/mock/todo"
+export const base = "https://mock-api-one-chi.vercel.app/api/mock/todo"
 
 export function remaining(todos) {
   return todos.filter(t => !t.isCompleted).length

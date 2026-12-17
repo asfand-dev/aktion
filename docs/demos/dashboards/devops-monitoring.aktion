@@ -7,24 +7,24 @@
 //       FilterPill, Drawer + Tree + Switch, Timeline, ActivityLog, Steps, ConfirmDialog.
 $app(Column([banner, header, controls, kpis, chartsRow, trafficRow, servicesCard, incidentCard, opsRow, detailDrawer, pageDialog], { gap: "lg", padding: "md" }))
 
-$env = "prod"
-$timeWindow = "1h"
-$health = "all"
-$q = ""
-$openService = null
-$pageOpen = false
-$picked = []
-$sort = { key: "Error %", direction: "desc" }
-$lastSync = $util.formatDate($util.now(), "time")
+let $env = "prod"
+let $timeWindow = "1h"
+let $health = "all"
+let $q = ""
+let $openService = null
+let $pageOpen = false
+let $picked = []
+let $sort = { key: "Error %", direction: "desc" }
+let $lastSync = $util.formatDate($util.now(), "time")
 
 // ---- Data ------------------------------------------------------------------
-environments = {
+const environments = {
   prod: { label: "Production", region: "eu-central-1", mult: 1, traffic: 1, slo: 99.9 },
   staging: { label: "Staging", region: "eu-west-1", mult: 1.55, traffic: 0.14, slo: 99.5 }
 }
-env = environments[$env]
+const env = environments[$env]
 
-fleet = [
+const fleet = [
   { id: "edge-router", team: "Platform", owner: "Daniel Mbeki", tier: "Tier 1", p99: 96, errorPct: 0.002, rps: 9240, deploy: "2026-08-07", deps: ["auth-service", "search-gateway", "checkout-api"] },
   { id: "auth-service", team: "Platform", owner: "Daniel Mbeki", tier: "Tier 1", p99: 186, errorPct: 0.005, rps: 4410, deploy: "2026-08-05", deps: ["postgres-primary", "redis-cache"] },
   { id: "checkout-api", team: "Payments", owner: "Rita Okonjo", tier: "Tier 1", p99: 412, errorPct: 0.042, rps: 1840, deploy: "2026-08-06", deps: ["ledger-service", "fraud-scoring", "postgres-primary"] },
@@ -35,27 +35,27 @@ fleet = [
   { id: "billing-cron", team: "Finance Ops", owner: "Hannah Weiss", tier: "Tier 3", p99: 2260, errorPct: 0.019, rps: 40, deploy: "2026-07-31", deps: ["ledger-service", "postgres-primary"] }
 ]
 
-healthOf = e => e >= 0.15 ? "critical" : e >= 0.05 ? "degraded" : "healthy"
-healthTone = h => h == "critical" ? "danger" : h == "degraded" ? "warning" : "success"
-sevTone = s => s == "SEV1" ? "danger" : s == "SEV2" ? "warning" : "info"
-depIcon = d => $util.contains(d, "postgres") || $util.contains(d, "redis") ? "database" : $util.contains(d, "kafka") ? "layer-group" : $util.contains(d, "store") || $util.contains(d, "index") ? "box-archive" : "cube"
+const healthOf = e => e >= 0.15 ? "critical" : e >= 0.05 ? "degraded" : "healthy"
+const healthTone = h => h == "critical" ? "danger" : h == "degraded" ? "warning" : "success"
+const sevTone = s => s == "SEV1" ? "danger" : s == "SEV2" ? "warning" : "info"
+const depIcon = d => $util.contains(d, "postgres") || $util.contains(d, "redis") ? "database" : $util.contains(d, "kafka") ? "layer-group" : $util.contains(d, "store") || $util.contains(d, "index") ? "box-archive" : "cube"
 
 // Shared infrastructure that sits outside the service fleet.
-platformDeps = { "postgres-primary": "healthy", "redis-cache": "healthy", "kafka-events": "healthy", "catalog-index": "critical", "smtp-relay": "degraded", "object-store": "healthy", "fraud-scoring": "healthy" }
+const platformDeps = { "postgres-primary": "healthy", "redis-cache": "healthy", "kafka-events": "healthy", "catalog-index": "critical", "smtp-relay": "degraded", "object-store": "healthy", "fraud-scoring": "healthy" }
 
-services = fleet.map(s => ({ ...s, p99: Math.round(s.p99 * env.mult), rps: Math.round(s.rps * env.traffic), errorPct: $util.round(s.errorPct * env.mult, 3), health: healthOf($util.round(s.errorPct * env.mult, 3)) }))
+const services = fleet.map(s => ({ ...s, p99: Math.round(s.p99 * env.mult), rps: Math.round(s.rps * env.traffic), errorPct: $util.round(s.errorPct * env.mult, 3), health: healthOf($util.round(s.errorPct * env.mult, 3)) }))
 
-totalRps = $util.sum(services.map(s => s.rps))
-errorRate = $util.round($util.sum(services.map(s => s.rps * s.errorPct)) / totalRps, 3)
-availability = $util.round(100 - errorRate, 3)
-p99Fleet = Math.round($util.sum(services.map(s => s.p99 * s.rps)) / totalRps)
-budgetTotal = $util.round(100 - env.slo, 3)
-budgetUsed = $util.clamp($util.round((errorRate / budgetTotal) * 100, 1), 0, 100)
-budgetLeft = $util.round(100 - budgetUsed, 1)
-budgetMinutes = Math.round((budgetTotal / 100) * 28 * 24 * 60)
-budgetTone = budgetLeft < 25 ? "danger" : budgetLeft < 60 ? "warning" : "success"
+const totalRps = $util.sum(services.map(s => s.rps))
+const errorRate = $util.round($util.sum(services.map(s => s.rps * s.errorPct)) / totalRps, 3)
+const availability = $util.round(100 - errorRate, 3)
+const p99Fleet = Math.round($util.sum(services.map(s => s.p99 * s.rps)) / totalRps)
+const budgetTotal = $util.round(100 - env.slo, 3)
+const budgetUsed = $util.clamp($util.round((errorRate / budgetTotal) * 100, 1), 0, 100)
+const budgetLeft = $util.round(100 - budgetUsed, 1)
+const budgetMinutes = Math.round((budgetTotal / 100) * 28 * 24 * 60)
+const budgetTone = budgetLeft < 25 ? "danger" : budgetLeft < 60 ? "warning" : "success"
 
-ops = $store({
+const ops = $store({
   incidents: [
     { id: "INC-4821", title: "Elevated 5xx on search-gateway", service: "search-gateway", severity: "SEV1", status: "open", opened: "2026-08-07T08:41", owner: "Tomas Lindqvist", note: "Catalog index shard 3 is returning 503s behind the read path." },
     { id: "INC-4820", title: "Encoder queue backlog above 20 minutes", service: "media-encoder", severity: "SEV2", status: "acked", opened: "2026-08-07T07:02", owner: "Priya Raman", note: "Two encoder pods evicted after a node drain; the backlog is draining." },
@@ -66,22 +66,22 @@ ops = $store({
   setStatus: (s, id, status) => { s.incidents = s.incidents.map(i => i.id == id ? { ...i, status } : i) }
 })
 
-alerts = $store({
+const alerts = $store({
   persist: "sre.alert-rules",
   muted: ["billing-cron:saturation"],
   toggle: (s, key, on) => { s.muted = on ? s.muted.filter(k => k != key) : [...s.muted, key] }
 })
 
-ruleTemplates = [
+const ruleTemplates = [
   { key: "latency", label: "p99 above the SLO for 5 minutes", channel: "PagerDuty · service primary" },
   { key: "errors", label: "5xx rate above 1% for 2 minutes", channel: "PagerDuty · service primary" },
   { key: "saturation", label: "CPU saturation above 85% for 10 minutes", channel: "Slack · #sre-alerts" },
   { key: "burn", label: "Error budget burning faster than 6×", channel: "Slack · #release-train" }
 ]
-ruleId = (svc, key) => `${svc}:${key}`
-ruleOn = (svc, key) => !alerts.muted.includes(ruleId(svc, key))
+const ruleId = (svc, key) => `${svc}:${key}`
+const ruleOn = (svc, key) => !alerts.muted.includes(ruleId(svc, key))
 
-deployLog = [
+const deployLog = [
   { service: "search-gateway", actor: "Tomas Lindqvist", title: "search-gateway 2026.8.7-rc4 → canary 25%", description: "Shard-aware retries behind a flag. Rollback armed.", time: "2026-08-07 08:12", icon: "rocket", tone: "warning", meta: "4f2a91c · eu-central-1" },
   { service: "edge-router", actor: "Daniel Mbeki", title: "edge-router 2026.8.7 → 100%", description: "HTTP/3 upgrade path enabled for all regions.", time: "2026-08-07 07:48", icon: "code-branch", tone: "success", meta: "9b17ee0 · eu-central-1" },
   { service: "checkout-api", actor: "Rita Okonjo", title: "checkout-api rolled back to 2026.8.5", description: "Reverted the pricing cache rewrite after a p99 regression.", time: "2026-08-06 22:03", icon: "rotate-left", tone: "danger", meta: "c30d4a8 · rollback" },
@@ -93,34 +93,34 @@ deployLog = [
 ]
 
 // ---- Derived series --------------------------------------------------------
-windows = {
+const windows = {
   "1h": { step: 5, unit: "m", label: "last hour", drift: 1, shape: [0.94, 0.98, 1.05, 1.11, 1.04, 0.97, 1.02, 1.16, 1.24, 1.12, 1.03, 0.99], load: [0.88, 0.92, 0.97, 1.03, 1.09, 1.13, 1.16, 1.1, 1.01, 0.95, 0.91, 0.89] },
   "6h": { step: 30, unit: "m", label: "last 6 hours", drift: 1.09, shape: [0.82, 0.88, 0.95, 1.09, 1.22, 1.31, 1.18, 1.02, 0.94, 1.07, 1.15, 1.06], load: [0.64, 0.71, 0.83, 0.96, 1.12, 1.28, 1.34, 1.21, 1.05, 0.93, 0.86, 0.9] },
   "24h": { step: 2, unit: "h", label: "last 24 hours", drift: 1.24, shape: [0.71, 0.68, 0.74, 0.9, 1.14, 1.36, 1.48, 1.29, 1.11, 0.98, 0.86, 0.79], load: [0.41, 0.35, 0.46, 0.74, 1.08, 1.36, 1.51, 1.42, 1.19, 0.92, 0.68, 0.52] }
 }
-win = windows[$timeWindow]
-lastIdx = win.shape.length - 1
-labels = win.shape.map((f, i) => i == lastIdx ? "now" : `-${(lastIdx - i) * win.step}${win.unit}`)
+const win = windows[$timeWindow]
+const lastIdx = win.shape.length - 1
+const labels = win.shape.map((f, i) => i == lastIdx ? "now" : `-${(lastIdx - i) * win.step}${win.unit}`)
 
-p99Series = win.shape.map(f => Math.round(p99Fleet * f * win.drift))
-p95Series = win.shape.map(f => Math.round(p99Fleet * 0.62 * f))
-p50Series = win.shape.map(f => Math.round(p99Fleet * 0.27 * (1 + (f - 1) * 0.4)))
-reqSeries = win.load.map(f => Math.round(totalRps * f))
-errSeries = win.load.map((f, i) => $util.round(totalRps * f * (errorRate / 100) * win.shape[i], 2))
+const p99Series = win.shape.map(f => Math.round(p99Fleet * f * win.drift))
+const p95Series = win.shape.map(f => Math.round(p99Fleet * 0.62 * f))
+const p50Series = win.shape.map(f => Math.round(p99Fleet * 0.27 * (1 + (f - 1) * 0.4)))
+const reqSeries = win.load.map(f => Math.round(totalRps * f))
+const errSeries = win.load.map((f, i) => $util.round(totalRps * f * (errorRate / 100) * win.shape[i], 2))
 
-p99Delta = $util.round(((p99Series[lastIdx] - p99Series[0]) / p99Series[0]) * 100, 1)
-errDelta = $util.round(((errSeries[lastIdx] - errSeries[0]) / errSeries[0]) * 100, 1)
-signed = n => n > 0 ? `+${n}%` : `${n}%`
+const p99Delta = $util.round(((p99Series[lastIdx] - p99Series[0]) / p99Series[0]) * 100, 1)
+const errDelta = $util.round(((errSeries[lastIdx] - errSeries[0]) / errSeries[0]) * 100, 1)
+const signed = n => n > 0 ? `+${n}%` : `${n}%`
 
-firing = ops.incidents.filter(i => i.status == "open")
-acked = ops.incidents.filter(i => i.status == "acked")
-resolved = ops.incidents.filter(i => i.status == "resolved")
-active = ops.incidents.filter(i => i.status != "resolved")
+const firing = ops.incidents.filter(i => i.status == "open")
+const acked = ops.incidents.filter(i => i.status == "acked")
+const resolved = ops.incidents.filter(i => i.status == "resolved")
+const active = ops.incidents.filter(i => i.status != "resolved")
 
-matchesQuery = s => $q == "" || $util.contains($util.lowercase(`${s.id} ${s.team} ${s.owner}`), $util.lowercase($q))
-visible = services.filter(s => ($health == "all" || s.health == $health) && matchesQuery(s))
-selected = services.find(s => s.id == $openService)
-offenders = $util.slice($util.sort(services, "errorPct", "desc"), 0, 5)
+const matchesQuery = s => $q == "" || $util.contains($util.lowercase(`${s.id} ${s.team} ${s.owner}`), $util.lowercase($q))
+const visible = services.filter(s => ($health == "all" || s.health == $health) && matchesQuery(s))
+const selected = services.find(s => s.id == $openService)
+const offenders = $util.slice($util.sort(services, "errorPct", "desc"), 0, 5)
 
 // ---- Actions ---------------------------------------------------------------
 function refresh() { $lastSync = $util.formatDate($util.now(), "time"); $toast.success(`Telemetry re-scraped for ${env.label}`) }
@@ -143,33 +143,33 @@ function incidentBanner() {
   if (acked.length > 0) return Banner(`Mitigation in progress · ${acked[0].id}`, { message: `${acked[0].title} — acknowledged by ${acked[0].owner}. Paging is paused.`, tone: "warning", icon: "screwdriver-wrench", action: Button("Resolve", { variant: "secondary", size: "sm", icon: "check", onClick: () => resolveIncident(acked[0].id) }) })
   return Banner("All services within SLO", { message: `No open incidents in ${env.label}. ${budgetLeft}% of the error budget is still available.`, tone: "success", icon: "shield-halved" })
 }
-banner = incidentBanner()
+const banner = incidentBanner()
 
-header = PageHeader("Service reliability", {
+const header = PageHeader("Service reliability", {
   breadcrumbs: ["Platform", "Reliability", env.label],
   subtitle: `${env.label} · ${env.region} · ${services.length} services · last synced ${$lastSync}`,
   status: Badge(firing.length > 0 ? `${firing.length} firing` : "Stable", { tone: firing.length > 0 ? "danger" : "success", icon: firing.length > 0 ? "bell" : "circle-check" }),
   actions: [Select("env", { items: [SelectItem("prod", "Production"), SelectItem("staging", "Staging")], value: $env, label: "Environment", labelHidden: true }), Button("Refresh", { variant: "secondary", size: "sm", icon: "arrows-rotate", onClick: refresh })]
 })
 
-controls = Toolbar({
+const controls = Toolbar({
   left: [Text("Window", { variant: "small-heavy", tone: "muted" }), ToggleGroup("window", { items: [{ value: "1h", label: "1h" }, { value: "6h", label: "6h" }, { value: "24h", label: "24h" }], value: $timeWindow, size: "sm", label: "Metrics time window" })],
   right: [StatusDot(`Streaming · ${win.label}`, { tone: "success", pulse: true }), Button("Export SLO report", { variant: "secondary", size: "sm", icon: "file-arrow-down", onClick: exportReport })]
 })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("Availability", { value: `${availability}%`, trend: availability >= env.slo ? "up" : "down", delta: `${$util.round(availability - env.slo, 3)} pts vs SLO`, icon: "heart-pulse", tone: availability >= env.slo ? "success" : "danger", hint: `Target ${env.slo}%` }),
   StatCard("p99 latency", { value: `${p99Fleet} ms`, trend: p99Delta > 0 ? "up" : "down", delta: signed(p99Delta), icon: "stopwatch", tone: p99Delta > 10 ? "warning" : "primary", hint: "Traffic-weighted", spark: p99Series }),
   StatCard("Error rate", { value: `${errorRate}%`, trend: errDelta > 0 ? "up" : "down", delta: signed(errDelta), icon: "triangle-exclamation", tone: errorRate > budgetTotal ? "danger" : "info", hint: "5xx of all requests" }),
   StatCard("Error budget left", { value: `${budgetLeft}%`, trend: budgetLeft > 50 ? "up" : "down", delta: `${budgetUsed}% burned`, icon: "gauge-high", tone: budgetTone, hint: `${budgetMinutes} min / 28 days` })
 ], { layout: "grid", columns: 4 })
 
-latencyCard = Card([
+const latencyCard = Card([
   SectionHeader("Latency percentiles", { eyebrow: "LATENCY", subtitle: `${env.label} · ${win.label} · ${labels.length} samples` }),
   LineChart(labels, { series: [Series("p50", { values: p50Series }), Series("p95", { values: p95Series }), Series("p99", { values: p99Series })], yAxisLabel: "ms", height: 230, ariaLabel: `Request latency percentiles over the ${win.label}` })
 ])
 
-budgetCard = Card([
+const budgetCard = Card([
   SectionHeader("Error budget", { eyebrow: "28-DAY WINDOW", status: Pill(`${env.slo}% SLO`, { tone: "corporate" }) }),
   Center([Gauge(budgetLeft, { min: 0, max: 100, unit: "%", tone: budgetTone, size: "lg", caption: `${budgetUsed}% burned · ${$util.round(errorRate / budgetTotal, 2)}× burn rate`, thresholds: [{ value: 0, tone: "danger" }, { value: 25, tone: "warning" }, { value: 60, tone: "success" }], showRange: true, ariaLabel: "Error budget remaining" })]),
   Progress(budgetUsed, { max: 100, label: "Budget consumed", tone: budgetTone, showValue: true }),
@@ -180,22 +180,22 @@ budgetCard = Card([
   ], { columns: 1 })
 ])
 
-chartsRow = Grid([GridItem(latencyCard, { span: "2/3" }), GridItem(budgetCard, { span: "1/3" })], { columns: 12, gap: "lg", alignItems: "start" })
+const chartsRow = Grid([GridItem(latencyCard, { span: "2/3" }), GridItem(budgetCard, { span: "1/3" })], { columns: 12, gap: "lg", alignItems: "start" })
 
-throughputCard = Card([
+const throughputCard = Card([
   SectionHeader("Throughput & errors", { eyebrow: "TRAFFIC", subtitle: `${$util.format(totalRps, "compact")} req/s across ${services.length} services` }),
   LineChart(labels, { series: [Series("Requests/s", { values: reqSeries }), Series("5xx/s", { values: errSeries })], filled: true, height: 230, ariaLabel: `Requests and server errors per second over the ${win.label}` })
 ])
 
-burnCard = Card([
+const burnCard = Card([
   SectionHeader("Budget burn by service", { eyebrow: "TOP 5", subtitle: "Share of requests returning 5xx" }),
   BarChart(offenders.map(s => s.id), { series: [Series("Error %", { values: offenders.map(s => s.errorPct) })], horizontal: true, height: 230, yAxisLabel: "% of requests", ariaLabel: "Error rate by service, top five consumers" })
 ])
 
-trafficRow = Grid([GridItem(throughputCard, { span: "2/3" }), GridItem(burnCard, { span: "1/3" })], { columns: 12, gap: "lg", alignItems: "start" })
+const trafficRow = Grid([GridItem(throughputCard, { span: "2/3" }), GridItem(burnCard, { span: "1/3" })], { columns: 12, gap: "lg", alignItems: "start" })
 
-countOf = h => h == "all" ? services.length : services.filter(s => s.health == h).length
-healthOptions = [
+const countOf = h => h == "all" ? services.length : services.filter(s => s.health == h).length
+const healthOptions = [
   { key: "all", label: "All services", icon: "layer-group" },
   { key: "healthy", label: "Healthy", icon: "circle-check" },
   { key: "degraded", label: "Degraded", icon: "triangle-exclamation" },
@@ -205,7 +205,7 @@ function healthPill(o) {
   return FilterPill(o.label, { active: $health == o.key, count: countOf(o.key), icon: o.icon, onToggle: () => { $health = $health == o.key ? "all" : o.key } })
 }
 
-serviceGrid = DataGrid([
+const serviceGrid = DataGrid([
   Col("Service", visible.map(s => s.id), { sortable: true, width: "170px" }),
   Col("Team", visible.map(s => s.team), { sortable: true, filterable: true }),
   Col("Health", visible.map(s => StatusDot($util.capitalize(s.health), { tone: healthTone(s.health), pulse: s.health == "critical" }))),
@@ -220,7 +220,7 @@ serviceGrid = DataGrid([
   toolbar: Toolbar({ right: [Button(`Silence alert rules (${$picked.length})`, { variant: "secondary", size: "sm", icon: "bell-slash", disabled: $picked.length == 0, onClick: silenceSelected })] })
 })
 
-servicesCard = Card([
+const servicesCard = Card([
   SectionHeader("Service health", { eyebrow: "FLEET", subtitle: `${visible.length} of ${services.length} services shown · ${env.region}`, status: Pill(`${countOf("critical")} critical`, { tone: countOf("critical") > 0 ? "critical" : "neutral" }) }),
   Toolbar({ left: healthOptions.map(o => healthPill(o)), searchable: true, searchPlaceholder: "Search service, team or owner…", searchValue: $q }),
   Show(visible.length > 0, { fallback: EmptyState("No services match", { description: "Clear the health filter or widen the search.", icon: "magnifying-glass" }), children: serviceGrid })
@@ -240,7 +240,7 @@ function incidentItem(i) {
   })
 }
 
-incidentCard = Card([
+const incidentCard = Card([
   SectionHeader("Incident queue", { eyebrow: "ON-CALL", subtitle: `${firing.length} firing · ${acked.length} acknowledged · ${resolved.length} resolved`, actions: [Button("Declare incident", { variant: "primary", size: "sm", icon: "plus", onClick: declareIncident })] }),
   Show(active.length > 0, { fallback: EmptyState("No active incidents", { description: "Everything on this rotation is acknowledged and resolved.", icon: "circle-check" }), children: Timeline(active.map(i => incidentItem(i))) }),
   Separator("horizontal", { label: "Resolved" }),
@@ -250,12 +250,12 @@ incidentCard = Card([
   })), { divided: true, emptyLabel: "Nothing resolved on this shift yet" })
 ])
 
-deployCard = Card([
+const deployCard = Card([
   SectionHeader("Deploy trail", { eyebrow: "CHANGE LOG", subtitle: `${deployLog.length} releases in the last 10 days`, status: Pill("Auto-rollback armed", { tone: "success", icon: "shield-halved" }) }),
   ActivityLog(deployLog, { variant: "audit" })
 ])
 
-oncallCard = Card([
+const oncallCard = Card([
   SectionHeader("On-call rotation", { eyebrow: "ESCALATION", subtitle: "Platform primary · 2026-08-07 08:00 → 20:00 UTC" }),
   Row([PersonChip("Daniel Mbeki", { role: "Primary · Platform", status: "online", avatarSrc: "https://picsum.photos/seed/oncall-daniel-mbeki/96/96" }), Spacer(), Pill("PagerDuty synced", { tone: "success", icon: "link" })], { align: "center", gap: "sm", wrap: true }),
   Steps([
@@ -267,7 +267,7 @@ oncallCard = Card([
   Buttons([Button("Page on-call", { variant: "danger", icon: "tower-broadcast", onClick: () => { $pageOpen = true } }), Button("View runbook", { variant: "secondary", icon: "book-open", onClick: () => $toast.info("Runbook: northwind/sre/handbook.md") })])
 ])
 
-opsRow = Grid([deployCard, oncallCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
+const opsRow = Grid([deployCard, oncallCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
 
 // ---- Service drawer --------------------------------------------------------
 function depHealth(d) {
@@ -289,13 +289,13 @@ function serviceDetail(s) {
   ], { gap: "lg" })]
 }
 
-detailDrawer = Drawer(selected ? selected.id : "Service", {
+const detailDrawer = Drawer(selected ? selected.id : "Service", {
   open: $openService != null, side: "right", width: "560px", onClose: closeService,
   children: selected ? serviceDetail(selected) : [EmptyState("No service selected", { icon: "cube" })],
   footer: [Button("Close", { variant: "ghost", onClick: closeService }), Button("Open dashboards", { variant: "primary", icon: "chart-line", onClick: () => $toast.info(`Grafana board opened for ${selected ? selected.id : "the fleet"}`) })]
 })
 
-pageDialog = ConfirmDialog("Page the on-call engineer?", {
+const pageDialog = ConfirmDialog("Page the on-call engineer?", {
   open: $pageOpen,
   message: `This pages Daniel Mbeki through PagerDuty and opens an incident bridge for ${env.label}. Use it only when a user-facing SLO is at risk.`,
   confirmLabel: "Page now", cancelLabel: "Cancel", tone: "danger", icon: "tower-broadcast",

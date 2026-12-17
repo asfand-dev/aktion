@@ -5,7 +5,7 @@
 import { seedDevices, seedScenes, seedAutomations } from "./data/home.aktion"
 import { applyScene } from "./lib/scene.aktion"
 
-export home = $store({
+export const home = $store({
   devices: seedDevices,
   scenes: seedScenes,
   automations: seedAutomations,

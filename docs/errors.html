@@ -409,6 +409,47 @@ $app(ErrorBoundary(RiskyWidget(), {
         message.
       </p>
 
+      <h2 id="js-warnings">Valid-JavaScript warnings</h2>
+      <p>
+        An <code>.aktion</code> file is meant to be a valid JavaScript module, so
+        that ESLint, Prettier and your editor can read it. A few constructs parse
+        in Aktion although JavaScript rejects them, or reads them differently.
+        Each one is reported as a <strong>warning</strong> with a stable
+        <code>code</code>, never as an error, so no program that runs today stops
+        running. Every warning below is on by default; pass
+        <code>{ validJavaScript: false }</code> to <code>getDiagnostics</code> /
+        <code>getLintWarnings</code> (or <code>--no-valid-javascript</code> to the
+        <code>validate-aktion</code> CLIs) to turn W201&ndash;W207 off. A CI job
+        that treats warnings as errors will fail on them until they are fixed or
+        switched off.
+      </p>
+      <table>
+        <thead><tr><th>Code</th><th>Lint</th><th>What is flagged</th><th>JavaScript says</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>W201</td><td><code>top-level-return</code></td><td><code>return x</code> outside every function</td><td>SyntaxError</td><td>Remove it; Aktion ignores it.</td></tr>
+          <tr><td>W202</td><td><code>stray-break-continue</code></td><td><code>break</code> outside a loop or <code>switch</code>; <code>continue</code> outside a loop (a function boundary resets the context)</td><td>SyntaxError</td><td>Use <code>return</code>, or move the statement into the loop.</td></tr>
+          <tr><td>W203</td><td><code>duplicate-declaration</code></td><td>a name declared twice in one scope by <code>let</code>, <code>const</code>, <code>import</code>, a top-level <code>function</code>, or <code>let</code> beside a parameter or <code>var</code></td><td>SyntaxError</td><td>Rename one, or assign instead of declaring again.</td></tr>
+          <tr><td>W204</td><td><code>await-outside-async</code></td><td><code>await</code> in a function, arrow or effect that is not <code>async</code> (the top level of a module is fine)</td><td>SyntaxError</td><td>In a function declaration, write <code>async function</code>. Arrows, function expressions, methods and <code>$effect</code> callbacks cannot be <code>async</code> (Aktion has no async arrows), so chain Promises with <code>.then(...)</code> there. Aktion does not suspend either way.</td></tr>
+          <tr><td>W205</td><td><code>delete-identifier</code></td><td><code>delete x</code> on a plain variable</td><td>SyntaxError in strict mode</td><td>Delete a property: <code>delete obj.key</code>.</td></tr>
+          <tr><td>W206</td><td><code>legacy-octal</code></td><td><code>010</code>, <code>0777</code>, <code>08</code></td><td>SyntaxError in strict mode; <code>010</code> is 8, Aktion reads 10</td><td><code>0o10</code> for octal, or drop the zero.</td></tr>
+          <tr><td>W207</td><td><code>optional-chain-assignment</code></td><td><code>a?.b = 1</code>, <code>a?.b.c += 1</code>, <code>a?.b++</code></td><td>SyntaxError</td><td><code>if (a) { a.b = 1 }</code></td></tr>
+          <tr><td>W208</td><td><code>continuation-line</code></td><td>a line that starts with a negative number (<code>-1</code>) after an unterminated statement</td><td><code>a</code>&#8203;<code>-1</code> on two lines is <code>a - 1</code>; Aktion makes two statements</td><td>End the first statement with <code>;</code>, or write <code>a - 1</code> on one line.</td></tr>
+        </tbody>
+      </table>
+      <p>
+        W208 extends the existing <code>continuation-line</code> warning (a line
+        starting with <code>(</code>, <code>[</code> or a template literal, which
+        has no code). It is not controlled by <code>validJavaScript</code>.
+        <code>-x</code>, <code>- 1</code> and <code>+1</code> already continue the
+        previous line in Aktion, as in JavaScript.
+      </p>
+      <p>
+        The <code>bare-declaration</code> warning, which asks for
+        <code>let</code> / <code>const</code> on a top-level binding, is on by
+        default as well; <code>{ bareDeclarations: false }</code> /
+        <code>--no-bare-declarations</code> turn it off.
+      </p>
+
       <h2 id="silent">Silent by design &mdash; symptom to cause</h2>
       <p>
         Some values are dropped without any diagnostic at all, because the

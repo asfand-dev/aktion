@@ -3,19 +3,19 @@
 // Uses: DrawingCanvas (PNG out), SignaturePad, SegmentedControl, sx, $util.viewport awareness.
 $app(Column([header, body], { gap: "lg", padding: "md" }))
 
-inkColors = ["#1f2937", "#6366f1", "#ef4444", "#22c55e", "#f59e0b"]
-$ink = "#1f2937"
-$brush = "3"
-$strokes = 0
-$lastPng = ""
-$signature = ""
+const inkColors = ["#1f2937", "#6366f1", "#ef4444", "#22c55e", "#f59e0b"]
+let $ink = "#1f2937"
+let $brush = "3"
+let $strokes = 0
+let $lastPng = ""
+let $signature = ""
 
-header = PageHeader("Sketchpad", {
+const header = PageHeader("Sketchpad", {
   subtitle: "Draw with mouse, finger or stylus — export as PNG",
   badge: Badge(`${$strokes} strokes`, { tone: $strokes > 0 ? "primary" : "neutral", icon: "paintbrush" })
 })
 
-colorDot = c => OnClick(
+const colorDot = c => OnClick(
   Box([Text("", { variant: "small" })], {
     sx: { w: "28px", h: "28px", radius: "circle", border: $ink == c ? "strong" : "subtle", cursor: "pointer" },
     style: `background: ${c};`
@@ -23,7 +23,7 @@ colorDot = c => OnClick(
   { onClick: () => { $ink = c } }
 )
 
-toolbar = Row([
+const toolbar = Row([
   Text("Ink", { variant: "small-heavy", tone: "muted" }),
   Row(inkColors.map(c => colorDot(c)), { gap: "xs" }),
   Separator("vertical"),
@@ -31,7 +31,7 @@ toolbar = Row([
   SegmentedControl(["1", "3", "6", "12"], { value: $brush, onChange: (b) => { $brush = b } })
 ], { gap: "md", align: "center", wrap: true })
 
-canvasCard = Card([
+const canvasCard = Card([
   SectionHeader("Canvas", { eyebrow: "DRAW HERE" }),
   toolbar,
   // key remounts the canvas when ink/brush change so new strokes pick up the settings
@@ -53,7 +53,7 @@ canvasCard = Card([
   })
 ], { animate: "fade-up" })
 
-signCard = Card([
+const signCard = Card([
   SectionHeader("Sign here", { eyebrow: "SIGNATURE", subtitle: "A focused pad with a baseline — great for checkout and consent flows" }),
   SignaturePad({ width: 400, height: 160, onChange: (png) => { $signature = png } }),
   Show(!!$signature, {
@@ -62,4 +62,4 @@ signCard = Card([
   })
 ], { animate: { preset: "fade-up", delay: 80 } })
 
-body = Grid([canvasCard, signCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
+const body = Grid([canvasCard, signCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })

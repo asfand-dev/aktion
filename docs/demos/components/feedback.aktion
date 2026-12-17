@@ -1,7 +1,7 @@
 // Feedback — 11 reusable status, alert and loading components.
 $app(Column([header, Column(demos, { gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Feedback & status", { subtitle: "11 reusable feedback components", badge: Badge("Components", { tone: "primary", icon: "bell" }) })
+const header = PageHeader("Feedback & status", { subtitle: "11 reusable feedback components", badge: Badge("Components", { tone: "primary", icon: "bell" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — inline callout/alert
@@ -64,7 +64,7 @@ function DismissibleAlert(tone, { title, desc } = {}) {
     : Button("Show alert", { variant: "ghost", size: "sm", icon: "rotate-left", onClick: () => setShow(true) })
 }
 
-demos = [
+const demos = [
   Demo("Alert", "Inline callout by tone", Column([Alert("info", { title: "Heads up", desc: "A new version is available." }), Alert("success", { title: "Saved", desc: "Your changes are live.", icon: "circle-check" }), Alert("danger", { title: "Payment failed", desc: "Update your card to continue.", icon: "triangle-exclamation" })], { gap: "sm" })),
   Demo("PageBanner", "Full-width announcement", PageBanner("Scheduled maintenance", { message: "We'll be down for ~10 min at 2am UTC.", actionLabel: "Learn more" })),
   Demo("InlineToast", "Transient notification", Column([InlineToast("Deployment finished", { message: "Production is live · v2.4.0" }), InlineToast("Connection unstable", { message: "Retrying in 12s…", tone: "warning", icon: "triangle-exclamation" })], { gap: "sm" })),

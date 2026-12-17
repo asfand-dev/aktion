@@ -1,9 +1,9 @@
 // Commerce — 9 reusable e-commerce components.
 $app(Column([header, Column(demos, { gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Commerce", { subtitle: "9 reusable commerce components", badge: Badge("Components", { tone: "primary", icon: "bag-shopping" }) })
+const header = PageHeader("Commerce", { subtitle: "9 reusable commerce components", badge: Badge("Components", { tone: "primary", icon: "bag-shopping" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
-money = n => $util.format(n, "currency", "USD")
+const money = n => $util.format(n, "currency", "USD")
 
 // 1 — price tag with period
 function PriceLabel(amount, { period = "", strike } = {}) {
@@ -87,7 +87,7 @@ function StockStatus(qty) {
       : Badge("In stock", { tone: "success", icon: "circle-check", size: "sm" })
 }
 
-demos = [
+const demos = [
   Demo("PriceLabel", "Price with optional strike-through", Row([PriceLabel(29, { period: "/mo" }), PriceLabel(19, { period: "/mo", strike: 29 })], { gap: "xl", wrap: true })),
   Demo("QtyStepper", "Bounded quantity stepper", Row([QtyStepper({ initial: 1 }), QtyStepper({ initial: 3, max: 5 })], { gap: "xl" })),
   Demo("CartLine", "Cart line item", Column([CartLine("Aurora Hoodie", { price: 78, qty: 1, img: "https://picsum.photos/seed/h/120" }), CartLine("Voyager Mug", { price: 24, qty: 2, img: "https://picsum.photos/seed/mug/120" })], { gap: "sm" })),

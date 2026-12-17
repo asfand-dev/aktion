@@ -212,7 +212,7 @@ export type EffectPhase = "mount" | "run" | "cleanup" | "unmount" | "error";
  * `appId` + `time` to produce the full {@link EffectEvent}.
  */
 export interface EffectEventPayload {
-  /** Mounted-effect key (`__effect_L3_C1`, or `<instanceKey>::<name>`). */
+  /** Mounted-effect key (`__effect_1`, or `<instanceKey>::<name>`). */
   effectKey: string;
   /** Friendly label (`effect @ L3:C1`). */
   label: string;

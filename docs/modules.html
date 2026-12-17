@@ -612,7 +612,9 @@ import { Hero } from "https://example.com/ui/Hero.aktion"    // remote, fetched 
         otherwise reorders a file&rsquo;s imports &mdash; an import-sorting lint rule
         with autofix, say &mdash; changes the order the modules&rsquo; top-level
         statements run in, exactly as it would for JavaScript modules with side
-        effects.
+        effects. <code>withAktion</code> from <code>aktion-runtime/eslint</code>
+        therefore switches <code>import-x/order</code> and <code>import/order</code>
+        off for <code>.aktion</code> files; turn any other import sorter off as well.
       </p>
 
       <h2 id="diagnostics">When a link fails</h2>

@@ -3,24 +3,24 @@
 // action, plus a grouped list with tones and timestamps.
 $app(Column([header, panel], { gap: "lg", padding: "md" }))
 
-$notes = [
+let $notes = [
   { id: "n1", title: "New trial signup", body: "Acme Co started a Pro trial.", time: "12m ago", tone: "success", icon: "user-plus", read: false },
   { id: "n2", title: "Payment failed", body: "Card ending 4242 was declined.", time: "1h ago", tone: "danger", icon: "credit-card", read: false },
   { id: "n3", title: "Storage 80% full", body: "Consider archiving old projects.", time: "3h ago", tone: "warning", icon: "database", read: false },
   { id: "n4", title: "Weekly report ready", body: "Your analytics digest is available.", time: "Yesterday", tone: "info", icon: "chart-line", read: true },
   { id: "n5", title: "Ada commented", body: "\"Looks great — ship it!\"", time: "2 days ago", tone: "primary", icon: "comment", read: true }
 ]
-$filter = "all"
+let $filter = "all"
 
-unread = $notes.filter(n => !n.read).length
-shown = $notes.filter(n => $filter == "all" || !n.read)
+const unread = $notes.filter(n => !n.read).length
+const shown = $notes.filter(n => $filter == "all" || !n.read)
 
 function markRead(id) { $notes = $notes.map(n => n.id == id ? { ...n, read: true } : n) }
 function markAll() { $notes = $notes.map(n => ({ ...n, read: true })) }
 function dismiss(id) { $notes = $notes.filter(n => n.id != id) }
 function clearAll() { $notes = [] }
 
-header = PageHeader("Notifications", {
+const header = PageHeader("Notifications", {
   subtitle: unread > 0 ? `${unread} unread` : "You're all caught up",
   breadcrumbs: false,
   actions: [NotificationBell({ count: unread }), Button("Mark all read", { variant: "ghost", size: "sm", icon: "check-double", disabled: unread == 0, onClick: markAll })]
@@ -39,7 +39,7 @@ function noteRow(n) {
   { onClick: () => markRead(n.id) })
 }
 
-panel = Card([Column([
+const panel = Card([Column([
   Row([
     ToggleGroup("filter", { items: [{ value: "all", label: `All (${$notes.length})` }, { value: "unread", label: `Unread (${unread})` }], value: $filter, size: "sm" }),
     Spacer(),

@@ -5,7 +5,7 @@
 //        FilterChips, ToggleGroup view switch, Pagination, ComparisonTable Modal, $form.
 $app(Column([nav, searchBand, browseBand, spotlightBand, alertBand, siteFooter, compareModal], { gap: "none" }))
 
-sellers = [
+const sellers = [
   { name: "Northside Refurb", city: "Portland, OR", since: "2019", rating: 4.9, sales: 2840, badge: "Top rated", badgeTone: "success", speciality: "Laptops & docking gear", blurb: "Bench-tested machines with a 12-month parts warranty and an honest battery report." },
   { name: "Halcyon Devices", city: "Austin, TX", since: "2017", rating: 4.8, sales: 3905, badge: "Power seller", badgeTone: "primary", speciality: "Phones & tablets", blurb: "Largest handset inventory on Reclaim — every device IMEI-checked before it lists." },
   { name: "Kestrel Tech Co.", city: "Toronto, ON", since: "2021", rating: 4.7, sales: 1982, badge: "Fast shipper", badgeTone: "info", speciality: "Audio & studio kit", blurb: "Same-day dispatch on anything ordered before 15:00 ET, packed in reused foam." },
@@ -13,7 +13,7 @@ sellers = [
   { name: "Ampere Trading", city: "Rotterdam, NL", since: "2023", rating: 4.4, sales: 640, badge: "New seller", badgeTone: "warning", speciality: "Budget phones", blurb: "Bulk EU stock at aggressive prices, with tracked shipping across the Schengen area." }
 ]
 
-listings = [
+const listings = [
   { id: "L-4021", title: "Aurelis Slate 13 ultrabook — 16GB / 512GB", vendor: "Northside Refurb", category: "Laptops", price: 749, compareAt: 1099, cond: "excellent", rating: 4.7, reviews: 128, shipping: 0, eta: "Aug 12", listed: "2026-08-04", sku: "NR-SL13-512", warranty: "12 months", returns: true, img: "https://picsum.photos/seed/reclaim-slate13/600/450" },
   { id: "L-4018", title: "Nimbus Fold 5 phone — 256GB, unlocked", vendor: "Halcyon Devices", category: "Phones", price: 480, compareAt: 899, cond: "likeNew", rating: 4.8, reviews: 341, shipping: 0, eta: "Aug 11", listed: "2026-08-05", sku: "HD-NF5-256", warranty: "6 months", returns: true, img: "https://picsum.photos/seed/reclaim-fold5/600/450" },
   { id: "L-3994", title: "Corvid Studio Monitors — matched pair", vendor: "Kestrel Tech Co.", category: "Audio", price: 265, compareAt: 349, cond: "good", rating: 4.4, reviews: 62, shipping: 24, eta: "Aug 14", listed: "2026-07-29", sku: "KT-CSM-PR", warranty: "90 days", returns: false, img: "https://picsum.photos/seed/reclaim-monitors/600/450" },
@@ -31,35 +31,35 @@ listings = [
   { id: "L-3841", title: "Nimbus Vue 5 phone — 128GB", vendor: "Ampere Trading", category: "Phones", price: 168, compareAt: 329, cond: "fair", rating: 3.7, reviews: 132, shipping: 12, eta: "Aug 20", listed: "2026-07-10", sku: "AT-NV5-128", warranty: "30 days", returns: false, img: "https://picsum.photos/seed/reclaim-vue5/600/450" }
 ]
 
-$q = ""
-$category = "all"
-$sort = "relevance"
-$lo = 0
-$hi = 1500
-$conditions = { likeNew: false, excellent: false, good: false, fair: false }
-$sellerPicks = []
-$minRating = "0"
-$freeShip = false
-$savedOnly = false
-$view = "grid"
-$page = 1
-$saved = []
-$compare = []
-$compareOpen = false
-$alertSaved = false
+let $q = ""
+let $category = "all"
+let $sort = "relevance"
+let $lo = 0
+let $hi = 1500
+let $conditions = { likeNew: false, excellent: false, good: false, fair: false }
+let $sellerPicks = []
+let $minRating = "0"
+let $freeShip = false
+let $savedOnly = false
+let $view = "grid"
+let $page = 1
+let $saved = []
+let $compare = []
+let $compareOpen = false
+let $alertSaved = false
 
-perPage = 6
-ceiling = 1500
-money = n => $util.currency(n, "USD")
-sellerIndex = $util.keyBy(sellers, "name")
-categories = $util.unique(listings.map(l => l.category))
-conditionKeys = ["likeNew", "excellent", "good", "fair"]
-conditionLabels = { likeNew: "Like new", excellent: "Excellent", good: "Good", fair: "Fair" }
-conditionTones = { likeNew: "success", excellent: "info", good: "neutral", fair: "warning" }
-gradeHints = { likeNew: "Unmarked, original packaging", excellent: "Light wear, fully functional", good: "Visible marks, no faults", fair: "Cosmetic damage, works fine" }
-sortLabels = { relevance: "best match", priceAsc: "price, low to high", priceDesc: "price, high to low", rating: "listing rating", newest: "newest first" }
-ratingOptions = [{ value: "0", label: "Any seller rating" }, { value: "4.5", label: "4.5 and above" }, { value: "4.7", label: "4.7 and above" }, { value: "4.85", label: "4.85 and above" }]
-activeConditions = conditionKeys.filter(k => $conditions[k])
+const perPage = 6
+const ceiling = 1500
+const money = n => $util.currency(n, "USD")
+const sellerIndex = $util.keyBy(sellers, "name")
+const categories = $util.unique(listings.map(l => l.category))
+const conditionKeys = ["likeNew", "excellent", "good", "fair"]
+const conditionLabels = { likeNew: "Like new", excellent: "Excellent", good: "Good", fair: "Fair" }
+const conditionTones = { likeNew: "success", excellent: "info", good: "neutral", fair: "warning" }
+const gradeHints = { likeNew: "Unmarked, original packaging", excellent: "Light wear, fully functional", good: "Visible marks, no faults", fair: "Cosmetic damage, works fine" }
+const sortLabels = { relevance: "best match", priceAsc: "price, low to high", priceDesc: "price, high to low", rating: "listing rating", newest: "newest first" }
+const ratingOptions = [{ value: "0", label: "Any seller rating" }, { value: "4.5", label: "4.5 and above" }, { value: "4.7", label: "4.7 and above" }, { value: "4.85", label: "4.85 and above" }]
+const activeConditions = conditionKeys.filter(k => $conditions[k])
 
 function matchesQuery(l) {
   const q = $q.trim().toLowerCase()
@@ -78,7 +78,7 @@ function matchesFacets(l) {
   return true
 }
 
-sorters = {
+const sorters = {
   relevance: (a, b) => (b.rating * 40 + b.reviews / 8) - (a.rating * 40 + a.reviews / 8),
   priceAsc: (a, b) => a.price - b.price,
   priceDesc: (a, b) => b.price - a.price,
@@ -86,16 +86,16 @@ sorters = {
   newest: (a, b) => a.listed > b.listed ? -1 : 1
 }
 
-matches = [...listings.filter(l => matchesQuery(l) && matchesFacets(l))].sort(sorters[$sort])
-totalPages = Math.max(1, Math.ceil(matches.length / perPage))
-page = $util.clamp($page, 1, totalPages)
-pageItems = matches.slice((page - 1) * perPage, page * perPage)
-firstShown = matches.length == 0 ? 0 : (page - 1) * perPage + 1
-lastShown = Math.min(page * perPage, matches.length)
-avgPrice = matches.length > 0 ? $util.sum(matches.map(l => l.price)) / matches.length : 0
-lowestDelivered = matches.length > 0 ? $util.min(matches.map(l => l.price + l.shipping)) : 0
-freeShipCount = matches.filter(l => l.shipping == 0).length
-totalSaving = $util.sum(matches.map(l => Math.max(0, l.compareAt - l.price)))
+const matches = [...listings.filter(l => matchesQuery(l) && matchesFacets(l))].sort(sorters[$sort])
+const totalPages = Math.max(1, Math.ceil(matches.length / perPage))
+const page = $util.clamp($page, 1, totalPages)
+const pageItems = matches.slice((page - 1) * perPage, page * perPage)
+const firstShown = matches.length == 0 ? 0 : (page - 1) * perPage + 1
+const lastShown = Math.min(page * perPage, matches.length)
+const avgPrice = matches.length > 0 ? $util.sum(matches.map(l => l.price)) / matches.length : 0
+const lowestDelivered = matches.length > 0 ? $util.min(matches.map(l => l.price + l.shipping)) : 0
+const freeShipCount = matches.filter(l => l.shipping == 0).length
+const totalSaving = $util.sum(matches.map(l => Math.max(0, l.compareAt - l.price)))
 
 function clearAll() {
   $q = ""
@@ -110,7 +110,7 @@ function clearAll() {
   $page = 1
 }
 
-chips = [
+const chips = [
   ...($q.trim().length > 0 ? [{ label: `Search: ${$q.trim()}`, value: "q" }] : []),
   ...($category != "all" ? [{ label: $category, value: "cat" }] : []),
   ...($lo > 0 || $hi < ceiling ? [{ label: `${money($lo)} – ${money($hi)}`, value: "price" }] : []),
@@ -150,7 +150,7 @@ function shipLine(l) { return l.shipping == 0 ? `Free shipping · arrives ${l.et
 function savingLine(l) { return l.compareAt > l.price ? `Save ${money(l.compareAt - l.price)} (${$util.percent((l.compareAt - l.price) / l.compareAt)})` : "Priced at market rate" }
 function sellerAverage(name) { return $util.sum(listings.filter(l => l.vendor == name).map(l => l.price)) / listings.filter(l => l.vendor == name).length }
 
-nav = NavBar({
+const nav = NavBar({
   brand: Brand("Reclaim", { href: "#top" }),
   links: [Link("Browse", { href: "#results" }), Link("Sellers", { href: "#sellers" }), Link("Saved searches", { href: "#alerts" })],
   actions: [
@@ -159,22 +159,22 @@ nav = NavBar({
     ThemeToggle()], sticky: true, blur: true
 })
 
-searchControls = Row([
+const searchControls = Row([
   StackItem(SearchBar("q", { placeholder: "Search titles and sellers — try “camera” or “Kestrel”", value: $q, shortcut: "/", ariaLabel: "Search listings and sellers", onChange: (v) => { $q = v; $page = 1 } }), { grow: 1, minWidth: "240px" }),
   StackItem(Select("category", { label: "Category", items: [{ value: "all", label: "All categories" }, ...categories.map(c => ({ value: c, label: c }))], value: $category, onChange: (v) => { $category = v; $page = 1 } }), { basis: "190px" }),
   StackItem(Select("sort", { label: "Sort by", items: Object.keys(sortLabels).map(k => ({ value: k, label: $util.capitalize(sortLabels[k]) })), value: $sort, onChange: (v) => { $sort = v; $page = 1 } }), { basis: "210px" })
 ], { gap: "sm", align: "end", wrap: true })
 
-heroStats = Stats([
+const heroStats = Stats([
   { label: "Matching listings", value: String(matches.length), hint: `of ${listings.length} live today` },
   { label: "Average asking price", value: money(avgPrice), hint: "across the current filter" },
   { label: "Lowest delivered", value: money(lowestDelivered), hint: "price plus shipping" },
   { label: "Off retail", value: money(totalSaving), tone: "success", hint: "combined saving on show" }
 ], { layout: "strip" })
 
-searchBand = Section([Column([searchControls, heroStats], { gap: "lg" })], { background: "soft", width: "xl", id: "top", eyebrow: "RECLAIM MARKETPLACE", title: "Secondhand tech from vetted independent sellers", subtitle: "Every device is bench-tested, graded, and covered by Reclaim buyer protection for 30 days." })
+const searchBand = Section([Column([searchControls, heroStats], { gap: "lg" })], { background: "soft", width: "xl", id: "top", eyebrow: "RECLAIM MARKETPLACE", title: "Secondhand tech from vetted independent sellers", subtitle: "Every device is bench-tested, graded, and covered by Reclaim buyer protection for 30 days." })
 
-facetPanel = Card([Column([
+const facetPanel = Card([Column([
   Row([SectionHeader("Refine", { eyebrow: "FILTERS", subtitle: `${chips.length} active` }), Spacer(), Button("Clear all", { variant: "ghost", size: "sm", icon: "rotate-left", onClick: clearAll })], { align: "center", gap: "sm" }),
   Separator("horizontal"),
   FormSection("Price range", [
@@ -212,12 +212,12 @@ function ListingCard(l) {
   return Card([Column([cover, ListingMeta(l)], { gap: "sm" })])
 }
 
-resultsToolbar = Toolbar({
+const resultsToolbar = Toolbar({
   left: [Text($util.plural(matches.length, "listing"), { variant: "large-heavy" }), Pill(matches.length == 0 ? "No results" : `Showing ${firstShown}–${lastShown}`, { tone: "neutral" }), StatusDot(`Sorted by ${sortLabels[$sort]}`, { tone: "info" })],
   right: [Text("View", { variant: "small", tone: "muted" }), ToggleGroup("view", { items: [{ value: "grid", label: "Grid", icon: "grip" }, { value: "list", label: "List", icon: "list" }], value: $view, size: "sm", label: "Results layout", onChange: (v) => { $view = v } })]
 })
 
-compareTray = Show($compare.length > 0, {
+const compareTray = Show($compare.length > 0, {
   children: Card([Row([
     Icon("scale-balanced", { size: "lg" }),
     Column([Text(`Comparing ${$compare.length} of 3`, { variant: "body-heavy" }), Text(compareItems.map(l => l.title).join(" · "), { variant: "small", tone: "muted", lines: 1 })], { gap: "3xs" }),
@@ -226,7 +226,7 @@ compareTray = Show($compare.length > 0, {
     Button("Empty tray", { variant: "ghost", icon: "xmark", onClick: clearCompare })], { align: "center", gap: "md", wrap: true })])
 })
 
-resultsPanel = Column([
+const resultsPanel = Column([
   resultsToolbar,
   Show(chips.length > 0, { children: FilterChips(chips, { onRemove: removeChip, onClear: clearAll, clearLabel: "Clear all filters" }) }),
   compareTray,
@@ -237,7 +237,7 @@ resultsPanel = Column([
   Show(matches.length > 0, { children: Pagination($page, totalPages, { total: matches.length, perPage: perPage, siblings: 1, onChange: (p) => { $page = p } }) })
 ], { gap: "lg" })
 
-browseBand = Section([Split(facetPanel, { right: resultsPanel, ratio: "1/3", gap: "xl", stackAt: "lg", sticky: "left", stickyOffset: "96px", align: "start" })], { width: "xl", id: "results" })
+const browseBand = Section([Split(facetPanel, { right: resultsPanel, ratio: "1/3", gap: "xl", stackAt: "lg", sticky: "left", stickyOffset: "96px", align: "start" })], { width: "xl", id: "results" })
 
 function SellerCard(s) {
   const own = listings.filter(l => l.vendor == s.name)
@@ -250,18 +250,18 @@ function SellerCard(s) {
   ], { gap: "sm" })])
 }
 
-topSellers = [...sellers].sort((a, b) => b.rating - a.rating).slice(0, 3)
-spotlightBand = Section([Grid(topSellers.map(s => SellerCard(s)), { columns: { base: 1, md: 3 }, gap: "lg", alignItems: "start" })], { background: "surface", width: "xl", id: "sellers", eyebrow: "VENDOR SPOTLIGHT", title: "Sellers buyers come back to", subtitle: "Ratings are collected after every completed sale and cannot be edited by the seller." })
+const topSellers = [...sellers].sort((a, b) => b.rating - a.rating).slice(0, 3)
+const spotlightBand = Section([Grid(topSellers.map(s => SellerCard(s)), { columns: { base: 1, md: 3 }, gap: "lg", alignItems: "start" })], { background: "surface", width: "xl", id: "sellers", eyebrow: "VENDOR SPOTLIGHT", title: "Sellers buyers come back to", subtitle: "Ratings are collected after every completed sale and cannot be edited by the seller." })
 
-alertForm = $form({
+const alertForm = $form({
   values: { email: "", frequency: "daily" },
   rules: { email: [$util.rules.required("Add an address so we know where to send it"), $util.rules.email("That address is missing a domain")] },
   onSubmit: (v) => { $alertSaved = true; $toast.success(`Alerts for this search will go to ${v.email}`) }
 })
 
-alertSummary = `${$util.plural(matches.length, "listing")} match right now — ${$category == "all" ? "all categories" : $category}, ${money($lo)} to ${money($hi)}${$freeShip ? ", free shipping only" : ""}.`
+const alertSummary = `${$util.plural(matches.length, "listing")} match right now — ${$category == "all" ? "all categories" : $category}, ${money($lo)} to ${money($hi)}${$freeShip ? ", free shipping only" : ""}.`
 
-alertCard = Show($alertSaved, {
+const alertCard = Show($alertSaved, {
   fallback: Card([Split(
     Column([
       SectionHeader("Tell me when something new matches", { eyebrow: "SAVED SEARCH" }),
@@ -277,13 +277,13 @@ alertCard = Show($alertSaved, {
   children: Card([SuccessState("Alert created", { description: `We will email ${alertForm.values.email} when a new listing matches. ${alertSummary}`, icon: "bell", actions: [Button("Edit the alert", { variant: "secondary", icon: "pen", onClick: () => { $alertSaved = false } })] })])
 })
 
-alertBand = Section([alertCard], { width: "lg", id: "alerts" })
+const alertBand = Section([alertCard], { width: "lg", id: "alerts" })
 
-compareItems = $compare.map(id => listings.find(l => l.id == id)).filter(l => l != null)
-cheapestPick = compareItems.length > 0 ? compareItems.reduce((best, l) => (l.price + l.shipping) < (best.price + best.shipping) ? l : best) : null
-cheapestLine = cheapestPick ? `Best delivered price: ${money(cheapestPick.price + cheapestPick.shipping)} from ${cheapestPick.vendor}` : "Add listings from the results grid."
+const compareItems = $compare.map(id => listings.find(l => l.id == id)).filter(l => l != null)
+const cheapestPick = compareItems.length > 0 ? compareItems.reduce((best, l) => (l.price + l.shipping) < (best.price + best.shipping) ? l : best) : null
+const cheapestLine = cheapestPick ? `Best delivered price: ${money(cheapestPick.price + cheapestPick.shipping)} from ${cheapestPick.vendor}` : "Add listings from the results grid."
 
-compareRows = [
+const compareRows = [
   { label: "Asking price", group: "Money", values: compareItems.map(l => money(l.price)) },
   { label: "Retail when new", group: "Money", values: compareItems.map(l => money(l.compareAt)) },
   { label: "You save", group: "Money", values: compareItems.map(l => l.compareAt > l.price ? `${money(l.compareAt - l.price)} (${$util.percent((l.compareAt - l.price) / l.compareAt)})` : "—") },
@@ -297,7 +297,7 @@ compareRows = [
   { label: "Free returns", group: "Delivery", values: compareItems.map(l => l.returns) }
 ]
 
-compareModal = Modal("Compare listings", {
+const compareModal = Modal("Compare listings", {
   open: $compareOpen, size: "lg", lazy: true,
   children: [Show(compareItems.length > 0, {
     fallback: EmptyState("Nothing in the tray yet", { description: "Add up to three listings with the Compare button on any result.", icon: "scale-balanced" }),
@@ -306,7 +306,7 @@ compareModal = Modal("Compare listings", {
   footer: [Row([Text(cheapestLine, { variant: "small", tone: "muted" }), Spacer(), Button("Empty tray", { variant: "ghost", icon: "trash", onClick: clearCompare }), Button("Back to results", { variant: "primary", onClick: () => { $compareOpen = false } })], { align: "center", gap: "sm", wrap: true })]
 })
 
-siteFooter = Footer({
+const siteFooter = Footer({
   brand: Brand("Reclaim"),
   tagline: "A marketplace for tech that deserves a second owner.",
   columns: [

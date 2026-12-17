@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import { getDiagnostics, getLintWarnings } from "../src/language-api.js";
 import { defaultLibrary } from "../src/library/index.js";
 
-const lint = (source: string) => getLintWarnings(source);
+// Only the imported-state lint is under test; the valid-JavaScript lints (W2xx) are covered in lint-valid-javascript.test.ts.
+const lint = (source: string) => getLintWarnings(source, undefined, { validJavaScript: false });
 const IMPORT = 'import { $open, $n, $o } from "./ui.aktion"\n';
 
 describe("imported-state-write", () => {

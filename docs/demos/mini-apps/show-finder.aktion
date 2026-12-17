@@ -3,11 +3,11 @@
 // Uses: declarative cached $query, Sheet detail with Prose, Rating, staggered animate.
 $app(Column([header, searchRow, view, detailSheet], { gap: "lg", padding: "md" }))
 
-$q = "office"
-$term = "office"
-$selected = null
+let $q = "office"
+let $term = "office"
+let $selected = null
 
-$shows = $query({
+let $shows = $query({
   url: `https://api.tvmaze.com/search/shows?q=${encodeURIComponent($term)}`,
   key: `tv-search-${$term}`,
   ttl: 600000
@@ -18,17 +18,17 @@ function stripTags(html) {
   return (html || "").replaceAll("<p>", "").replaceAll("</p>", "\n\n").replaceAll("<b>", "").replaceAll("</b>", "").replaceAll("<i>", "").replaceAll("</i>", "").trim()
 }
 
-header = PageHeader("Show Finder", {
+const header = PageHeader("Show Finder", {
   subtitle: "TVMaze search — no API key needed",
   badge: Badge("Live API · cached", { tone: "success", icon: "tv" })
 })
 
-searchRow = Row([
+const searchRow = Row([
   StackItem(SearchBar("q", { placeholder: "Search shows… e.g. severance, dark", value: $q, onSubmit: search }), { grow: 1 }),
   Button("Search", { onClick: search, variant: "primary", icon: "magnifying-glass" })
 ], { gap: "sm", align: "end" })
 
-showCard = (s, i) => MediaCard(s.show.name, {
+const showCard = (s, i) => MediaCard(s.show.name, {
   imageSrc: s.show.image ? s.show.image.medium : "",
   description: (s.show.genres || []).join(" · ") || s.show.type,
   badge: Badge(s.show.status, { tone: s.show.status == "Running" ? "success" : "neutral", size: "sm" }),
@@ -39,7 +39,7 @@ showCard = (s, i) => MediaCard(s.show.name, {
   sx: { states: { hover: { translateY: "-3px", shadow: "lg" } } }
 })
 
-view = Async($shows, {
+const view = Async($shows, {
   loading: LoadingState("Searching…", { description: `Looking for "${$term}"` }),
   error: ErrorState("Search failed", { description: "TVMaze didn't respond — try again.", actions: [Button("Retry", { onClick: () => $shows.refetch(), variant: "primary", icon: "rotate-right" })] }),
   data: Show(($shows.data ?? []).length > 0, {
@@ -48,7 +48,7 @@ view = Async($shows, {
   })
 })
 
-detailBody = $selected
+const detailBody = $selected
   ? Column([
       Row([
         Show(!!($selected.image && $selected.image.medium), { children: Image($selected.image ? $selected.image.medium : "", { alt: $selected.name, ratio: "3:4", fit: "cover", sx: { w: "160px" } }) }),
@@ -74,7 +74,7 @@ detailBody = $selected
     ], { gap: "md" })
   : Text("", { variant: "small" })
 
-detailSheet = Sheet([detailBody], {
+const detailSheet = Sheet([detailBody], {
   open: !!$selected,
   side: "right",
   title: $selected ? $selected.name : "Show",

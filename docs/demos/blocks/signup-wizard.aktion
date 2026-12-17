@@ -3,18 +3,18 @@
 // from Steps + Card + conditional bodies.
 $app(Container([Column([header, Card([Column([indicator, Separator("horizontal"), body, Separator("horizontal"), controls], { gap: "lg" })])], { gap: "lg" })], { size: "md" }))
 
-steps = ["Account", "Workspace", "Team", "Review"]
-$step = 0
+const steps = ["Account", "Workspace", "Team", "Review"]
+let $step = 0
 
-$fullName = ""
-$email = ""
-$workspace = ""
-$plan = "pro"
-$invites = ""
+let $fullName = ""
+let $email = ""
+let $workspace = ""
+let $plan = "pro"
+let $invites = ""
 
-emailValid = $email.includes("@") && $email.includes(".")
-stepValid = $step == 0 ? ($fullName.length > 1 && emailValid) : $step == 1 ? $workspace.length > 1 : true
-isLast = $step == steps.length - 1
+const emailValid = $email.includes("@") && $email.includes(".")
+const stepValid = $step == 0 ? ($fullName.length > 1 && emailValid) : $step == 1 ? $workspace.length > 1 : true
+const isLast = $step == steps.length - 1
 
 function next() {
   if (!stepValid) return
@@ -25,14 +25,14 @@ function back() {
   if ($step > 0) $step = $step - 1
 }
 
-$finished = false
+let $finished = false
 function finish() { $finished = true }
 
-inviteList = $invites.split(",").map(s => s.trim()).filter(s => s.length > 0)
+const inviteList = $invites.split(",").map(s => s.trim()).filter(s => s.length > 0)
 
-header = PageHeader("Set up your account", { subtitle: `Step ${$step + 1} of ${steps.length}`, breadcrumbs: false })
+const header = PageHeader("Set up your account", { subtitle: `Step ${$step + 1} of ${steps.length}`, breadcrumbs: false })
 
-indicator = Steps(steps.map((s, i) => ({ title: s, active: i == $step, details: i < $step ? "Done" : null })))
+const indicator = Steps(steps.map((s, i) => ({ title: s, active: i == $step, details: i < $step ? "Done" : null })))
 
 function stepBody(step) {
   switch (step) {
@@ -58,15 +58,15 @@ function stepBody(step) {
   }
 }
 
-doneView = Card([Center([Column([
+const doneView = Card([Center([Column([
   Icon("party-horn", { size: "lg", color: "var(--rui-color-success)" }),
   SectionHeader("All set!", { subtitle: `${$workspace || "Your workspace"} is ready.` }),
   Button("Open workspace", { variant: "primary", icon: "arrow-right" })
 ], { gap: "md", align: "center" })], { minHeight: "200px" })])
 
-body = Show($finished, { fallback: stepBody($step), children: doneView })
+const body = Show($finished, { fallback: stepBody($step), children: doneView })
 
-controls = Show(!$finished, {
+const controls = Show(!$finished, {
   children: Row([
     Button("Back", { variant: "ghost", icon: "arrow-left", disabled: $step == 0, onClick: back }),
     Spacer(),

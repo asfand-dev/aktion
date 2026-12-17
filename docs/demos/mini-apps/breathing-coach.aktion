@@ -3,26 +3,26 @@
 // Uses: animate pulse pacer, SegmentedControl presets, $store({ persist }) session history, Transition.
 $app(Column([header, body], { gap: "lg", padding: "md" }))
 
-presets = {
+const presets = {
   box:     { label: "Box 4-4-4-4",   phases: [{ name: "Inhale", secs: 4 }, { name: "Hold", secs: 4 }, { name: "Exhale", secs: 4 }, { name: "Hold", secs: 4 }] },
   relax:   { label: "Relax 4-7-8",   phases: [{ name: "Inhale", secs: 4 }, { name: "Hold", secs: 7 }, { name: "Exhale", secs: 8 }] },
   energise: { label: "Energise 6-2", phases: [{ name: "Inhale", secs: 6 }, { name: "Exhale", secs: 2 }] }
 }
 
-sessions = $store({
+const sessions = $store({
   persist: "breath.sessions",
   log: [],
   record: (s, entry) => { s.log = [entry, ...s.log].slice(0, 8) }
 })
 
-$preset = "box"
-$running = false
-$phaseIdx = 0
-$phaseLeft = 4
-$cycles = 0
+let $preset = "box"
+let $running = false
+let $phaseIdx = 0
+let $phaseLeft = 4
+let $cycles = 0
 
-phases = presets[$preset].phases
-phase = phases[$phaseIdx] ?? phases[0]
+const phases = presets[$preset].phases
+const phase = phases[$phaseIdx] ?? phases[0]
 
 $effect(() => {
   if ($running) {
@@ -58,15 +58,15 @@ function pickPreset(p) {
   $cycles = 0
 }
 
-phaseTone = phase.name == "Inhale" ? "primary" : phase.name == "Exhale" ? "success" : "warning"
+const phaseTone = phase.name == "Inhale" ? "primary" : phase.name == "Exhale" ? "success" : "warning"
 
-header = PageHeader("Breathing Coach", {
+const header = PageHeader("Breathing Coach", {
   subtitle: "Follow the circle — in through the nose, out through the mouth",
   badge: Badge($running ? `${$cycles} cycles` : "Ready", { tone: $running ? "success" : "neutral", icon: "wind" })
 })
 
 // The pacer: a pulsing disc whose label and colour track the current phase.
-pacer = Center([Column([
+const pacer = Center([Column([
   Box([Center([Column([
     Text(phase.name, { variant: "title", tone: phaseTone }),
     Text($running ? `${$phaseLeft}s` : "—", { variant: "large-heavy", tone: "muted" })
@@ -78,7 +78,7 @@ pacer = Center([Column([
   Text($running ? "Match your breath to the rhythm" : "Press start when you're comfortable", { variant: "small", tone: "muted" })
 ], { gap: "md", align: "center" })], { minHeight: "280px" })
 
-controls = Column([
+const controls = Column([
   SegmentedControl(Object.keys(presets), { value: $preset, onChange: pickPreset }),
   Text(presets[$preset].phases.map(p => `${p.name} ${p.secs}s`).join(" → "), { variant: "small", tone: "muted" }),
   Row([
@@ -86,13 +86,13 @@ controls = Column([
   ], { justify: "center" })
 ], { gap: "md", align: "center" })
 
-sessionCard = Card([
+const sessionCard = Card([
   SectionHeader("Session", { eyebrow: presets[$preset].label.toUpperCase() }),
   pacer,
   controls
 ], { animate: "fade-up" })
 
-logCard = Card([
+const logCard = Card([
   SectionHeader("Recent sessions", { eyebrow: "LOG", subtitle: "Saved in this browser" }),
   Show(sessions.log.length > 0, {
     fallback: EmptyState("No sessions yet", { description: "Finish at least one full cycle and end the session to log it.", icon: "spa" }),
@@ -104,4 +104,4 @@ logCard = Card([
   })
 ], { animate: { preset: "fade-up", delay: 80 } })
 
-body = Grid([sessionCard, logCard], { columns: { base: 1, md: 2 }, gap: "lg", alignItems: "start" })
+const body = Grid([sessionCard, logCard], { columns: { base: 1, md: 2 }, gap: "lg", alignItems: "start" })

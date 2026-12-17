@@ -6,19 +6,19 @@
 //       matrix, ActivityLog audit feed, Slider policy, ConfirmDialog key revocation.
 $app(AppShell(consoleSidebar, [pages], { topbar: consoleTopbar, collapsible: true }))
 
-roleName = id => id == "owner" ? "Owner" : id == "admin" ? "Workspace admin" : id == "developer" ? "Developer" : "Auditor"
-roleIcon = id => id == "owner" ? "crown" : id == "admin" ? "user-shield" : id == "developer" ? "code" : "clipboard-check"
-roleTone = id => id == "owner" ? "primary" : id == "admin" ? "info" : id == "developer" ? "neutral" : "warning"
-statusTone = s => s == "active" ? "success" : s == "invited" ? "warning" : "danger"
-presenceOf = s => s == "active" ? "online" : s == "invited" ? "away" : "offline"
-mfaLabel = m => m == "hardware" ? "Security key" : m == "app" ? "Authenticator" : m == "sms" ? "SMS (weak)" : "Not enrolled"
-mfaTone = m => m == "none" ? "critical" : m == "sms" ? "warning" : "success"
-mfaIcon = m => m == "hardware" ? "key" : m == "app" ? "mobile-screen" : m == "sms" ? "comment-sms" : "triangle-exclamation"
-severityTone = s => s == "critical" ? "danger" : s == "warning" ? "warning" : "info"
-actionIcon = a => a.startsWith("member") ? "user-pen" : a.startsWith("role") ? "shield-halved" : a.startsWith("apikey") ? "key" : a.startsWith("sso") ? "right-to-bracket" : "circle-info"
-stamp = () => $util.formatDate($util.now(), "iso")
+const roleName = id => id == "owner" ? "Owner" : id == "admin" ? "Workspace admin" : id == "developer" ? "Developer" : "Auditor"
+const roleIcon = id => id == "owner" ? "crown" : id == "admin" ? "user-shield" : id == "developer" ? "code" : "clipboard-check"
+const roleTone = id => id == "owner" ? "primary" : id == "admin" ? "info" : id == "developer" ? "neutral" : "warning"
+const statusTone = s => s == "active" ? "success" : s == "invited" ? "warning" : "danger"
+const presenceOf = s => s == "active" ? "online" : s == "invited" ? "away" : "offline"
+const mfaLabel = m => m == "hardware" ? "Security key" : m == "app" ? "Authenticator" : m == "sms" ? "SMS (weak)" : "Not enrolled"
+const mfaTone = m => m == "none" ? "critical" : m == "sms" ? "warning" : "success"
+const mfaIcon = m => m == "hardware" ? "key" : m == "app" ? "mobile-screen" : m == "sms" ? "comment-sms" : "triangle-exclamation"
+const severityTone = s => s == "critical" ? "danger" : s == "warning" ? "warning" : "info"
+const actionIcon = a => a.startsWith("member") ? "user-pen" : a.startsWith("role") ? "shield-halved" : a.startsWith("apikey") ? "key" : a.startsWith("sso") ? "right-to-bracket" : "circle-info"
+const stamp = () => $util.formatDate($util.now(), "iso")
 
-iam = $store({
+const iam = $store({
   users: [
     { id: "u-101", name: "Amara Okonkwo", email: "amara.okonkwo@meridiancloud.io", role: "owner", teams: ["Leadership"], status: "active", mfa: "hardware", lastActive: "2026-08-07T08:52:00Z", joined: "2023-04-18" },
     { id: "u-102", name: "Priya Raghunathan", email: "priya.raghunathan@meridiancloud.io", role: "admin", teams: ["Platform", "Security"], status: "active", mfa: "hardware", lastActive: "2026-08-07T09:14:00Z", joined: "2023-09-02" },
@@ -87,7 +87,7 @@ iam = $store({
   logEvent: (s, entry) => { s.audit = [entry, ...s.audit] }
 })
 
-org = $store({
+const org = $store({
   ssoEnabled: true, ssoDomain: "meridiancloud.io", idp: "okta", sessionHours: 12, idleMinutes: 30, enforceMfa: true,
   setSso: (s, v) => { s.ssoEnabled = v },
   setDomain: (s, v) => { s.ssoDomain = v },
@@ -97,44 +97,44 @@ org = $store({
   setMfa: (s, v) => { s.enforceMfa = v }
 })
 
-$userQuery = ""
-$userStatus = "all"
-$userSort = { key: "Member", direction: "asc" }
-$userPage = 1
-$selectedIds = []
-$openUserId = null
-$inviteOpen = false
-$auditSeverity = "all"
-$auditQuery = ""
-$revokeKeyId = null
-$window = "7d"
+let $userQuery = ""
+let $userStatus = "all"
+let $userSort = { key: "Member", direction: "asc" }
+let $userPage = 1
+let $selectedIds = []
+let $openUserId = null
+let $inviteOpen = false
+let $auditSeverity = "all"
+let $auditQuery = ""
+let $revokeKeyId = null
+let $window = "7d"
 
-activeMembers = iam.users.filter(u => u.status == "active")
-pendingInvites = iam.users.filter(u => u.status == "invited")
-suspended = iam.users.filter(u => u.status == "suspended")
-mfaEnrolled = iam.users.filter(u => u.mfa != "none")
-mfaCoverage = iam.users.length > 0 ? mfaEnrolled.length / iam.users.length : 0
-privileged = iam.users.filter(u => u.role == "owner" || u.role == "admin")
-teamOptions = $util.unique($util.flatten(iam.users.map(u => u.teams)))
-failedEvents = iam.audit.filter(e => e.action == "member.signin_failed")
-userQ = $userQuery.trim().toLowerCase()
-visibleUsers = iam.users.filter(u => ($userStatus == "all" || u.status == $userStatus) && (userQ == "" || `${u.name} ${u.email} ${$util.join(u.teams, " ")}`.toLowerCase().includes(userQ)))
-openUser = iam.users.find(u => u.id == $openUserId)
-openSessions = iam.sessions.filter(s => s.user == $openUserId)
-openHistory = iam.roleChanges.filter(r => r.user == $openUserId)
-auditQ = $auditQuery.trim().toLowerCase()
-visibleAudit = iam.audit.filter(e => ($auditSeverity == "all" || e.severity == $auditSeverity) && (auditQ == "" || `${e.actor} ${e.action} ${e.resource} ${e.ip}`.toLowerCase().includes(auditQ)))
-auditDays = $util.reverse($util.unique(iam.audit.map(e => $util.formatDate(e.at, "YYYY-MM-DD"))))
-countOn = (day, sev) => iam.audit.filter(e => $util.formatDate(e.at, "YYYY-MM-DD") == day && e.severity == sev).length
-windows = { "7d": { points: 7, mult: 1, label: "last 7 days" }, "14d": { points: 7, mult: 2, label: "last 14 days" }, "30d": { points: 6, mult: 4, label: "last 30 days" } }
-win = windows[$window]
-signinBase = [412, 388, 441, 465, 402, 158, 121]
-chartLabels = $util.range(0, win.points - 1).map(i => $window == "7d" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i] : `W${i + 1}`)
-signins = $util.range(0, win.points - 1).map(i => signinBase[i % 7] * win.mult)
-failedSignins = signins.map(v => Math.round(v * 0.018) + win.mult)
-totalSignins = $util.sum(signins)
-totalFailed = $util.sum(failedSignins)
-record = (action, resource, severity) => iam.logEvent({ id: $util.uuid(), actor: "Priya Raghunathan", action: action, resource: resource, ip: "203.0.113.24", at: stamp(), severity: severity })
+const activeMembers = iam.users.filter(u => u.status == "active")
+const pendingInvites = iam.users.filter(u => u.status == "invited")
+const suspended = iam.users.filter(u => u.status == "suspended")
+const mfaEnrolled = iam.users.filter(u => u.mfa != "none")
+const mfaCoverage = iam.users.length > 0 ? mfaEnrolled.length / iam.users.length : 0
+const privileged = iam.users.filter(u => u.role == "owner" || u.role == "admin")
+const teamOptions = $util.unique($util.flatten(iam.users.map(u => u.teams)))
+const failedEvents = iam.audit.filter(e => e.action == "member.signin_failed")
+const userQ = $userQuery.trim().toLowerCase()
+const visibleUsers = iam.users.filter(u => ($userStatus == "all" || u.status == $userStatus) && (userQ == "" || `${u.name} ${u.email} ${$util.join(u.teams, " ")}`.toLowerCase().includes(userQ)))
+const openUser = iam.users.find(u => u.id == $openUserId)
+const openSessions = iam.sessions.filter(s => s.user == $openUserId)
+const openHistory = iam.roleChanges.filter(r => r.user == $openUserId)
+const auditQ = $auditQuery.trim().toLowerCase()
+const visibleAudit = iam.audit.filter(e => ($auditSeverity == "all" || e.severity == $auditSeverity) && (auditQ == "" || `${e.actor} ${e.action} ${e.resource} ${e.ip}`.toLowerCase().includes(auditQ)))
+const auditDays = $util.reverse($util.unique(iam.audit.map(e => $util.formatDate(e.at, "YYYY-MM-DD"))))
+const countOn = (day, sev) => iam.audit.filter(e => $util.formatDate(e.at, "YYYY-MM-DD") == day && e.severity == sev).length
+const windows = { "7d": { points: 7, mult: 1, label: "last 7 days" }, "14d": { points: 7, mult: 2, label: "last 14 days" }, "30d": { points: 6, mult: 4, label: "last 30 days" } }
+const win = windows[$window]
+const signinBase = [412, 388, 441, 465, 402, 158, 121]
+const chartLabels = $util.range(0, win.points - 1).map(i => $window == "7d" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i] : `W${i + 1}`)
+const signins = $util.range(0, win.points - 1).map(i => signinBase[i % 7] * win.mult)
+const failedSignins = signins.map(v => Math.round(v * 0.018) + win.mult)
+const totalSignins = $util.sum(signins)
+const totalFailed = $util.sum(failedSignins)
+const record = (action, resource, severity) => iam.logEvent({ id: $util.uuid(), actor: "Priya Raghunathan", action: action, resource: resource, ip: "203.0.113.24", at: stamp(), severity: severity })
 
 function bulkApply(kind, value) {
   const n = $selectedIds.length
@@ -154,7 +154,7 @@ function confirmRevoke() {
   $revokeKeyId = null
 }
 
-inviteForm = $form({
+const inviteForm = $form({
   values: { email: "", role: "developer", teams: [] },
   rules: { email: [$util.rules.required("A work email is required"), $util.rules.email("That does not look like an email address")], role: [$util.rules.required("Pick a starting role")] },
   onSubmit: (v) => {
@@ -166,17 +166,17 @@ inviteForm = $form({
   }
 })
 
-consoleSidebar = Sidebar([
+const consoleSidebar = Sidebar([
   SidebarSection("Access", { items: [SidebarItem("Users", { icon: "users", to: "/", badge: String(iam.users.length) }), SidebarItem("Roles & permissions", { icon: "shield-halved", to: "/roles", badge: String(iam.roles.length) }), SidebarItem("Audit log", { icon: "list-check", to: "/audit", badge: String(failedEvents.length) })] }),
   SidebarSection("Workspace", { items: [SidebarItem("Organisation settings", { icon: "gear", to: "/settings", badge: String(pendingInvites.length) })] })
 ], { brand: "Meridian Cloud", tagline: "Identity & access", footer: [Row([Avatar("Priya Raghunathan", { size: "sm", fallback: "initials", status: "online" }), Column([Text("Priya Raghunathan", { variant: "small-heavy" }), Text("Workspace admin", { variant: "small", tone: "muted" })], { gap: "3xs" })], { gap: "sm", align: "center" })] })
 
-consoleTopbar = Row([Pill("Production tenant", { tone: "corporate", icon: "cloud" }), StatusDot("Directory sync healthy", { tone: "success", pulse: true }), Spacer(), Pill(`${pendingInvites.length} pending invites`, { tone: "activating", icon: "envelope" }), IconButton("book", { label: "Access policy handbook", variant: "ghost" }), Avatar("Priya Raghunathan", { size: "sm", fallback: "initials" })], { gap: "sm", align: "center", wrap: true })
+const consoleTopbar = Row([Pill("Production tenant", { tone: "corporate", icon: "cloud" }), StatusDot("Directory sync healthy", { tone: "success", pulse: true }), Spacer(), Pill(`${pendingInvites.length} pending invites`, { tone: "activating", icon: "envelope" }), IconButton("book", { label: "Access policy handbook", variant: "ghost" }), Avatar("Priya Raghunathan", { size: "sm", fallback: "initials" })], { gap: "sm", align: "center", wrap: true })
 
 // ---- Users ------------------------------------------------------------------
-memberCell = u => Row([Avatar(u.name, { size: "sm", fallback: "initials", status: presenceOf(u.status) }), Column([Text(u.name, { variant: "body-heavy" }), Text(u.email, { variant: "small", tone: "muted" })], { gap: "3xs" })], { gap: "sm", align: "center" })
-statusPill = (value, label, icon) => FilterPill(label, { active: $userStatus == value, icon: icon, count: value == "all" ? iam.users.length : iam.users.filter(u => u.status == value).length, onToggle: () => { $userStatus = value; $userPage = 1 } })
-bulkBar = Toolbar({ left: [Text($util.plural($selectedIds.length, "member") + " selected", { variant: "small-heavy" }), Select("bulk-role", { items: iam.roles.map(r => SelectItem(r.id, { label: roleName(r.id) })), placeholder: "Change role to…", label: "Change role for the selected members", labelHidden: true, value: "", onChange: (v) => bulkApply("role", v) })], right: [Button("Reactivate", { variant: "secondary", size: "sm", icon: "user-check", onClick: () => bulkApply("status", "active") }), Button("Deactivate", { variant: "danger", size: "sm", icon: "user-slash", onClick: () => bulkApply("status", "suspended") })] })
+const memberCell = u => Row([Avatar(u.name, { size: "sm", fallback: "initials", status: presenceOf(u.status) }), Column([Text(u.name, { variant: "body-heavy" }), Text(u.email, { variant: "small", tone: "muted" })], { gap: "3xs" })], { gap: "sm", align: "center" })
+const statusPill = (value, label, icon) => FilterPill(label, { active: $userStatus == value, icon: icon, count: value == "all" ? iam.users.length : iam.users.filter(u => u.status == value).length, onToggle: () => { $userStatus = value; $userPage = 1 } })
+const bulkBar = Toolbar({ left: [Text($util.plural($selectedIds.length, "member") + " selected", { variant: "small-heavy" }), Select("bulk-role", { items: iam.roles.map(r => SelectItem(r.id, { label: roleName(r.id) })), placeholder: "Change role to…", label: "Change role for the selected members", labelHidden: true, value: "", onChange: (v) => bulkApply("role", v) })], right: [Button("Reactivate", { variant: "secondary", size: "sm", icon: "user-check", onClick: () => bulkApply("status", "active") }), Button("Deactivate", { variant: "danger", size: "sm", icon: "user-slash", onClick: () => bulkApply("status", "suspended") })] })
 
 function UsersPage() {
   return Column([
@@ -209,7 +209,7 @@ function UsersPage() {
   ], { gap: "lg" })
 }
 
-inviteModal = Modal("Invite people", {
+const inviteModal = Modal("Invite people", {
   open: $inviteOpen, size: "md", closeOnBackdrop: true, onClose: () => { $inviteOpen = false },
   children: [Column([
     Callout("info", { title: "Invitations expire after 7 days", description: "The member gets a signed link and must enrol a second factor before their first sign-in.", icon: "envelope-circle-check", compact: true }),
@@ -219,7 +219,7 @@ inviteModal = Modal("Invite people", {
   footer: [Button("Cancel", { variant: "ghost", onClick: () => { $inviteOpen = false } }), Button("Send invitation", { variant: "primary", icon: "paper-plane", loading: inviteForm.submitting, onClick: () => inviteForm.submit() })]
 })
 
-userDrawer = Drawer(openUser ? openUser.name : "Member", {
+const userDrawer = Drawer(openUser ? openUser.name : "Member", {
   open: $openUserId != null, side: "right", width: "520px", onClose: () => { $openUserId = null },
   children: openUser ? [Column([
     Row([Avatar(openUser.name, { size: "lg", fallback: "initials", status: presenceOf(openUser.status) }), Column([Text(openUser.email, { variant: "body-heavy" }), Row([Badge(roleName(openUser.role), { tone: roleTone(openUser.role), size: "sm", icon: roleIcon(openUser.role) }), Badge($util.capitalize(openUser.status), { tone: statusTone(openUser.status), size: "sm" })], { gap: "2xs" })], { gap: "2xs" })], { gap: "md", align: "center" }),
@@ -314,6 +314,6 @@ function SettingsPage() {
   ], { gap: "lg" })
 }
 
-revokeDialog = ConfirmDialog("Revoke this API key?", { open: $revokeKeyId != null, message: "Any service still presenting this key starts receiving 401 responses within seconds. This cannot be undone.", confirmLabel: "Revoke key", cancelLabel: "Keep it", tone: "danger", icon: "key", onConfirm: () => confirmRevoke(), onCancel: () => { $revokeKeyId = null } })
+const revokeDialog = ConfirmDialog("Revoke this API key?", { open: $revokeKeyId != null, message: "Any service still presenting this key starts receiving 401 responses within seconds. This cannot be undone.", confirmLabel: "Revoke key", cancelLabel: "Keep it", tone: "danger", icon: "key", onConfirm: () => confirmRevoke(), onCancel: () => { $revokeKeyId = null } })
 
-pages = $router({ "/": UsersPage(), "/roles": RolesPage(), "/audit": AuditPage(), "/settings": SettingsPage(), default: UsersPage() })
+const pages = $router({ "/": UsersPage(), "/roles": RolesPage(), "/audit": AuditPage(), "/settings": SettingsPage(), default: UsersPage() })

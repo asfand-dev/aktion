@@ -6,8 +6,8 @@
 //       filters, ChatBubble thread + macro composer, Table + Progress, BarChart, Gauge.
 $app(AppShell(sidebar, [page], { topbar: topbar, collapsible: true }))
 
-me = "Priya Raman"
-desk = $store({
+const me = "Priya Raman"
+const desk = $store({
   selectedId: "LK-4821",
   tickets: [
     { id: "LK-4821", subject: "Webhook retries stopped after the 3 Aug deploy", requester: "Ana Ferreira", email: "ana@brightharbor.example", company: "Bright Harbor Bakery", channel: "email", priority: "urgent", status: "open", assignee: "Priya Raman", created: "2026-08-07T08:12:00", slaMinutes: 18, firstResponseMin: 12, csat: 0, tags: ["webhooks", "api"], messages: [{ from: "customer", author: "Ana Ferreira", body: "Since Monday none of our payment.succeeded webhooks are retrying. 47 events are stuck pending and orders are never marked paid.", time: "08:12" }, { from: "agent", author: "Priya Raman", body: "Thanks Ana — I can see the stuck events on your account. Retries were paused by a config change on 3 August; I am escalating to the platform team now.", time: "08:24" }, { from: "customer", author: "Ana Ferreira", body: "Understood. Can they be replayed once it is fixed? We cannot ship without the paid flag.", time: "08:31" }] },
@@ -30,7 +30,7 @@ desk = $store({
   add: (s, ticket) => { s.tickets = [ticket, ...s.tickets] }
 })
 
-accounts = [
+const accounts = [
   { company: "Bright Harbor Bakery", plan: "Scale", mrr: 890, since: "2024-03-18", region: "EU · Lisbon", csm: "Dan Whitfield" },
   { company: "Vellum Studio", plan: "Growth", mrr: 320, since: "2025-01-09", region: "EU · Kraków", csm: "Mira Lindqvist" },
   { company: "Northgate Clinics", plan: "Scale", mrr: 1140, since: "2023-11-02", region: "UK · Leeds", csm: "Dan Whitfield" },
@@ -40,7 +40,7 @@ accounts = [
   { company: "Tundra Logistics", plan: "Scale", mrr: 960, since: "2023-05-21", region: "EU · Oulu", csm: "Dan Whitfield" },
   { company: "Saffron Table", plan: "Growth", mrr: 285, since: "2025-09-12", region: "EU · Ghent", csm: "Mira Lindqvist" }
 ]
-articles = [
+const articles = [
   { title: "Replaying failed webhook deliveries", tag: "webhooks", views: "2.4k" },
   { title: "Payout timing and bank cut-off windows", tag: "payouts", views: "1.8k" },
   { title: "Troubleshooting 3-D Secure challenges", tag: "3ds", views: "3.1k" },
@@ -50,73 +50,73 @@ articles = [
   { title: "Sandbox API key lifecycle", tag: "api", views: "1.5k" },
   { title: "Uploading dispute evidence", tag: "disputes", views: "2.0k" }
 ]
-macros = [
+const macros = [
   { value: "ack", label: "Acknowledge with an ETA", body: "Thanks for flagging this. I have reproduced it on our side and escalated to the platform team — I will come back to you with an update within four hours." },
   { value: "logs", label: "Request request ids", body: "Could you send two or three request ids from the failing calls (they start with req_) plus the approximate timestamps? That lets us pull the exact traces." },
   { value: "workaround", label: "Offer a workaround", body: "While the fix ships you can switch to the v2 endpoint — it takes the same payload and is not affected by this issue." },
   { value: "resolve", label: "Confirm the resolution", body: "The fix went live this morning and I have verified it against your account. I am marking this solved, but replying here reopens the thread at any time." }
 ]
-team = [
+const team = [
   { name: "Priya Raman", role: "Tier 2 · Payments", sla: 96, csat: 4.8 },
   { name: "Tom Okafor", role: "Tier 2 · Disputes", sla: 91, csat: 4.6 },
   { name: "Mira Lindqvist", role: "Tier 1 · Billing", sla: 88, csat: 4.4 },
   { name: "Dan Whitfield", role: "Tier 1 · Onboarding", sla: 94, csat: 4.7 }
 ]
-ranges = {
+const ranges = {
   "7d": { label: "last 7 days", labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], created: [42, 48, 39, 55, 61, 22, 18], solved: [40, 45, 41, 50, 58, 25, 20], sla: [96, 94, 97, 92, 89, 98, 99] },
   "30d": { label: "last 30 days", labels: ["Week 1", "Week 2", "Week 3", "Week 4"], created: [268, 291, 247, 305], solved: [259, 288, 251, 297], sla: [95, 93, 96, 91] }
 }
 
-$view = "mine"
-$search = ""
-$statusFilter = "all"
-$priorityFilter = "all"
-$assigneeFilter = "all"
-$range = "7d"
-$reply = ""
-$macro = ""
-$internal = false
-$newOpen = false
-$ntName = ""
-$ntCompany = "Bright Harbor Bakery"
-$ntSubject = ""
-$ntBody = ""
-$ntPriority = "normal"
-$ntChannel = "email"
+let $view = "mine"
+let $search = ""
+let $statusFilter = "all"
+let $priorityFilter = "all"
+let $assigneeFilter = "all"
+let $range = "7d"
+let $reply = ""
+let $macro = ""
+let $internal = false
+let $newOpen = false
+let $ntName = ""
+let $ntCompany = "Bright Harbor Bakery"
+let $ntSubject = ""
+let $ntBody = ""
+let $ntPriority = "normal"
+let $ntChannel = "email"
 
-statusOptions = [{ value: "open", label: "Open" }, { value: "pending", label: "Pending" }, { value: "solved", label: "Solved" }]
-priorityOptions = [{ value: "urgent", label: "Urgent" }, { value: "high", label: "High" }, { value: "normal", label: "Normal" }, { value: "low", label: "Low" }]
-channelOptions = [{ value: "email", label: "Email" }, { value: "chat", label: "Live chat" }, { value: "phone", label: "Phone" }, { value: "api", label: "API" }]
-assigneeOptions = [{ value: "", label: "Unassigned" }, ...team.map(a => ({ value: a.name, label: a.name }))]
-macroOptions = macros.map(m => ({ value: m.value, label: m.label }))
+const statusOptions = [{ value: "open", label: "Open" }, { value: "pending", label: "Pending" }, { value: "solved", label: "Solved" }]
+const priorityOptions = [{ value: "urgent", label: "Urgent" }, { value: "high", label: "High" }, { value: "normal", label: "Normal" }, { value: "low", label: "Low" }]
+const channelOptions = [{ value: "email", label: "Email" }, { value: "chat", label: "Live chat" }, { value: "phone", label: "Phone" }, { value: "api", label: "API" }]
+const assigneeOptions = [{ value: "", label: "Unassigned" }, ...team.map(a => ({ value: a.name, label: a.name }))]
+const macroOptions = macros.map(m => ({ value: m.value, label: m.label }))
 
-channelIcon = c => c == "email" ? "envelope" : c == "chat" ? "comments" : c == "phone" ? "phone" : "code"
-channelLabel = c => c == "email" ? "Email" : c == "chat" ? "Live chat" : c == "phone" ? "Phone" : "API"
-statusLabel = s => s == "open" ? "Open" : s == "pending" ? "Pending" : "Solved"
-statusTone = s => s == "open" ? "activating" : s == "pending" ? "warning" : "success"
-priorityTone = p => p == "urgent" ? "danger" : p == "high" ? "warning" : p == "normal" ? "info" : "neutral"
-openFor = name => desk.tickets.filter(t => t.assignee == name && t.status != "solved").length
-macroText = v => macros.filter(m => m.value == v).map(m => m.body).join("")
-slaPill = t => t.status == "solved" ? Pill("SLA met", { tone: "success", icon: "circle-check" }) : t.slaMinutes <= 0 ? Pill(`${Math.abs(t.slaMinutes)}m over`, { tone: "critical", icon: "triangle-exclamation" }) : t.slaMinutes < 30 ? Pill(`${t.slaMinutes}m left`, { tone: "warning", icon: "clock" }) : Pill(`${t.slaMinutes >= 60 ? Math.round(t.slaMinutes / 60) + "h" : t.slaMinutes + "m"} left`, { tone: "neutral", icon: "clock" })
-scoped = v => desk.tickets.filter(t => v == "mine" ? (t.assignee == me && t.status != "solved") : v == "unassigned" ? (t.assignee == "" && t.status != "solved") : v == "risk" ? (t.status != "solved" && t.slaMinutes < 30) : v == "solved" ? t.status == "solved" : true)
-matches = t => ($statusFilter == "all" || t.status == $statusFilter) && ($priorityFilter == "all" || t.priority == $priorityFilter) && ($assigneeFilter == "all" || t.assignee == $assigneeFilter) && ($search == "" || `${t.id} ${t.subject} ${t.requester} ${t.company}`.toLowerCase().includes($search.toLowerCase()))
-inScope = scoped($view)
-queue = inScope.filter(t => matches(t))
-selected = desk.tickets.find(t => t.id == desk.selectedId)
-active = desk.tickets.filter(t => t.status != "solved")
-breached = active.filter(t => t.slaMinutes <= 0)
-atRisk = active.filter(t => t.slaMinutes < 30)
-responded = desk.tickets.filter(t => t.firstResponseMin > 0)
-avgResponse = $util.round($util.sum(responded.map(t => t.firstResponseMin)) / responded.length, 1)
-rated = desk.tickets.filter(t => t.csat > 0)
-csatScore = $util.round($util.sum(rated.map(t => t.csat)) / rated.length, 1)
-period = ranges[$range]
-slaAvg = Math.round($util.sum(period.sla) / period.sla.length)
-channelCounts = channelOptions.map(o => desk.tickets.filter(t => t.channel == o.value).length)
-nameError = $ntName.length > 0 && $ntName.trim().split(" ").length < 2 ? "Enter a first and last name" : ""
-subjectError = $ntSubject.length > 0 && $ntSubject.trim().length < 10 ? "Give the subject a little more detail" : ""
-newValid = nameError == "" && subjectError == "" && $ntName.trim().length > 2 && $ntSubject.trim().length > 9
-appliedChips = [$statusFilter == "all" ? null : { label: `Status: ${statusLabel($statusFilter)}`, value: "status" }, $priorityFilter == "all" ? null : { label: `Priority: ${$priorityFilter}`, value: "priority" }, $assigneeFilter == "all" ? null : { label: `Assignee: ${$assigneeFilter == "" ? "Unassigned" : $assigneeFilter}`, value: "assignee" }, $search == "" ? null : { label: `Search: ${$search}`, value: "search" }].filter(c => c != null)
+const channelIcon = c => c == "email" ? "envelope" : c == "chat" ? "comments" : c == "phone" ? "phone" : "code"
+const channelLabel = c => c == "email" ? "Email" : c == "chat" ? "Live chat" : c == "phone" ? "Phone" : "API"
+const statusLabel = s => s == "open" ? "Open" : s == "pending" ? "Pending" : "Solved"
+const statusTone = s => s == "open" ? "activating" : s == "pending" ? "warning" : "success"
+const priorityTone = p => p == "urgent" ? "danger" : p == "high" ? "warning" : p == "normal" ? "info" : "neutral"
+const openFor = name => desk.tickets.filter(t => t.assignee == name && t.status != "solved").length
+const macroText = v => macros.filter(m => m.value == v).map(m => m.body).join("")
+const slaPill = t => t.status == "solved" ? Pill("SLA met", { tone: "success", icon: "circle-check" }) : t.slaMinutes <= 0 ? Pill(`${Math.abs(t.slaMinutes)}m over`, { tone: "critical", icon: "triangle-exclamation" }) : t.slaMinutes < 30 ? Pill(`${t.slaMinutes}m left`, { tone: "warning", icon: "clock" }) : Pill(`${t.slaMinutes >= 60 ? Math.round(t.slaMinutes / 60) + "h" : t.slaMinutes + "m"} left`, { tone: "neutral", icon: "clock" })
+const scoped = v => desk.tickets.filter(t => v == "mine" ? (t.assignee == me && t.status != "solved") : v == "unassigned" ? (t.assignee == "" && t.status != "solved") : v == "risk" ? (t.status != "solved" && t.slaMinutes < 30) : v == "solved" ? t.status == "solved" : true)
+const matches = t => ($statusFilter == "all" || t.status == $statusFilter) && ($priorityFilter == "all" || t.priority == $priorityFilter) && ($assigneeFilter == "all" || t.assignee == $assigneeFilter) && ($search == "" || `${t.id} ${t.subject} ${t.requester} ${t.company}`.toLowerCase().includes($search.toLowerCase()))
+const inScope = scoped($view)
+const queue = inScope.filter(t => matches(t))
+const selected = desk.tickets.find(t => t.id == desk.selectedId)
+const active = desk.tickets.filter(t => t.status != "solved")
+const breached = active.filter(t => t.slaMinutes <= 0)
+const atRisk = active.filter(t => t.slaMinutes < 30)
+const responded = desk.tickets.filter(t => t.firstResponseMin > 0)
+const avgResponse = $util.round($util.sum(responded.map(t => t.firstResponseMin)) / responded.length, 1)
+const rated = desk.tickets.filter(t => t.csat > 0)
+const csatScore = $util.round($util.sum(rated.map(t => t.csat)) / rated.length, 1)
+const period = ranges[$range]
+const slaAvg = Math.round($util.sum(period.sla) / period.sla.length)
+const channelCounts = channelOptions.map(o => desk.tickets.filter(t => t.channel == o.value).length)
+const nameError = $ntName.length > 0 && $ntName.trim().split(" ").length < 2 ? "Enter a first and last name" : ""
+const subjectError = $ntSubject.length > 0 && $ntSubject.trim().length < 10 ? "Give the subject a little more detail" : ""
+const newValid = nameError == "" && subjectError == "" && $ntName.trim().length > 2 && $ntSubject.trim().length > 9
+const appliedChips = [$statusFilter == "all" ? null : { label: `Status: ${statusLabel($statusFilter)}`, value: "status" }, $priorityFilter == "all" ? null : { label: `Priority: ${$priorityFilter}`, value: "priority" }, $assigneeFilter == "all" ? null : { label: `Assignee: ${$assigneeFilter == "" ? "Unassigned" : $assigneeFilter}`, value: "assignee" }, $search == "" ? null : { label: `Search: ${$search}`, value: "search" }].filter(c => c != null)
 
 // ---- Actions ---------------------------------------------------------------
 function applyMacro(v) {
@@ -138,7 +138,7 @@ function clearChip(v) {
   if (v == "assignee" || v == "all") { $assigneeFilter = "all" }
   if (v == "search" || v == "all") { $search = "" }
 }
-clearAll = () => clearChip("all")
+const clearAll = () => clearChip("all")
 function createTicket() {
   const id = `LK-${4900 + desk.tickets.length}`
   const first = $ntName.trim().split(" ")[0].toLowerCase()
@@ -152,7 +152,7 @@ function createTicket() {
 }
 
 // ---- Shell -----------------------------------------------------------------
-sidebar = Sidebar([
+const sidebar = Sidebar([
   SidebarSection("Queues", [
     SidebarItem("My tickets", { icon: "inbox", badge: String(scoped("mine").length), active: $view == "mine", onClick: () => { $view = "mine" } }),
     SidebarItem("Unassigned", { icon: "user-slash", badge: String(scoped("unassigned").length), active: $view == "unassigned", onClick: () => { $view = "unassigned" } }),
@@ -164,7 +164,7 @@ sidebar = Sidebar([
   SidebarSection("Workspace", [SidebarItem("Macros", { icon: "wand-magic-sparkles", onClick: () => $toast.info("Macro library — 24 saved replies") }), SidebarItem("Knowledge base", { icon: "book", onClick: () => $toast.info("Knowledge base — 86 published articles") })])
 ], { brand: "Larkspur", tagline: "Support console", footer: [PersonChip(me, { role: "Tier 2 · Payments", status: "online" })] })
 
-topbar = Row([
+const topbar = Row([
   StatusDot("Queue live", { tone: "success", pulse: true }),
   Text(`Shift 08:00–16:00 CET · ${queue.length} in view`, { variant: "small", tone: "muted" }),
   Spacer(),
@@ -172,16 +172,16 @@ topbar = Row([
   IconButton("rotate-right", { label: "Refresh queue", variant: "ghost", size: "sm", onClick: () => $toast.info("Queue refreshed") }),
   Avatar(me, { size: "sm", status: "online", fallback: "initials" })
 ], { gap: "sm", align: "center" })
-headerPill = breached.length > 0 ? Pill(`${breached.length} SLA breach${breached.length == 1 ? "" : "es"}`, { tone: "critical", icon: "triangle-exclamation" }) : atRisk.length > 0 ? Pill(`${atRisk.length} near SLA`, { tone: "warning", icon: "clock" }) : Pill("All within SLA", { tone: "success", icon: "shield-halved" })
+const headerPill = breached.length > 0 ? Pill(`${breached.length} SLA breach${breached.length == 1 ? "" : "es"}`, { tone: "critical", icon: "triangle-exclamation" }) : atRisk.length > 0 ? Pill(`${atRisk.length} near SLA`, { tone: "warning", icon: "clock" }) : Pill("All within SLA", { tone: "success", icon: "shield-halved" })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("Open tickets", { value: String(active.length), icon: "inbox", tone: "primary", hint: `${desk.tickets.filter(t => t.status == "pending").length} awaiting the customer`, spark: [9, 11, 8, 12, 10, 7, active.length] }),
   StatCard("Breaching SLA", { value: String(atRisk.length), icon: "triangle-exclamation", tone: atRisk.length > 0 ? "danger" : "success", hint: `${breached.length} already past target` }),
   StatCard("First response", { value: `${avgResponse}m`, icon: "stopwatch", tone: "info", trend: "down", delta: "-2.4m", hint: "15 minute target" }),
   StatCard("CSAT", { value: `${csatScore} / 5`, icon: "face-smile", tone: "success", trend: "up", delta: "+0.2", hint: `${rated.length} rated conversations` })
 ], { layout: "grid" })
 
-queueToolbar = Toolbar({
+const queueToolbar = Toolbar({
   left: [Text(`${queue.length} of ${desk.tickets.length} tickets`, { variant: "small-heavy", tone: "muted" }), FilterChips(appliedChips, { onRemove: clearChip, onClear: clearAll, clearLabel: "Reset filters" })],
   right: [Button("Assign to me", { variant: "secondary", size: "sm", icon: "user-plus", disabled: !selected, onClick: () => desk.assign(desk.selectedId, me) }), Button("Escalate", { variant: "secondary", size: "sm", icon: "arrow-up", disabled: !selected, onClick: () => desk.setPriority(desk.selectedId, "urgent") }), Button("Mark solved", { variant: "primary", size: "sm", icon: "circle-check", disabled: !selected, onClick: () => desk.setStatus(desk.selectedId, "solved") })]
 })
@@ -198,7 +198,7 @@ function QueueRow(t) {
   ], { gap: "sm", align: "start" })], { key: t.id, padding: "sm", variant: t.id == desk.selectedId ? "elevated" : "outlined", onClick: () => desk.select(t.id) })
 }
 
-queuePane = Column([
+const queuePane = Column([
   Card([
     SearchBar("queue-search", { placeholder: "Search subject, requester, company…", value: $search, shortcut: "/", ariaLabel: "Search the ticket queue" }),
     Row(statusOptions.map(o => FilterPill(o.label, { active: $statusFilter == o.value, count: inScope.filter(t => t.status == o.value).length, onToggle: () => { $statusFilter = $statusFilter == o.value ? "all" : o.value } })), { gap: "2xs", wrap: true }),
@@ -263,19 +263,19 @@ function DetailPane() {
 }
 
 // ---- Reporting -------------------------------------------------------------
-volumeCard = Card([
+const volumeCard = Card([
   SectionHeader("Ticket volume", { eyebrow: "TRENDS", subtitle: `${$util.sum(period.created)} created · ${$util.sum(period.solved)} solved · ${period.label}`, actions: [SegmentedControl(["7d", "30d"], { value: $range, size: "sm", label: "Reporting range", onChange: (v) => { $range = v } })] }),
   BarChart(period.labels, { series: [Series("Created", { values: period.created }), Series("Solved", { values: period.solved })], height: 230, ariaLabel: `Tickets created versus solved over the ${period.label}` })
 ])
 
-serviceCard = Card([
+const serviceCard = Card([
   SectionHeader("Service level", { eyebrow: "SLA", subtitle: `First response within 30 minutes · ${period.label}`, status: Pill(`${slaAvg}%`, { tone: slaAvg > 94 ? "success" : slaAvg > 89 ? "warning" : "critical" }) }),
   Gauge(slaAvg, { min: 80, max: 100, unit: "%", size: "md", caption: "Target 95%", thresholds: [{ value: 90, tone: "warning" }, { value: 95, tone: "success" }], showRange: true, ariaLabel: `SLA attainment ${slaAvg} percent` }),
   Separator("horizontal", { label: "Channel mix" }),
   PieChart(channelOptions.map(o => o.label), { values: channelCounts, donut: true, valueFormat: "percent", size: 190, ariaLabel: "Share of tickets by channel" })
 ])
 
-teamCard = Card([
+const teamCard = Card([
   SectionHeader("Team performance", { eyebrow: "THIS WEEK", subtitle: `${active.length} tickets open across ${team.length} agents` }),
   Table([
     Col("Agent", team.map(a => PersonChip(a.name, { role: a.role, size: "sm" }))),
@@ -285,13 +285,13 @@ teamCard = Card([
   ], { striped: true, ariaLabel: "Agent performance for the current week" })
 ])
 
-attentionCard = Card([
+const attentionCard = Card([
   SectionHeader("Needs attention", { eyebrow: "FOLLOW-UPS", subtitle: "Open tickets within 30 minutes of their response target, or already past it", status: Pill(`${atRisk.length} flagged`, { tone: atRisk.length > 0 ? "warning" : "success" }) }),
   Show(atRisk.length > 0, { fallback: EmptyState("Nothing is at risk", { icon: "circle-check", description: "Every open ticket has more than 30 minutes of headroom." }), children: List(atRisk.map(t => ListItem(t.subject, { description: `${t.id} · ${t.company} · ${t.assignee == "" ? "Unassigned" : t.assignee}`, icon: channelIcon(t.channel), tone: t.slaMinutes <= 0 ? "danger" : "warning", trailing: [slaPill(t)], onClick: () => desk.select(t.id) })), { divided: true }) }),
   Callout("info", { title: "Handover to the APAC queue at 16:00 CET", description: "Leave an internal note on anything still open so the next shift can pick it up cleanly.", icon: "clock", compact: true })
 ])
 
-newTicketModal = Modal("New ticket", {
+const newTicketModal = Modal("New ticket", {
   open: $newOpen,
   size: "md",
   closeOnBackdrop: true,
@@ -307,7 +307,7 @@ newTicketModal = Modal("New ticket", {
   footer: [Button("Cancel", { variant: "ghost", onClick: () => { $newOpen = false } }), Button("Create ticket", { variant: "primary", icon: "plus", disabled: !newValid, onClick: createTicket })]
 })
 
-page = Column([
+const page = Column([
   PageHeader("Support console", { subtitle: `${active.length} open · ${desk.tickets.length} tickets this shift · average first response ${avgResponse} minutes`, breadcrumbs: ["Larkspur", "Support", "Queue"], status: headerPill, actions: [Button("New ticket", { variant: "primary", size: "sm", icon: "plus", onClick: () => { $newOpen = true } })] }),
   kpis,
   queueToolbar,

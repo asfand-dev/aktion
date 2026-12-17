@@ -3,18 +3,18 @@
 // is a flat list keyed by parent for one level of threading.
 $app(Container([Column([header, composer, thread], { gap: "lg" })], { size: "md" }))
 
-$comments = [
+let $comments = [
   { id: "c1", parent: null, author: "Ada Lovelace", body: "This streaming approach is brilliant — the UI fills in as the model thinks.", time: $util.addHours($util.now(), -3), likes: 12, liked: false },
   { id: "c2", parent: "c1", author: "Linus Torvalds", body: "Agreed. No more blank loading screens.", time: $util.addHours($util.now(), -2), likes: 4, liked: false },
   { id: "c3", parent: null, author: "Grace Hopper", body: "Does it work behind a strict CSP?", time: $util.addHours($util.now(), -1), likes: 2, liked: false }
 ]
-$draft = ""
-$replyTo = null
-$replyDraft = ""
+let $draft = ""
+let $replyTo = null
+let $replyDraft = ""
 
-me = "You"
-roots = $comments.filter(c => c.parent == null)
-repliesOf = id => $comments.filter(c => c.parent == id)
+const me = "You"
+const roots = $comments.filter(c => c.parent == null)
+const repliesOf = id => $comments.filter(c => c.parent == id)
 
 function post() {
   if (!$draft.trim()) return
@@ -33,9 +33,9 @@ function toggleLike(id) {
   $comments = $comments.map(c => c.id == id ? { ...c, liked: !c.liked, likes: c.liked ? c.likes - 1 : c.likes + 1 } : c)
 }
 
-header = PageHeader("Discussion", { subtitle: `${$comments.length} ${$util.plural($comments.length, "comment")}`, breadcrumbs: false })
+const header = PageHeader("Discussion", { subtitle: `${$comments.length} ${$util.plural($comments.length, "comment")}`, breadcrumbs: false })
 
-composer = Card([Row([
+const composer = Card([Row([
   Avatar(me),
   StackItem(Column([
     TextArea("draft", { value: $draft, rows: 2, placeholder: "Add to the discussion…" }),
@@ -79,4 +79,4 @@ function threadItem(c) {
   ], { gap: "sm" })
 }
 
-thread = Column(roots.map(c => threadItem(c)), { gap: "md" })
+const thread = Column(roots.map(c => threadItem(c)), { gap: "md" })

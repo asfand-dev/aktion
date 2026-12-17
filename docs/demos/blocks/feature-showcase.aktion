@@ -2,7 +2,7 @@
 // feature grid, an alternating media row and a closing call-to-action banner.
 $app(Container([Column([head, grid, spotlight, cta], { gap: "lg" })], { size: "lg" }))
 
-features = [
+const features = [
   { title: "Streaming-first", icon: "bolt", tone: "primary", desc: "UI renders progressively as the response streams in — no blank screens." },
   { title: "One reactive atom", icon: "atom", tone: "info", desc: "A single $state primitive for every use case. No tiers, no boilerplate." },
   { title: "90+ components", icon: "shapes", tone: "success", desc: "Dashboards, forms, charts, overlays — composable out of the box." },
@@ -11,15 +11,15 @@ features = [
   { title: "Type-safe tooling", icon: "shield-halved", tone: "info", desc: "First-class editor support: hover, completion, diagnostics, rename." }
 ]
 
-head = Center([Column([
+const head = Center([Column([
   Badge("Why Aktion", { tone: "primary", icon: "star" }),
   Text("Everything you need to ship", { variant: "title" }),
   Text("A batteries-included toolkit for generative, reactive interfaces.", { variant: "small", tone: "muted" })
 ], { gap: "xs", align: "center" })])
 
-grid = FeatureGrid(features.map(f => FeatureItem(f.title, { description: f.desc, icon: f.icon, tone: f.tone })), { columns: { base: 1, sm: 2, lg: 3 } })
+const grid = FeatureGrid(features.map(f => FeatureItem(f.title, { description: f.desc, icon: f.icon, tone: f.tone })), { columns: { base: 1, sm: 2, lg: 3 } })
 
-spotlight = Card([Grid([
+const spotlight = Card([Grid([
   Column([
     Badge("Deep dive", { tone: "info", icon: "magnifying-glass" }),
     Text("Author once, render anywhere", { variant: "heading" }),
@@ -34,7 +34,7 @@ spotlight = Card([Grid([
   Image("https://picsum.photos/seed/aktion-feature/720/520", { alt: "Product screenshot", ratio: "4:3", fit: "cover" })
 ], { columns: { base: 1, md: 2 }, gap: "lg", alignItems: "center" })])
 
-cta = Banner("Ready to build something great?", {
+const cta = Banner("Ready to build something great?", {
   message: "Spin up your first reactive surface in under three minutes.",
   tone: "primary", icon: "rocket",
   action: Button("Get started free", { variant: "primary", icon: "arrow-right" })

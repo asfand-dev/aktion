@@ -4,7 +4,7 @@
 import { home } from "../store.aktion"
 import { roomEnergy } from "../data/home.aktion"
 
-totalEnergy = $util.sum(roomEnergy.map(r => r.kwh))
+const totalEnergy = $util.sum(roomEnergy.map(r => r.kwh))
 
 export function StatStrip() {
   return Stats([

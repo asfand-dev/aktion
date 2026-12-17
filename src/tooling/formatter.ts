@@ -333,9 +333,7 @@ const LAYOUT_ONLY_KEYS = new Set(["loc", "leadingComments", "trailingComments", 
 /**
  * Canonical JSON of a parsed program, used to decide whether two parses are
  * the same program. Layout-only keys (positions, comments) are dropped and
- * object keys are sorted; the position-derived name of an `$effect`
- * (`__effect_L{line}_C{column}`) is normalised. Numbers `JSON.stringify`
- * would conflate (`-0`, `NaN`, `±Infinity`) get their own markers, and a
+ * object keys are sorted. Numbers `JSON.stringify` would conflate (`-0`, `NaN`, `±Infinity`) get their own markers, and a
  * for-of / for-in head without a keyword counts as `let`, which is what the
  * printer writes for it.
  *
@@ -361,10 +359,6 @@ export function structuralFingerprint(program: Program): string {
         continue;
       }
       if (LAYOUT_ONLY_KEYS.has(key) || node[key] === undefined) continue;
-      if (key === "name" && node.kind === "EffectDeclaration" && typeof node[key] === "string") {
-        out[key] = (node[key] as string).replace(/_L\d+_C\d+$/, "_L_C");
-        continue;
-      }
       out[key] = canonical(node[key]);
     }
     return out;
@@ -575,7 +569,7 @@ function printStatement(stmt: Statement, indent: number, opts: ResolvedFormatOpt
     }
     case "ComponentDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       opts.calls.enclosing.push(stmt.name);
       let body: string;
       try {
@@ -600,7 +594,7 @@ function printStatement(stmt: Statement, indent: number, opts: ResolvedFormatOpt
     }
     case "ActionDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       const body = printBlockBody(stmt.body, indent + 1, opts);
       return `${head}\n${body}\n${padStr}}`;
     }

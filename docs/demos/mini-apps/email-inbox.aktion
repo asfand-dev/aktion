@@ -5,7 +5,7 @@
 // Uses: SplitView, $store({ persist }) mailbox, SearchBar + ToggleGroup filters, ChatBubble reply.
 $app(Column([header, SplitView([listPane], [detailPane], { primaryWidth: "340px" })], { gap: "md", padding: "md" }))
 
-mailbox = $store({
+const mailbox = $store({
   persist: "inbox.mail",
   selected: "m1",
   messages: [
@@ -21,18 +21,18 @@ mailbox = $store({
   archive: (s, id) => { s.messages = s.messages.map(m => m.id == id ? { ...m, folder: "archive" } : m) }
 })
 
-$search = ""
-$filter = "inbox"
-$reply = ""
+let $search = ""
+let $filter = "inbox"
+let $reply = ""
 
-filtered = mailbox.messages
+const filtered = mailbox.messages
   .filter(m => $filter == "starred" ? m.starred : $filter == "unread" ? (!m.read && m.folder == "inbox") : m.folder == $filter)
   .filter(m => $search == "" ? true : (m.from + m.subject + m.preview).toLowerCase().includes($search.toLowerCase()))
 
-current = mailbox.messages.find(m => m.id == mailbox.selected)
-unread = mailbox.messages.filter(m => !m.read && m.folder == "inbox").length
+const current = mailbox.messages.find(m => m.id == mailbox.selected)
+const unread = mailbox.messages.filter(m => !m.read && m.folder == "inbox").length
 
-header = PageHeader("Inbox", {
+const header = PageHeader("Inbox", {
   subtitle: `${unread} unread`,
   badge: Badge(`${mailbox.messages.filter(m => m.folder == "inbox").length} messages`, { tone: "primary", icon: "envelope" }),
   actions: [Button("Compose", { variant: "primary", icon: "pen-to-square", size: "sm", onClick: () => $toast.show("Compose window would open here", { tone: "info" }) })]
@@ -56,7 +56,7 @@ function messageRow(m) {
   }), { onClick: () => mailbox.select(m.id) })
 }
 
-listPane = Column([
+const listPane = Column([
   SearchBar("search", { placeholder: "Search mail…", value: $search }),
   ToggleGroup("filter", { items: [
     { value: "inbox", label: "Inbox" },
@@ -70,7 +70,7 @@ listPane = Column([
   })
 ], { gap: "sm" })
 
-detailPane = current
+const detailPane = current
   ? Card([
       Row([
         StackItem(Column([

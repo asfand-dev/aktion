@@ -2,8 +2,8 @@
 
 import { bio, experience, skills } from "../data/portfolio.aktion"
 
-skillSeries = Series("Proficiency", { values: skills.map(s => s.level) })
-skillRadar = RadarChart(skills.map(s => s.name), { series: [skillSeries], max: 100 })
+const skillSeries = Series("Proficiency", { values: skills.map(s => s.level) })
+const skillRadar = RadarChart(skills.map(s => s.name), { series: [skillSeries], max: 100 })
 
 export function AboutPage() {
   return Column([

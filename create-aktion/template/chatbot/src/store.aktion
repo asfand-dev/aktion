@@ -4,14 +4,14 @@
 
 import { ENDPOINT, apiMessages, extractReply, echoReply } from "./lib/openai.aktion"
 
-export $messages = [
+export let $messages = [
   { role: "assistant", content: "Hi! I'm your assistant. Ask me anything — add your OpenAI API key in settings to use a real model." }
 ]
-export $input = ""
-export $pending = false
-export $error = null
-export $apiKey = $storage.get("openai_key") || ""
-export $model = "gpt-4o-mini"
+export let $input = ""
+export let $pending = false
+export let $error = null
+export let $apiKey = $storage.get("openai_key") || ""
+export let $model = "gpt-4o-mini"
 
 export function send() {
   text = $input.trim()

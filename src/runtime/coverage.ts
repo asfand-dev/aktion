@@ -194,7 +194,7 @@ function functionName(node: Statement | Expression): string | null {
       // when an unrelated import is added.
       return node.name ? authoredName(node.name) : "(anonymous)";
     case "EffectDeclaration":
-      // Effects are named `__effect_L12_C3` by the parser; the location is
+      // Effects are named `__effect_3` by the parser; the location is
       // already in the record, so show the construct instead of the mangling.
       return "effect";
     case "Lambda":

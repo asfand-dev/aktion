@@ -6,20 +6,20 @@
 // Uses: $store, ChatBubble + rich content, InlineEdit, ConfirmDialog, Sheet, Tabs, FollowUpBlock.
 $app(Column([header, workspace, settingsSheet, confirmDelete], { gap: "lg", padding: { base: "sm", md: "md" } }))
 
-$search = ""
-$draft = ""
-$fact = ""
-$model = "atlas-4-turbo"
-$temp = 0.4
-$pending = false
-$reqId = 0
-$renameId = ""
-$deleteId = ""
-$attachments = []
-$panelTab = "sources"
-$settingsOpen = false
+let $search = ""
+let $draft = ""
+let $fact = ""
+let $model = "atlas-4-turbo"
+let $temp = 0.4
+let $pending = false
+let $reqId = 0
+let $renameId = ""
+let $deleteId = ""
+let $attachments = []
+let $panelTab = "sources"
+let $settingsOpen = false
 
-models = [
+const models = [
   { value: "atlas-4-turbo", label: "Atlas 4 Turbo", inPrice: 2.5, outPrice: 10, ctx: 200000, latency: 950 },
   { value: "atlas-4-mini", label: "Atlas 4 Mini", inPrice: 0.15, outPrice: 0.6, ctx: 128000, latency: 480 },
   { value: "meridian-3-pro", label: "Meridian 3 Pro", inPrice: 3, outPrice: 15, ctx: 1000000, latency: 1500 },
@@ -27,7 +27,7 @@ models = [
 ]
 
 // Canned answers — each carries its rich body, its "citations" and the follow-ups offered after it.
-replies = [
+const replies = [
   {
     match: ["latency", "p95", "slow", "deploy", "regression", "checkout"],
     lead: "The regression tracks build 2026.7.14-rc2 — the batched cart loader was replaced with a per-line lookup.",
@@ -66,7 +66,7 @@ replies = [
   }
 ]
 
-chat = $store({
+const chat = $store({
   active: "c1",
   system: "You are Atlas, a careful engineering assistant for the Northwind platform team. Prefer evidence from workspace documents, show your reasoning briefly, and never invent metrics.",
   verbosity: "balanced",
@@ -112,25 +112,25 @@ chat = $store({
 })
 
 // ---- Derived — every counter below is computed from the live thread ---------------------------
-currentModel = models.find(m => m.value == $model) ?? models[0]
-activeConv = chat.conversations.find(c => c.id == chat.active) ?? chat.conversations[0]
-messages = activeConv ? chat.threads[activeConv.id] ?? [] : []
-lastAssistant = messages.filter(m => m.role == "assistant").slice(-1)[0]
-lastReply = lastAssistant ? replies[lastAssistant.ref] : null
-sources = lastReply ? lastReply.sources : []
-tokensOf = t => Math.max(1, Math.ceil(String(t).length / 4))
-refText = r => r.body + (r.code ? r.code.source : "") + (r.table ? r.table.rows.map(row => row.join(" ")).join(" ") : "")
-msgTokens = m => m.role == "user" ? tokensOf(m.body) : tokensOf(refText(replies[m.ref]))
-money = n => "$" + n.toFixed(4)
-compact = n => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n)
-stamp = () => $util.formatDate($util.now(), "HH:mm")
-allMessages = chat.conversations.map(c => chat.threads[c.id] ?? []).reduce((a, t) => a.concat(t), [])
-inTokens = tokensOf(chat.system) + $util.sum(allMessages.filter(m => m.role == "user").map(m => msgTokens(m)))
-outTokens = $util.sum(allMessages.filter(m => m.role == "assistant").map(m => msgTokens(m)))
-sessionCost = inTokens / 1000000 * currentModel.inPrice + outTokens / 1000000 * currentModel.outPrice
-threadTokens = tokensOf(chat.system) + $util.sum(messages.map(m => msgTokens(m)))
-contextUsed = Math.min(100, Math.round(threadTokens / currentModel.ctx * 1000) / 10)
-draftCost = tokensOf($draft) / 1000000 * currentModel.inPrice
+const currentModel = models.find(m => m.value == $model) ?? models[0]
+const activeConv = chat.conversations.find(c => c.id == chat.active) ?? chat.conversations[0]
+const messages = activeConv ? chat.threads[activeConv.id] ?? [] : []
+const lastAssistant = messages.filter(m => m.role == "assistant").slice(-1)[0]
+const lastReply = lastAssistant ? replies[lastAssistant.ref] : null
+const sources = lastReply ? lastReply.sources : []
+const tokensOf = t => Math.max(1, Math.ceil(String(t).length / 4))
+const refText = r => r.body + (r.code ? r.code.source : "") + (r.table ? r.table.rows.map(row => row.join(" ")).join(" ") : "")
+const msgTokens = m => m.role == "user" ? tokensOf(m.body) : tokensOf(refText(replies[m.ref]))
+const money = n => "$" + n.toFixed(4)
+const compact = n => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n)
+const stamp = () => $util.formatDate($util.now(), "HH:mm")
+const allMessages = chat.conversations.map(c => chat.threads[c.id] ?? []).reduce((a, t) => a.concat(t), [])
+const inTokens = tokensOf(chat.system) + $util.sum(allMessages.filter(m => m.role == "user").map(m => msgTokens(m)))
+const outTokens = $util.sum(allMessages.filter(m => m.role == "assistant").map(m => msgTokens(m)))
+const sessionCost = inTokens / 1000000 * currentModel.inPrice + outTokens / 1000000 * currentModel.outPrice
+const threadTokens = tokensOf(chat.system) + $util.sum(messages.map(m => msgTokens(m)))
+const contextUsed = Math.min(100, Math.round(threadTokens / currentModel.ctx * 1000) / 10)
+const draftCost = tokensOf($draft) / 1000000 * currentModel.inPrice
 
 // ---- Actions — all local, all deterministic ---------------------------------------------------
 function pickReply(text) {
@@ -177,7 +177,7 @@ function newChat() { chat.create({ id: $util.uuid(), title: "New conversation", 
 function attach() { const pool = ["checkout-trace.har", "cohort-export.csv", "voice-guide.pdf", "usage-july.json"]; $attachments = [...$attachments, pool[$attachments.length % pool.length]] }
 function remember() { if (!$fact.trim()) return; chat.remember({ id: $util.uuid(), fact: $fact.trim(), source: "Added by you just now" }); $fact = "" }
 
-header = PageHeader("Atlas Assistant", {
+const header = PageHeader("Atlas Assistant", {
   breadcrumbs: ["Workspace", "Assistants", "Atlas"],
   subtitle: `${currentModel.label} · temp ${$temp} · ${chat.verbosity} replies · ${compact(threadTokens)} of ${compact(currentModel.ctx)} context`,
   status: Badge($pending ? "Generating" : "Ready", { tone: $pending ? "warning" : "success", icon: $pending ? "hourglass-half" : "circle-check" }),
@@ -185,8 +185,8 @@ header = PageHeader("Atlas Assistant", {
 })
 
 // ---- Conversation rail -------------------------------------------------------------------------
-groups = [{ key: "today", label: "Today" }, { key: "yesterday", label: "Yesterday" }, { key: "earlier", label: "Earlier" }]
-visible = chat.conversations.filter(c => $search == "" || c.title.toLowerCase().includes($search.toLowerCase()))
+const groups = [{ key: "today", label: "Today" }, { key: "yesterday", label: "Yesterday" }, { key: "earlier", label: "Earlier" }]
+const visible = chat.conversations.filter(c => $search == "" || c.title.toLowerCase().includes($search.toLowerCase()))
 
 function ConvRow(c) {
   const count = (chat.threads[c.id] ?? []).length
@@ -208,7 +208,7 @@ function ConvGroup(g) {
   return rows.length == 0 ? null : Column([Text(g.label, { variant: "small-heavy", tone: "muted" }), Column(rows.map(c => ConvRow(c)), { gap: "2xs" })], { gap: "2xs" })
 }
 
-convPane = Card([
+const convPane = Card([
   Row([StackItem(SectionHeader("Conversations", { eyebrow: "WORKSPACE" }), { grow: 1 }), IconButton("plus", { label: "Start a new chat", variant: "primary", size: "sm", onClick: newChat })], { gap: "xs", align: "center" }),
   SearchBar("conv-search", { placeholder: "Search chats…", value: $search, ariaLabel: "Search conversations", shortcut: "/" }),
   Show(visible.length > 0, { fallback: EmptyState("No chats match", { icon: "magnifying-glass", description: "Try a different keyword." }), children: ScrollArea([Column(groups.map(g => ConvGroup(g)), { gap: "md" })], { maxHeight: "44vh" }) }),
@@ -217,14 +217,14 @@ convPane = Card([
 ], { padding: "md" })
 
 // ---- Thread ------------------------------------------------------------------------------------
-starters = [
+const starters = [
   { label: "Triage a latency regression", icon: "gauge-high", description: "Checkout p95 tripled after the last deploy", prompt: "Checkout p95 jumped from 240ms to 1.4s after Tuesday's deploy. What changed?" },
   { label: "Compare vector indexes", icon: "diagram-project", description: "HNSW against IVF-PQ for 8M embeddings", prompt: "Compare HNSW and IVF-PQ for an 8M embedding index." },
   { label: "Write the churn cohort SQL", icon: "database", description: "Monthly retention by signup month", prompt: "Write SQL for a monthly churn cohort by signup month." },
   { label: "Review assistant spend", icon: "receipt", description: "Where last month's token budget went", prompt: "Where did our assistant token budget go last month?" }
 ]
 
-RichBody = r => [
+const RichBody = r => [
   Markdown(r.body),
   r.metrics ? Stats(r.metrics, { layout: "strip" }) : null,
   r.table ? Table(r.table.cols.map((col, i) => Col(col, r.table.rows.map(row => row[i]), { align: i == 0 ? "left" : "right" })), { density: "compact", striped: true, ariaLabel: "Supporting figures" }) : null,
@@ -247,15 +247,15 @@ function AssistantMessage(m) {
   ], { gap: "2xs" })
 }
 
-MessageView = m => m.role == "user" ? ChatBubble("You", { body: m.body, time: m.time, from: "me", status: "read" }) : AssistantMessage(m)
-emptyThread = Column([
+const MessageView = m => m.role == "user" ? ChatBubble("You", { body: m.body, time: m.time, from: "me", status: "read" }) : AssistantMessage(m)
+const emptyThread = Column([
   EmptyState("Ask Atlas anything", { icon: "wand-magic-sparkles", description: `${currentModel.label} is loaded with your workspace context. Pick a starter or write your own prompt.` }),
   Grid(starters.map(s => Tile(s.label, { icon: s.icon, description: s.description, tone: "primary", onClick: () => send(s.prompt) })), { columns: { base: 1, md: 2 }, gap: "sm" })
 ], { gap: "md" })
-pendingRow = Row([Avatar(currentModel.label, { size: "xs", fallback: "initials" }), TypingIndicator(currentModel.label), Badge(`~${currentModel.latency} ms`, { tone: "warning", icon: "hourglass-half", size: "sm" }), LoadingDots({ label: "Composing a grounded reply", size: "sm" })], { gap: "xs", align: "center", wrap: true })
-followRow = lastReply && !$pending ? FollowUpBlock(lastReply.follow, { title: "Suggested next steps", onSelect: msg => send(msg) }) : null
+const pendingRow = Row([Avatar(currentModel.label, { size: "xs", fallback: "initials" }), TypingIndicator(currentModel.label), Badge(`~${currentModel.latency} ms`, { tone: "warning", icon: "hourglass-half", size: "sm" }), LoadingDots({ label: "Composing a grounded reply", size: "sm" })], { gap: "xs", align: "center", wrap: true })
+const followRow = lastReply && !$pending ? FollowUpBlock(lastReply.follow, { title: "Suggested next steps", onSelect: msg => send(msg) }) : null
 
-composer = Column([
+const composer = Column([
   Show($attachments.length > 0, { children: FilterChips($attachments, { onRemove: v => { $attachments = $attachments.filter(a => a != v) }, onClear: () => { $attachments = [] }, clearLabel: "Remove all" }) }),
   TextArea("composer", { value: $draft, label: "Message Atlas", labelHidden: true, placeholder: `Message ${currentModel.label}…`, rows: 3, autoResize: true, maxLength: 4000, disabled: $pending }),
   Row([
@@ -273,7 +273,7 @@ composer = Column([
   ], { gap: "xs", align: "center", wrap: true })
 ], { gap: "sm" })
 
-threadPane = activeConv
+const threadPane = activeConv
   ? Card([
       Row([
         Avatar(currentModel.label, { size: "sm", status: "online", fallback: "initials" }),
@@ -292,7 +292,7 @@ threadPane = activeConv
   : Card([EmptyState("No conversation open", { icon: "comments", description: "Every chat was deleted — start a fresh one.", action: Button("New chat", { variant: "primary", icon: "plus", onClick: newChat }) })])
 
 // ---- Context panel -----------------------------------------------------------------------------
-sourcesView = Show(sources.length > 0, {
+const sourcesView = Show(sources.length > 0, {
   fallback: EmptyState("No sources yet", { icon: "book-open", description: "Ask something and the documents behind the answer appear here." }),
   children: Column([
     ...sources.map(s => ListItem(s.title, { description: `${s.kind} · relevance ${Math.round(s.score * 100)}%`, icon: s.icon, trailing: Pill(`${Math.round(s.score * 100)}%`, { tone: s.score > 0.9 ? "success" : "neutral" }) })),
@@ -300,7 +300,7 @@ sourcesView = Show(sources.length > 0, {
   ], { gap: "xs" })
 })
 
-memoryView = Column([
+const memoryView = Column([
   Row([StackItem(Text("Facts Atlas carries between conversations", { variant: "small", tone: "muted" }), { grow: 1 }), Switch("memory-on", { label: "Memory", value: chat.memoryOn, onChange: v => chat.setMemoryOn(v) })], { gap: "xs", align: "center" }),
   Show(chat.memory.length > 0, {
     fallback: EmptyState("Nothing remembered", { icon: "brain", description: "Facts you confirm are stored here." }),
@@ -313,7 +313,7 @@ memoryView = Column([
   Row([StackItem(Input("new-fact", { value: $fact, label: "New fact", labelHidden: true, placeholder: "Teach Atlas a fact…" }), { grow: 1 }), Button("Remember", { variant: "secondary", size: "sm", icon: "plus", disabled: $fact.trim() == "", onClick: remember })], { gap: "xs", align: "end" })
 ], { gap: "sm" })
 
-usageView = Column([
+const usageView = Column([
   Stats([
     { label: "Prompt tokens", value: compact(inTokens), hint: "every thread" },
     { label: "Output tokens", value: compact(outTokens), hint: "generated locally" },
@@ -331,7 +331,7 @@ usageView = Column([
   ], { density: "compact", ariaLabel: "Model pricing and simulated latency" })
 ], { gap: "md" })
 
-contextPane = Card([
+const contextPane = Card([
   SectionHeader("Context", { eyebrow: "THIS THREAD", subtitle: activeConv ? activeConv.title : "No conversation open" }),
   Tabs([
     TabItem("sources", { label: "Sources", icon: "book-open", badge: String(sources.length), children: [sourcesView] }),
@@ -340,10 +340,10 @@ contextPane = Card([
   ], { value: $panelTab, fitted: true })
 ], { padding: "md" })
 
-workspace = SplitView([convPane], [Split(threadPane, contextPane, { ratio: "2/1", gap: "lg", stackAt: "lg", align: "start" })], { primaryWidth: "280px" })
+const workspace = SplitView([convPane], [Split(threadPane, contextPane, { ratio: "2/1", gap: "lg", stackAt: "lg", align: "start" })], { primaryWidth: "280px" })
 
 // ---- Overlays ----------------------------------------------------------------------------------
-settingsSheet = Sheet([Column([
+const settingsSheet = Sheet([Column([
   FormSection("System prompt", [TextArea("system-prompt", { value: chat.system, label: "System prompt", labelHidden: true, rows: 5, onChange: v => chat.setSystem(v), hint: `${tokensOf(chat.system)} tokens · prepended to every request` })], { helper: "The header summary updates the moment you change it." }),
   FormSection("Response length", [ToggleGroup("verbosity", { items: [{ value: "concise", label: "Concise" }, { value: "balanced", label: "Balanced" }, { value: "thorough", label: "Thorough" }], value: chat.verbosity, size: "sm", label: "Response length", onChange: v => chat.setVerbosity(v) })]),
   FormSection("Safety and grounding", [
@@ -354,4 +354,4 @@ settingsSheet = Sheet([Column([
   Callout("info", { title: "This assistant is a mock", description: "Replies are chosen from an inline library after a simulated delay. Nothing leaves the browser.", compact: true })
 ], { gap: "lg" })], { open: $settingsOpen, side: "right", title: "Assistant settings", width: "440px", onClose: () => { $settingsOpen = false }, footer: [Button("Done", { variant: "primary", onClick: () => { $settingsOpen = false } })] })
 
-confirmDelete = ConfirmDialog("Delete this conversation?", { open: $deleteId != "", message: "The thread and its messages are removed from this workspace.", tone: "danger", confirmLabel: "Delete conversation", onConfirm: () => { chat.remove($deleteId); $deleteId = "" }, onCancel: () => { $deleteId = "" } })
+const confirmDelete = ConfirmDialog("Delete this conversation?", { open: $deleteId != "", message: "The thread and its messages are removed from this workspace.", tone: "danger", confirmLabel: "Delete conversation", onConfirm: () => { chat.remove($deleteId); $deleteId = "" }, onCancel: () => { $deleteId = "" } })

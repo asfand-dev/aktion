@@ -6,26 +6,26 @@
 //       $form new-deal modal, BarChart forecast, quota Progress leaderboard.
 $app(Column([header, filters, kpis, dealsCard, Grid([forecastCard, leaderboardCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" }), activityCard, dealDrawer, newDealModal], { gap: "lg", padding: "md" }))
 
-stages = [
+const stages = [
   { key: "discovery", label: "Discovery", tone: "default", prob: 0.15 },
   { key: "demo", label: "Demo", tone: "info", prob: 0.35 },
   { key: "proposal", label: "Proposal", tone: "primary", prob: 0.55 },
   { key: "negotiation", label: "Negotiation", tone: "warning", prob: 0.8 },
   { key: "won", label: "Closed won", tone: "success", prob: 1 }
 ]
-quarters = [
+const quarters = [
   { key: "q3", label: "Q3 FY26", months: ["2026-07", "2026-08", "2026-09"], names: ["Jul", "Aug", "Sep"] },
   { key: "q4", label: "Q4 FY26", months: ["2026-10", "2026-11", "2026-12"], names: ["Oct", "Nov", "Dec"] },
   { key: "q1", label: "Q1 FY27", months: ["2027-01", "2027-02", "2027-03"], names: ["Jan", "Feb", "Mar"] }
 ]
-reps = [
+const reps = [
   { id: "u1", name: "Priya Raman", title: "Enterprise AE", quota: 240000, avatar: "https://picsum.photos/seed/meridian-priya/96/96" },
   { id: "u2", name: "Tomás Ferreira", title: "Enterprise AE", quota: 240000, avatar: "https://picsum.photos/seed/meridian-tomas/96/96" },
   { id: "u3", name: "Alina Kovács", title: "Mid-market AE", quota: 160000, avatar: "https://picsum.photos/seed/meridian-alina/96/96" },
   { id: "u4", name: "Daniel Osei", title: "Mid-market AE", quota: 160000, avatar: "https://picsum.photos/seed/meridian-daniel/96/96" }
 ]
 
-crm = $store({
+const crm = $store({
   deals: [
     { id: "d1", company: "Halden Freight", amount: 148000, stage: "negotiation", owner: "u1", close: "2026-08-21", opened: "2026-05-28", adj: 0.05, segment: "Enterprise", source: "Inbound", contacts: [["Ingrid Halden", "COO"], ["Marek Voss", "Ops Tech Lead"]] },
     { id: "d2", company: "Corveau Bank", amount: 96000, stage: "proposal", owner: "u3", close: "2026-09-04", opened: "2026-06-10", adj: 0, segment: "Mid-market", source: "Partner", contacts: [["Céline Corveau", "CTO"], ["Owen Brand", "Data Platform Lead"]] },
@@ -67,45 +67,45 @@ crm = $store({
   log: (s, entry) => { s.feed = [entry, ...s.feed].slice(0, 24) }
 })
 
-$quarter = "q3"
-$owner = "all"
-$search = ""
-$committed = false
-$view = "board"
-$openId = null
-$note = ""
-$newOpen = false
-$sort = { key: "Amount", direction: "desc" }
-$page = 1
+let $quarter = "q3"
+let $owner = "all"
+let $search = ""
+let $committed = false
+let $view = "board"
+let $openId = null
+let $note = ""
+let $newOpen = false
+let $sort = { key: "Amount", direction: "desc" }
+let $page = 1
 
-usd = n => `$${$util.format(Math.round(n), "compact")}`
-repById = id => reps.find(r => r.id == id) ?? reps[0]
-stageOf = key => stages.find(s => s.key == key)
-stageIndex = key => stages.findIndex(s => s.key == key)
-stageLabel = d => d.stage == "lost" ? "Closed lost" : stageOf(d.stage).label
-stageTone = d => d.stage == "lost" ? "danger" : stageOf(d.stage).tone
-probOf = d => d.stage == "won" ? 1 : d.stage == "lost" ? 0 : $util.clamp(stageOf(d.stage).prob + (d.adj ?? 0), 0.05, 0.95)
+const usd = n => `$${$util.format(Math.round(n), "compact")}`
+const repById = id => reps.find(r => r.id == id) ?? reps[0]
+const stageOf = key => stages.find(s => s.key == key)
+const stageIndex = key => stages.findIndex(s => s.key == key)
+const stageLabel = d => d.stage == "lost" ? "Closed lost" : stageOf(d.stage).label
+const stageTone = d => d.stage == "lost" ? "danger" : stageOf(d.stage).tone
+const probOf = d => d.stage == "won" ? 1 : d.stage == "lost" ? 0 : $util.clamp(stageOf(d.stage).prob + (d.adj ?? 0), 0.05, 0.95)
 
-qtr = quarters.find(q => q.key == $quarter) ?? quarters[0]
-matches = d => qtr.months.includes(d.close.slice(0, 7)) && ($owner == "all" || d.owner == $owner) && ($search == "" || d.company.toLowerCase().includes($search.toLowerCase()))
-committed = d => d.stage == "negotiation" || d.stage == "won"
-base = crm.deals.filter(d => matches(d))
-scoped = $committed ? base.filter(d => committed(d)) : base
-openDeals = scoped.filter(d => d.stage != "won" && d.stage != "lost")
-wonDeals = scoped.filter(d => d.stage == "won")
-lostDeals = scoped.filter(d => d.stage == "lost")
-pipelineValue = $util.sum(openDeals.map(d => d.amount))
-weighted = $util.sum(openDeals.map(d => d.amount * probOf(d))) + $util.sum(wonDeals.map(d => d.amount))
-decided = wonDeals.length + lostDeals.length
-winRate = decided > 0 ? wonDeals.length / decided : 0
-cycles = wonDeals.map(d => $util.diffDays(d.opened, d.close))
-avgCycle = cycles.length > 0 ? Math.round($util.avg(cycles)) : 0
+const qtr = quarters.find(q => q.key == $quarter) ?? quarters[0]
+const matches = d => qtr.months.includes(d.close.slice(0, 7)) && ($owner == "all" || d.owner == $owner) && ($search == "" || d.company.toLowerCase().includes($search.toLowerCase()))
+const committed = d => d.stage == "negotiation" || d.stage == "won"
+const base = crm.deals.filter(d => matches(d))
+const scoped = $committed ? base.filter(d => committed(d)) : base
+const openDeals = scoped.filter(d => d.stage != "won" && d.stage != "lost")
+const wonDeals = scoped.filter(d => d.stage == "won")
+const lostDeals = scoped.filter(d => d.stage == "lost")
+const pipelineValue = $util.sum(openDeals.map(d => d.amount))
+const weighted = $util.sum(openDeals.map(d => d.amount * probOf(d))) + $util.sum(wonDeals.map(d => d.amount))
+const decided = wonDeals.length + lostDeals.length
+const winRate = decided > 0 ? wonDeals.length / decided : 0
+const cycles = wonDeals.map(d => $util.diffDays(d.opened, d.close))
+const avgCycle = cycles.length > 0 ? Math.round($util.avg(cycles)) : 0
 
-repWon = id => $util.sum(scoped.filter(d => d.owner == id && d.stage == "won").map(d => d.amount))
-repPipe = id => $util.sum(scoped.filter(d => d.owner == id && d.stage != "won" && d.stage != "lost").map(d => d.amount))
-repCount = id => scoped.filter(d => d.owner == id).length
-attainTone = r => repWon(r.id) >= r.quota * 0.7 ? "success" : repWon(r.id) >= r.quota * 0.3 ? "warning" : "danger"
-ranked = [...reps].sort((a, b) => repWon(b.id) - repWon(a.id))
+const repWon = id => $util.sum(scoped.filter(d => d.owner == id && d.stage == "won").map(d => d.amount))
+const repPipe = id => $util.sum(scoped.filter(d => d.owner == id && d.stage != "won" && d.stage != "lost").map(d => d.amount))
+const repCount = id => scoped.filter(d => d.owner == id).length
+const attainTone = r => repWon(r.id) >= r.quota * 0.7 ? "success" : repWon(r.id) >= r.quota * 0.3 ? "warning" : "danger"
+const ranked = [...reps].sort((a, b) => repWon(b.id) - repWon(a.id))
 
 // ---- Actions ---------------------------------------------------------------
 function advance(d) {
@@ -150,7 +150,7 @@ function openNew(stage) {
   $newOpen = true
 }
 
-newDeal = $form({
+const newDeal = $form({
   values: { company: "", amount: 60000, stage: "discovery", owner: "u1", close: "2026-09-30" },
   rules: {
     company: [$util.rules.required("Which account is this?"), $util.rules.minLength(3, "Use the full account name")],
@@ -166,14 +166,14 @@ newDeal = $form({
 })
 
 // ---- Header, filters, KPIs -------------------------------------------------
-header = PageHeader("Sales pipeline", {
+const header = PageHeader("Sales pipeline", {
   breadcrumbs: ["Revenue", "Pipeline"],
   subtitle: `Meridian Grid · ${qtr.label} · ${usd(pipelineValue)} open across ${$util.plural(openDeals.length, "deal")}`,
   status: Badge(decided > 0 ? `${$util.percent(winRate)} win rate` : "No decisions yet", { tone: winRate >= 0.5 ? "success" : "warning", icon: "trophy" }),
   actions: [ToggleGroup("quarter", { items: quarters.map(q => ({ value: q.key, label: q.label })), value: $quarter, size: "sm", label: "Fiscal quarter" }), Button("New deal", { variant: "primary", icon: "plus", onClick: () => openNew("discovery") })]
 })
 
-filters = Toolbar({
+const filters = Toolbar({
   searchable: true,
   searchPlaceholder: "Search accounts…",
   searchValue: $search,
@@ -184,7 +184,7 @@ filters = Toolbar({
   right: [Button("Reset", { variant: "ghost", size: "sm", icon: "rotate-left", onClick: resetFilters }), Button("Log a call", { variant: "secondary", size: "sm", icon: "phone", onClick: logTouch, disabled: openDeals.length == 0 })]
 })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("Pipeline value", { value: usd(pipelineValue), icon: "chart-pie", tone: "primary", hint: `${$util.plural(openDeals.length, "open deal")} in ${qtr.label}` }),
   StatCard("Weighted forecast", { value: usd(weighted), icon: "bullseye", tone: "info", hint: "Stage-weighted, closed won included" }),
   StatCard("Win rate", { value: decided > 0 ? $util.percent(winRate) : "—", icon: "trophy", tone: winRate >= 0.5 ? "success" : "warning", hint: `${wonDeals.length} won · ${lostDeals.length} lost` }),
@@ -200,12 +200,12 @@ function dealCard(d) {
   ], { gap: "2xs", key: d.id })
 }
 
-boardView = Show(scoped.length > 0, {
+const boardView = Show(scoped.length > 0, {
   fallback: EmptyState("Nothing in this view", { icon: "filter-circle-xmark", description: "Widen the owner filter, clear the search, or switch quarter.", actions: [Button("Reset filters", { variant: "secondary", icon: "rotate-left", onClick: resetFilters })] }),
   children: KanbanBoard(stages.map(s => KanbanColumn(s.label, { items: scoped.filter(d => d.stage == s.key).map(d => dealCard(d)), tone: s.tone, actions: [IconButton("plus", { label: `New deal in ${s.label}`, variant: "ghost", size: "xs", onClick: () => openNew(s.key) })] })))
 })
 
-tableView = Show(scoped.length > 0, {
+const tableView = Show(scoped.length > 0, {
   fallback: EmptyState("No deals match these filters", { icon: "table-list", description: "Every deal in this quarter is filtered out." }),
   children: DataGrid({
     columns: [
@@ -225,7 +225,7 @@ tableView = Show(scoped.length > 0, {
   })
 })
 
-dealsCard = Card([
+const dealsCard = Card([
   SectionHeader("Deals", { eyebrow: "PIPELINE", subtitle: `${$util.plural(scoped.length, "deal")} in ${qtr.label}${$owner == "all" ? "" : ` · ${repById($owner).name}`}`, status: Pill($committed ? "Committed only" : "All stages", { tone: $committed ? "activating" : "neutral" }) }),
   Tabs([
     TabItem("board", { label: "Board", icon: "table-columns", badge: String(openDeals.length), children: [boardView] }),
@@ -234,17 +234,17 @@ dealsCard = Card([
 ])
 
 // ---- Forecast, leaderboard, activity ---------------------------------------
-inMonth = m => scoped.filter(d => d.close.slice(0, 7) == m && d.stage != "lost")
-monthFull = qtr.months.map(m => $util.sum(inMonth(m).map(d => d.amount)))
-monthWeighted = qtr.months.map(m => Math.round($util.sum(inMonth(m).map(d => d.amount * probOf(d)))))
+const inMonth = m => scoped.filter(d => d.close.slice(0, 7) == m && d.stage != "lost")
+const monthFull = qtr.months.map(m => $util.sum(inMonth(m).map(d => d.amount)))
+const monthWeighted = qtr.months.map(m => Math.round($util.sum(inMonth(m).map(d => d.amount * probOf(d)))))
 
-forecastCard = Card([
+const forecastCard = Card([
   SectionHeader("Forecast by close month", { eyebrow: qtr.label, subtitle: "Weighted commit against full pipeline value" }),
   BarChart(qtr.names, { series: [Series("Weighted", { values: monthWeighted }), Series("Full value", { values: monthFull })], height: 240, yAxisLabel: "USD", ariaLabel: `Forecast for ${qtr.label} by close month, weighted commit against full pipeline value` }),
   Callout("info", { title: `Weighted commit for ${qtr.label}: ${usd(weighted)}`, description: "Advancing a deal on the board lifts its probability and re-cuts these bars.", icon: "wand-magic-sparkles", compact: true })
 ])
 
-leaderboardCard = Card([
+const leaderboardCard = Card([
   SectionHeader("Rep leaderboard", { eyebrow: "QUOTA", subtitle: `Closed won against ${qtr.label} quota` }),
   Table([
     Col("Rep", ranked.map(r => PersonChip(r.name, { role: r.title, avatarSrc: r.avatar }))),
@@ -254,13 +254,13 @@ leaderboardCard = Card([
   ], { striped: true, density: "compact", ariaLabel: "Rep quota attainment" })
 ])
 
-activityCard = Card([
+const activityCard = Card([
   SectionHeader("Team activity", { eyebrow: "FEED", subtitle: "Newest first — every board move lands here", actions: [Button("Log a call", { variant: "ghost", size: "sm", icon: "phone", onClick: logTouch, disabled: openDeals.length == 0 })] }),
   ActivityLog(crm.feed.slice(0, 8), { emptyLabel: "No activity logged yet" })
 ])
 
 // ---- Deal drawer -----------------------------------------------------------
-selected = crm.deals.find(d => d.id == $openId)
+const selected = crm.deals.find(d => d.id == $openId)
 
 function dealDetail(d) {
   const contacts = d.contacts ?? []
@@ -288,7 +288,7 @@ function dealDetail(d) {
   ], { gap: "md" })
 }
 
-dealDrawer = Drawer(selected ? selected.company : "Deal", {
+const dealDrawer = Drawer(selected ? selected.company : "Deal", {
   open: $openId != null, side: "right", width: "520px", onClose: () => { $openId = null },
   children: selected ? [dealDetail(selected)] : [Text("Pick a deal from the board or the table.", { tone: "muted" })],
   footer: selected ? [
@@ -298,7 +298,7 @@ dealDrawer = Drawer(selected ? selected.company : "Deal", {
 })
 
 // ---- New deal modal --------------------------------------------------------
-newDealModal = Modal("New deal", {
+const newDealModal = Modal("New deal", {
   open: $newOpen, size: "md", closeOnBackdrop: true, onClose: () => { $newOpen = false },
   children: [Column([
     FormSection("Account", [

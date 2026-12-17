@@ -5,13 +5,13 @@
 
 import { services, petOptions } from "../data/site.aktion"
 
-$name = ""
-$email = ""
-$message = ""
-$pet = "dog"
-$service = "walking"
-$errors = {}
-$submitted = false
+let $name = ""
+let $email = ""
+let $message = ""
+let $pet = "dog"
+let $service = "walking"
+let $errors = {}
+let $submitted = false
 
 export function ContactPage() {
   return Column([
@@ -43,7 +43,7 @@ function Confirmation() {
   })
 }
 
-serviceItems = services.map(s => SelectItem(s.id, { label: s.name }))
+const serviceItems = services.map(s => SelectItem(s.id, { label: s.name }))
 
 function toItems(options) {
   return options.map(o => SelectItem(o.value, { label: o.label }))

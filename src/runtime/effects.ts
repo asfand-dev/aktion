@@ -245,7 +245,7 @@ export class EffectRunner {
       }
       out.push({
         effectKey: mountKey,
-        label: effectLabel(mounted.decl.name),
+        label: effectLabel(mounted.decl),
         instanceKey: sep >= 0 ? mountKey.slice(0, sep) : null,
         triggers: summariseTriggers(mounted.decl),
         stateDeps,
@@ -397,7 +397,7 @@ export class EffectRunner {
     const sep = mountKey.lastIndexOf(INSTANCE_KEY_SEPARATOR);
     cb({
       effectKey: mountKey,
-      label: effectLabel(decl.name),
+      label: effectLabel(decl),
       instanceKey: sep >= 0 ? mountKey.slice(0, sep) : null,
       phase,
       reason,
@@ -674,13 +674,14 @@ function logCleanupError(
 }
 
 /**
- * Turn the auto-generated effect name (`__effect_L3_C1`) into a friendly
- * label for the DevTools timeline (`effect @ L3:C1`). Falls back to the raw
- * name for anything that doesn't match the generated shape.
+ * Label an effect for the DevTools timeline (`effect @ L3:C1`). The generated
+ * name (`__effect_2`, or `__effect_a1_2` from an imported module) is an
+ * ordinal, so the position comes from the declaration's own `loc`; anything
+ * else falls back to the raw name.
  */
-function effectLabel(name: string): string {
-  const m = /^__effect_L(\d+)_C(\d+)$/.exec(name);
-  return m ? `effect @ L${m[1]}:C${m[2]}` : name;
+function effectLabel(decl: EffectDeclaration): string {
+  const generated = /^__effect_(?:a\d+_)?\d+$/.test(decl.name);
+  return generated && decl.loc ? `effect @ L${decl.loc.line}:C${decl.loc.column}` : decl.name;
 }
 
 /**

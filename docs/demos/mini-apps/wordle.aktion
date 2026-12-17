@@ -14,11 +14,11 @@ function onType(e) {
   else if (k.length == 1 && k.toLowerCase() != k.toUpperCase()) press(k.toUpperCase())
 }
 
-words = ["AUDIO", "BRAVE", "CRANE", "DELTA", "EAGER", "FLAME", "GRADE", "HOUSE", "IVORY", "JOLLY",
+const words = ["AUDIO", "BRAVE", "CRANE", "DELTA", "EAGER", "FLAME", "GRADE", "HOUSE", "IVORY", "JOLLY",
          "KNEEL", "LEMON", "MOUNT", "NOBLE", "OCEAN", "PRIDE", "QUERY", "RIVER", "STORM", "TIGER",
          "ULTRA", "VIVID", "WHALE", "PLANT", "SHINE", "TRACE", "GLOBE", "MERIT", "PEACH", "ROBOT"]
 
-stats = $store({
+const stats = $store({
   persist: "wordle.stats",
   played: 0, won: 0, streak: 0,
   record: (s, didWin) => {
@@ -27,13 +27,13 @@ stats = $store({
   }
 })
 
-$answer = words[Math.floor($util.random() * words.length)]
-$guesses = []     // submitted words (strings)
-$current = ""
-$phase = "playing" // "playing" | "won" | "lost"
-$shake = 0
+let $answer = words[Math.floor($util.random() * words.length)]
+let $guesses = []     // submitted words (strings)
+let $current = ""
+let $phase = "playing" // "playing" | "won" | "lost"
+let $shake = 0
 
-MAX = 6
+const MAX = 6
 
 // Standard Wordle scoring with duplicate handling.
 function score(guess) {
@@ -89,9 +89,9 @@ function newGame() {
   $phase = "playing"
 }
 
-toneFor = st => st == "correct" ? "success" : st == "present" ? "warning" : st == "absent" ? "neutral" : "default"
+const toneFor = st => st == "correct" ? "success" : st == "present" ? "warning" : st == "absent" ? "neutral" : "default"
 
-header = PageHeader("Wordle", {
+const header = PageHeader("Wordle", {
   subtitle: "Guess the five-letter word in six tries",
   badge: Badge(`Streak ${stats.streak}`, { tone: stats.streak > 0 ? "success" : "neutral", icon: "fire" }),
   actions: [Button("New word", { variant: "primary", icon: "rotate-right", size: "sm", onClick: newGame })]
@@ -121,16 +121,16 @@ function rowFor(i) {
   return Grid($util.range(0, 4).map(j => tile("", "")), { columns: 5, gap: "xs", key: `empty-${i}` })
 }
 
-board = Center([Box([Column($util.range(0, MAX - 1).map(i => rowFor(i)), { gap: "xs" })], { maxWidth: "320px" })])
+const board = Center([Box([Column($util.range(0, MAX - 1).map(i => rowFor(i)), { gap: "xs" })], { maxWidth: "320px" })])
 
 function letterKey(c) {
   const st = keyStatus(c)
   return Button(c, { variant: st == "correct" ? "primary" : st == "present" ? "secondary" : "ghost", size: "sm", onClick: () => press(c), disabled: $phase != "playing" })
 }
 
-kbRows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
+const kbRows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
 
-keyboard = Column([
+const keyboard = Column([
   Show($phase == "won", { children: Banner("Brilliant!", { message: `You found ${$answer}.`, tone: "success", icon: "trophy" }) }),
   Show($phase == "lost", { children: Banner("Out of guesses", { message: `The word was ${$answer}.`, tone: "danger", icon: "face-frown" }) }),
   Show($phase == "won", { children: Confetti({ fire: true, count: 90, key: stats.won }) }),
@@ -145,7 +145,7 @@ keyboard = Column([
   ], { gap: "2xs" })])
 ], { gap: "md" })
 
-controls = Stats([
+const controls = Stats([
   StatCard("Played", { value: String(stats.played), icon: "gamepad" }),
   StatCard("Won", { value: String(stats.won), icon: "trophy", tone: "success" }),
   StatCard("Win rate", { value: stats.played > 0 ? $util.percent(stats.won / stats.played) : "—", icon: "percent", tone: "info" })

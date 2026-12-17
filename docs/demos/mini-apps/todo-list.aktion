@@ -4,7 +4,7 @@
 // Uses: $store({ persist, history }), Sortable drag-reorder, $form, SegmentedControl.
 $app(Center([Container([Column([header, addRow, filters, list, footer], { gap: "md" })], { size: "sm" })], { minHeight: "85vh" }))
 
-todos = $store({
+const todos = $store({
   persist: "todo.items",
   history: 50,
   items: [
@@ -20,12 +20,12 @@ todos = $store({
   clearDone: (s) => { s.items = s.items.filter(t => !t.done) }
 })
 
-$filter = "all"
-$draft = ""
+let $filter = "all"
+let $draft = ""
 
-remaining = todos.items.filter(t => !t.done).length
-done = todos.items.length - remaining
-visible = todos.items.filter(t => $filter == "all" ? true : $filter == "active" ? !t.done : t.done)
+const remaining = todos.items.filter(t => !t.done).length
+const done = todos.items.length - remaining
+const visible = todos.items.filter(t => $filter == "all" ? true : $filter == "active" ? !t.done : t.done)
 
 function add() {
   const title = $draft.trim()
@@ -34,7 +34,7 @@ function add() {
   $draft = ""
 }
 
-header = PageHeader("To-do List", {
+const header = PageHeader("To-do List", {
   subtitle: `${remaining} ${$util.plural(remaining, "task")} left`,
   badge: Badge(`${done}/${todos.items.length} done`, { tone: done == todos.items.length && todos.items.length > 0 ? "success" : "neutral" }),
   actions: [
@@ -43,14 +43,14 @@ header = PageHeader("To-do List", {
   ]
 })
 
-addRow = Row([
+const addRow = Row([
   StackItem(OnKeyboard(Input("draft", { placeholder: "What needs doing?", value: $draft }), {
     onKeyDown: (e) => { if (e.key == "Enter") add() }
   }), { grow: 1 }),
   Button("Add", { variant: "primary", icon: "plus", onClick: add, disabled: !$draft.trim() })
 ], { gap: "sm", align: "end" })
 
-filters = Row([
+const filters = Row([
   SegmentedControl(["all", "active", "done"], { value: $filter, onChange: (v) => { $filter = v } }),
   Spacer(),
   Text(`${done} completed`, { variant: "small", tone: "muted" })
@@ -67,7 +67,7 @@ function row(t) {
   })
 }
 
-list = Card([
+const list = Card([
   Show(visible.length > 0, {
     fallback: EmptyState($filter == "done" ? "Nothing completed yet" : "All clear!", {
       icon: $filter == "done" ? "list-check" : "mug-hot",
@@ -84,7 +84,7 @@ list = Card([
   })
 ])
 
-footer = Row([
+const footer = Row([
   Text($filter == "all" ? "Drag to reorder" : "Reordering is available on the “all” filter", { variant: "small", tone: "muted" }),
   Spacer(),
   Button("Clear completed", { variant: "ghost", size: "sm", icon: "broom", onClick: () => todos.clearDone(), disabled: done == 0 })

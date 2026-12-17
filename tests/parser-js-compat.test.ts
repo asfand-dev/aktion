@@ -179,6 +179,8 @@ const BATTERY: Row[] = [
   { construct: "`({ a } = o)`", source: "({ a } = o)\n", outcome: err("Destructuring assignment", 1, 1) },
   { construct: "`a = b = 1`", source: "a = b = 1\n", outcome: err("Chained assignment (`a = b = 1`) is not supported", 1, 7) },
   { construct: "`if ((m = r.exec(s)))`", source: "if ((m = r.exec(s))) {}\n", outcome: err("Assignment inside an expression is not supported", 1, 8) },
+  { construct: "`() => ($x = 1)` (the form Prettier writes)", source: "f = () => ($x = 1)\n", outcome: ok },
+  { construct: "`() => ($x = 1) + 2`", source: "f = () => ($x = 1) + 2\n", outcome: err("Assignment inside an expression is not supported", 1, 15) },
 
   // --- changed: was accepted without an error, or the message changed ---------------
   { construct: "`this.x`", source: "a = this.x\n", outcome: err("`this` is not supported in Aktion", 1, 5) },
