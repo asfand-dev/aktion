@@ -713,7 +713,19 @@ function parse(source, options = {}) {
     }
   }
   attachComments(ctx, statements, 0, ctx.peek().line + 1);
+  if (ctx.sawEffect) numberEffects(statements);
   return openLiteral ? { statements, errors, openLiteral } : { statements, errors };
+}
+function numberEffects(statements) {
+  let ordinal = 0;
+  for (const statement of statements) {
+    walkNode(statement, ({ node }) => {
+      if (node.kind === "EffectDeclaration") {
+        ordinal += 1;
+        node.name = `__effect_${ordinal}`;
+      }
+    });
+  }
 }
 const nodeEndLine = /* @__PURE__ */ new WeakMap();
 const BLOCK_TERMINATED_STATEMENTS = /* @__PURE__ */ new Set([
@@ -1182,9 +1194,11 @@ function parseEffectArguments(ctx, start) {
   }
   skipWhitespace(ctx);
   ctx.expect("Punctuation", ")");
+  ctx.sawEffect = true;
   const decl = {
     kind: "EffectDeclaration",
-    name: `__effect_L${start.line}_C${start.column}`,
+    name: "__effect_0",
+    // renumbered by `numberEffects` once the module is parsed
     triggers,
     body,
     loc: { line: start.line, column: start.column }
@@ -1574,6 +1588,8 @@ class ParserContext {
     this.allowUnsupportedWords = allowUnsupportedWords;
   }
   index = 0;
+  /** Set when an `$effect(...)` declaration was built, so `parse` knows to number them. */
+  sawEffect = false;
   /**
    * Whether newlines are significant, innermost region last: `true` while
    * inside `( … )`, `[ … ]`, an object literal or a destructuring pattern —
@@ -10409,9 +10425,7 @@ function linkProgram(entrySource, entryPath, resolver, options = {}) {
       renamer.renameTopLevel(stmt);
       stripExported(stmt);
       if (multiModule) stampSourceIndex(stmt, index);
-      if (stmt.kind === "EffectDeclaration" && rec.path !== entryPath) {
-        stmt.name = `__effect_a${rec.id}_${stmt.name.replace(/^__effect_/, "")}`;
-      }
+      if (rec.path !== entryPath) prefixEffectNames(stmt, rec.id);
       merged.push(stmt);
     }
   }
@@ -10783,6 +10797,13 @@ function makeRenamer(rec) {
     }
   }
   return { renameTopLevel };
+}
+function prefixEffectNames(root, moduleId) {
+  walkNode(root, ({ node }) => {
+    if (node.kind === "EffectDeclaration") {
+      node.name = `__effect_a${moduleId}_${node.name.replace(/^__effect_/, "")}`;
+    }
+  });
 }
 function componentParamPublicName(param) {
   return param.publicName ?? param.name;

@@ -445,7 +445,7 @@ export interface DestructuringPattern {
  */
 export interface EffectDeclaration {
     kind: "EffectDeclaration";
-    /** Auto-generated name (`__effect_L{line}_C{column}`) — used as a runtime key. */
+    /** Auto-generated name (`__effect_{n}`, the n-th effect of its module in source order) — used as a runtime key. */
     name: string;
     triggers: ReadonlyArray<EffectTrigger>;
     /** Optional rate-limit modifier (`"debounce(N)"` / `"throttle(N)"`). */

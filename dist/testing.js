@@ -696,7 +696,19 @@ function parse(source, options = {}) {
     }
   }
   attachComments(ctx, statements, 0, ctx.peek().line + 1);
+  if (ctx.sawEffect) numberEffects(statements);
   return openLiteral ? { statements, errors, openLiteral } : { statements, errors };
+}
+function numberEffects(statements) {
+  let ordinal = 0;
+  for (const statement of statements) {
+    walkNode(statement, ({ node }) => {
+      if (node.kind === "EffectDeclaration") {
+        ordinal += 1;
+        node.name = `__effect_${ordinal}`;
+      }
+    });
+  }
 }
 const nodeEndLine = /* @__PURE__ */ new WeakMap();
 const BLOCK_TERMINATED_STATEMENTS = /* @__PURE__ */ new Set([
@@ -1165,9 +1177,11 @@ function parseEffectArguments(ctx, start2) {
   }
   skipWhitespace(ctx);
   ctx.expect("Punctuation", ")");
+  ctx.sawEffect = true;
   const decl = {
     kind: "EffectDeclaration",
-    name: `__effect_L${start2.line}_C${start2.column}`,
+    name: "__effect_0",
+    // renumbered by `numberEffects` once the module is parsed
     triggers,
     body,
     loc: { line: start2.line, column: start2.column }
@@ -1551,6 +1565,8 @@ const EOF_TOKEN = { type: "EOF", value: "", line: 0, column: 0 };
 class ParserContext {
   constructor(tokens, comments = [], softNewlines, statementBlocks = false, allowUnsupportedWords = false) {
     __publicField(this, "index", 0);
+    /** Set when an `$effect(...)` declaration was built, so `parse` knows to number them. */
+    __publicField(this, "sawEffect", false);
     /**
      * Whether newlines are significant, innermost region last: `true` while
      * inside `( … )`, `[ … ]`, an object literal or a destructuring pattern —
@@ -11166,9 +11182,7 @@ function linkProgram(entrySource, entryPath, resolver, options = {}) {
       renamer.renameTopLevel(stmt);
       stripExported(stmt);
       if (multiModule) stampSourceIndex(stmt, index);
-      if (stmt.kind === "EffectDeclaration" && rec.path !== entryPath) {
-        stmt.name = `__effect_a${rec.id}_${stmt.name.replace(/^__effect_/, "")}`;
-      }
+      if (rec.path !== entryPath) prefixEffectNames(stmt, rec.id);
       merged.push(stmt);
     }
   }
@@ -11540,6 +11554,13 @@ function makeRenamer(rec) {
     }
   }
   return { renameTopLevel };
+}
+function prefixEffectNames(root, moduleId) {
+  walkNode(root, ({ node }) => {
+    if (node.kind === "EffectDeclaration") {
+      node.name = `__effect_a${moduleId}_${node.name.replace(/^__effect_/, "")}`;
+    }
+  });
 }
 function isUrl(spec) {
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(spec);
@@ -55567,7 +55588,7 @@ class EffectRunner {
       }
       out.push({
         effectKey: mountKey,
-        label: effectLabel(mounted2.decl.name),
+        label: effectLabel(mounted2.decl),
         instanceKey: sep >= 0 ? mountKey.slice(0, sep) : null,
         triggers: summariseTriggers(mounted2.decl),
         stateDeps,
@@ -55678,7 +55699,7 @@ class EffectRunner {
     const sep = mountKey.lastIndexOf(INSTANCE_KEY_SEPARATOR);
     cb({
       effectKey: mountKey,
-      label: effectLabel(decl.name),
+      label: effectLabel(decl),
       instanceKey: sep >= 0 ? mountKey.slice(0, sep) : null,
       phase,
       reason,
@@ -55877,9 +55898,9 @@ function logCleanupError(ctx, name, decl, err) {
     message: `[aktion] cleanup for effect "${name}" threw`
   });
 }
-function effectLabel(name) {
-  const m = /^__effect_L(\d+)_C(\d+)$/.exec(name);
-  return m ? `effect @ L${m[1]}:C${m[2]}` : name;
+function effectLabel(decl) {
+  const generated = /^__effect_(?:a\d+_)?\d+$/.test(decl.name);
+  return generated && decl.loc ? `effect @ L${decl.loc.line}:C${decl.loc.column}` : decl.name;
 }
 function summariseTriggers(decl) {
   const parts = decl.triggers.map((t) => {

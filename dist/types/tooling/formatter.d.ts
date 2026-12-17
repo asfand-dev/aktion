@@ -64,9 +64,7 @@ export interface FormatResult {
 /**
  * Canonical JSON of a parsed program, used to decide whether two parses are
  * the same program. Layout-only keys (positions, comments) are dropped and
- * object keys are sorted; the position-derived name of an `$effect`
- * (`__effect_L{line}_C{column}`) is normalised. Numbers `JSON.stringify`
- * would conflate (`-0`, `NaN`, `±Infinity`) get their own markers, and a
+ * object keys are sorted. Numbers `JSON.stringify` would conflate (`-0`, `NaN`, `±Infinity`) get their own markers, and a
  * for-of / for-in head without a keyword counts as `let`, which is what the
  * printer writes for it.
  *
