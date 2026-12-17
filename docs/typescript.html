@@ -597,6 +597,16 @@ export default [
         second needs <code>eslint-plugin-unicorn</code>; without it, add a block
         after the preset that turns <code>unicorn/switch-case-braces</code> off.
       </p>
+      <p>
+        A config that keys its rule blocks by extension, XO for one, needs
+        <code>withAktion</code> instead: <code>export default withAktion(xo)</code>
+        adds <code>**/*.aktion</code> to the source blocks of the config you pass,
+        appends an Aktion block (parser, <code>aktionGlobals</code>, the rule
+        turn-offs) and, unless you pass <code>{ modules: false }</code>, this same
+        preset for <code>.aktion.ts</code> and <code>.aktion.js</code>. The README&rsquo;s
+        <a href="https://github.com/asfand-dev/aktion#withaktion-extend-the-config-you-already-have">ESLint integration</a>
+        section lists what it changes.
+      </p>
 
       <h2 id="install">Install &amp; tsconfig</h2>
       <p>
@@ -677,7 +687,7 @@ export default [
           <tr><td><code>aktion-runtime/devtools</code></td><td>The DevTools backend and in-page panel. See <a href="devtools.html">DevTools</a>.</td></tr>
           <tr><td><code>aktion-runtime/coverage</code></td><td>The DOM&#8209;free <code>coverage</code> API &mdash; the lines, functions and branches of Aktion source the interpreter reached &mdash; sharing one session with <code>aktion-runtime/test</code>, for a Vitest <code>globalSetup</code> or a Node script. See <a href="testing.html">Testing</a>.</td></tr>
           <tr><td><code>aktion-runtime/language</code></td><td>DOM&#8209;free language + tooling surface: diagnostics, completions, hover, navigation, semantic tokens, signature help, <code>formatProgram</code>.</td></tr>
-          <tr><td><code>aktion-runtime/eslint</code></td><td>The ESLint processor and presets: <code>configs.recommended</code> for <code>.aktion</code> files, <code>aktionTypeScriptConfig</code> and the <code>aktion/props-literal</code> and <code>aktion/router-literal</code> rules for <code>.aktion.ts</code> / <code>.aktion.js</code> &mdash; see <a href="#aktion-ts-eslint">Linting</a>.</td></tr>
+          <tr><td><code>aktion-runtime/eslint</code></td><td>The ESLint processor, presets and the <code>withAktion</code> helper: <code>configs.recommended</code> for <code>.aktion</code> files, <code>aktionTypeScriptConfig</code> and the <code>aktion/props-literal</code> and <code>aktion/router-literal</code> rules for <code>.aktion.ts</code> / <code>.aktion.js</code> &mdash; see <a href="#aktion-ts-eslint">Linting</a>.</td></tr>
           <tr><td><code>aktion-runtime/vite</code></td><td>The Vite plugin for <code>.aktion</code>, <code>.aktion.ts</code> and <code>.aktion.js</code> modules (default export), the compile helpers, the TypeScript frontend and <code>emitAktionDeclarations</code>.</td></tr>
           <tr><td><code>aktion-runtime/dsl</code></td><td><em>Types only.</em> Every built-in component, hook and namespace, for <code>.aktion.ts</code> modules &mdash; see <a href="#aktion-dsl">above</a>.</td></tr>
           <tr><td><code>aktion-runtime/dsl-globals</code></td><td><em>Types only.</em> The same names declared ambiently, for a tsconfig without the DOM lib.</td></tr>

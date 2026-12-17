@@ -243,9 +243,7 @@ describe("repo .aktion programs: how formatProgram treats the corpus", () => {
         if (["loc", "leadingComments", "trailingComments", "innerComments"].includes(key)) continue;
         const item = key === "declaration" && isForHead ? node[key] ?? "let" : node[key];
         if (item === undefined) continue;
-        out[key] = key === "name" && node.kind === "EffectDeclaration" && typeof item === "string"
-          ? item.replace(/_L\d+_C\d+$/, "")
-          : canonical(item);
+        out[key] = canonical(item);
       }
       return out;
     };
