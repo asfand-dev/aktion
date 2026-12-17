@@ -7,4 +7,6 @@ site
 .idea
 .vscode
 coverage
-_docs/
+_docs
+scratch-*.spec.ts
+vitest.scratch.config.ts
