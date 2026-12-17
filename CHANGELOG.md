@@ -29,6 +29,13 @@ Each entry is dated and summarises what was added, changed, or fixed.
 - The deployment guide has a new **Privacy & self-hosting** section listing every outside host the library can contact (icons, theme fonts, generated avatars, maps, a CDN-hosted bundle) and how to avoid each one.
 - The `create-aktion` and `aktion-language-server` packages now ship the MIT licence file.
 
+### `withAktion`: Lint `.aktion` Files With The ESLint Config You Already Have
+
+- `aktion-runtime/eslint` now exports `withAktion(config, options?)`. Shared configs such as XO key their rule blocks by file extension, so a static `**/*.aktion` block in a shareable config applied none of their rules. `withAktion` instead adds `**/*.aktion` to your JavaScript and TypeScript blocks (a block scoped to `tests/**` stays scoped to it) and appends one Aktion block with your parser, the runtime's globals, and the rule turn-offs Aktion needs. Pass `{ globals }` for host globals such as `window`, `{ rules }` for the last word, `{ parser }` when your config has no `typescript-eslint` parser, and `{ modules: false }` to leave `.aktion.ts` and `.aktion.js` alone.
+- Rules that need type information are switched off for `.aktion` files, the checks `typescript-eslint` leaves to the compiler (`no-undef`, `no-const-assign`, …) are switched back on, Node-only names such as `process` are undefined, and import sorters (`import-x/order`, `import/order`) are off because import order is link order. These are also exported as `aktionCompilerCheckRules` and `aktionLinkOrderRules`.
+- Checked against `route`, `params`, `outlet`, `children`, `slots` and `cleanup` being missing from the exported globals: they are all in `aktionGlobals` (since 0.10.0), and a new test fails if one goes missing again.
+- The README's ESLint section describes the helper and what it changes.
+
 ## [0.12.2](https://github.com/asfand-dev/aktion/compare/v0.12.1...v0.12.2) (2026-12-04)
 
 
