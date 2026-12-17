@@ -106,7 +106,7 @@
         config keys are optional, but a form without <code>values</code> has nothing
         to hold and a form without <code>rules</code> is always valid.
       </p>
-<pre><code>signup = $form({
+<pre><code>const signup = $form({
   values: { email: "", password: "" },   // the initial snapshot — also what reset() restores
   rules: {
     email:    [$util.rules.required(), $util.rules.email()],
@@ -133,9 +133,9 @@
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; submit it empty, then fix one field at a time</span>
-<pre><code>$welcome = ""
+<pre><code>let $welcome = ""
 
-signup = $form({
+const signup = $form({
   values: { email: "", password: "" },
   rules: {
     email:    [$util.rules.required(), $util.rules.email()],
@@ -193,7 +193,7 @@ $app(Column([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; the error appears on blur, then clears as you type</span>
-<pre><code>contact = $form({
+<pre><code>const contact = $form({
   values: { email: "", note: "" },
   rules: { email: [$util.rules.required(), $util.rules.email()] }
 })
@@ -281,7 +281,7 @@ $app(Column([
         flight, and a result that resolves after the user has edited the field again
         is discarded rather than written.
       </p>
-<pre><code>signup = $form({
+<pre><code>const signup = $form({
   values: { handle: "" },
   rules: {
     handle: [
@@ -351,7 +351,7 @@ $app(Column([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; press Submit to raise the summary</span>
-<pre><code>signup = $form({
+<pre><code>const signup = $form({
   values: { email: "", password: "" },
   rules: {
     email:    [$util.rules.required(), $util.rules.email()],
@@ -423,13 +423,13 @@ $app(Column([
         <code>return</code> is what keeps <code>submitting</code> true for the whole
         round trip, so the button state needs no extra flag of its own.
       </p>
-<pre><code>createUser = $mutation({
+<pre><code>const createUser = $mutation({
   url: "https://api.example.com/users",
   method: "POST",
   invalidates: ["users"]                 // refetch any $query keyed "users"
 })
 
-signup = $form({
+const signup = $form({
   values: { name: "", email: "" },
   rules: {
     name:  [$util.rules.required()],
@@ -471,9 +471,9 @@ $app(Column([
         makes it the right flag for a &ldquo;Discard&rdquo; button and for an
         unsaved&#8209;changes guard.
       </p>
-<pre><code>$saved = false
+<pre><code>let $saved = false
 
-feedback = $form({
+const feedback = $form({
   values: { subject: "", body: "" },
   rules: { subject: [$util.rules.required()] },
   onSubmit: (v) =&gt; {
@@ -553,7 +553,7 @@ $app(Column([
         <code>error</code>. Wrap each control in <code>FormControl</code> so the
         label is associated for you.
       </p>
-<pre><code>login = $form({
+<pre><code>const login = $form({
   values: { email: "", password: "" },
   rules: {
     email:    [$util.rules.required(), $util.rules.email()],
@@ -561,7 +561,7 @@ $app(Column([
   },
   onSubmit: (v) =&gt; { $signedIn = v.email }
 })
-$signedIn = ""
+let $signedIn = ""
 
 $app(Form({
   onSubmit: () =&gt; login.handleSubmit(),   // fires on Enter and on the submit Button
@@ -642,7 +642,7 @@ $app(Form({
         either: bind a plain atom and you are done, and the same two&#8209;way
         binding applies.
       </p>
-<pre><code>$note = ""
+<pre><code>let $note = ""
 $app(Column([
   TextArea("note", { label: "Quick note", rows: 3, value: $note }),
   Text(`${$note.length} / 280 characters`, { variant: "small", tone: "muted" }),

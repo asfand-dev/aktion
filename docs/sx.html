@@ -821,7 +821,7 @@ Button("Glow", { sx: { hover: { glow: true }, focus: { border: true } } })</code
         false <code>Show</code> with no fallback still renders nothing rather than an empty
         padded box.
       </p>
-<pre><code>$open = false
+<pre><code>let $open = false
 $app(Column([
   Show($open, [Card([Text("Hosted in a span, so the padding and border render.")])], Text("Nothing yet."), {
     sx: { p: "lg", bg: "surface-muted", radius: "lg" }

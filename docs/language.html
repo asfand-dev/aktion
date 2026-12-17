@@ -133,9 +133,9 @@
         <span class="lay-demo-label">Live</span>
 <pre><code>$app(Column([header, body]))
 
-header = PageHeader("Project Atlas", { subtitle: "Forward references resolve fine" })
+const header = PageHeader("Project Atlas", { subtitle: "Forward references resolve fine" })
 
-body = Card([
+const body = Card([
   CardHeader("Overview"),
   Text("$app(...) is called first; header and body are defined below it.")
 ])</code></pre>
@@ -172,7 +172,7 @@ body = Card([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$count = 0
+<pre><code>let $count = 0
 function inc() { $count = $count + 1 }
 $app(Column([
   Text(`Count: ${$count}`, { variant: "large-heavy" }),
@@ -391,8 +391,8 @@ function Panel() {
       </ul>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$value = 42
-tone = $value &gt; 0 ? "success" : ($value &lt; 0 ? "danger" : "neutral")
+<pre><code>let $value = 42
+const tone = $value &gt; 0 ? "success" : ($value &lt; 0 ? "danger" : "neutral")
 $app(Column([
   Badge(`value is ${$value}`, { tone: tone }),
   Button("Flip sign", { onClick: () =&gt; { $value = -$value } })
@@ -411,12 +411,12 @@ $app(Column([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$people = [
+<pre><code>let $people = [
   { name: "Ada Lovelace", role: "Engineer" },
   { name: "Alan Turing", role: "Researcher" },
   { name: "Grace Hopper", role: "Admiral" }
 ]
-cards = $people.map(p =&gt; Card([
+const cards = $people.map(p =&gt; Card([
   Text(p.name, { variant: "large-heavy" }),
   Text(p.role, { tone: "muted" })
 ]))
@@ -495,9 +495,9 @@ rows   = for (let r of data) { Row(r) }      // use data.map(r => Row(r))</code>
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$prices = [12, 8, 30, 5]
-total = $util.sum($prices)
-count = $util.count($prices)
+<pre><code>let $prices = [12, 8, 30, 5]
+const total = $util.sum($prices)
+const count = $util.count($prices)
 $app(Column([
   Text(`${count} ${$util.plural(count, "item", "items")}, total ${total}`, { variant: "large-heavy" }),
   Row($util.range(1, count).map(n =&gt; Badge(`#${n}`, { tone: "primary" })), { gap: "sm" })
@@ -531,7 +531,7 @@ function remove(id) {
   if (confirm("Delete this item?")) $items = $items.filter(x =&gt; x.id != id)
 }
 
-id = crypto.randomUUID()</code></pre>
+const id = crypto.randomUUID()</code></pre>
       <p>
         Your own declarations and built-in components always win over a
         same-named global &mdash; the passthrough only fills names you have not
@@ -629,7 +629,7 @@ Tags("new", "sale", "eco")   // labels is ["new", "sale", "eco"]</code></pre>
         blank lines are ignored.
       </p>
 <pre><code>// A line comment
-$count = 0 // trailing comment on a statement
+let $count = 0 // trailing comment on a statement
 
 /* A block comment
    spanning several lines. */

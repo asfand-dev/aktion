@@ -205,7 +205,7 @@
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$now = 0
+<pre><code>let $now = 0
 $effect(() =&gt; {
   let id = setInterval(() =&gt; { $now = $util.now() }, 1000)
   cleanup(() =&gt; clearInterval(id))
@@ -221,7 +221,7 @@ $app(Column([ Text(`Ticks: ${$now}`) ]))</code></pre>
         atoms you watch plus a <code>"debounce(N)"</code> so keystrokes
         don&rsquo;t flood the network:
       </p>
-<pre><code>$query = ""
+<pre><code>let $query = ""
 
 $effect(() =&gt; {
   $results = $http({
@@ -237,16 +237,16 @@ $effect(() =&gt; {
         fires every time the request settles, so you can refetch the list from
         the write resource directly.
       </p>
-<pre><code>$orders = $http({ url: "https://api.example.com/orders" })
+<pre><code>let $orders = $http({ url: "https://api.example.com/orders" })
 
-$create = $http({ url: "https://api.example.com/orders", method: "POST", body: { name: $name } })
+let $create = $http({ url: "https://api.example.com/orders", method: "POST", body: { name: $name } })
 $create.onDone = () =&gt; { $orders.refetch() }</code></pre>
 
       <h2 id="recipes">Recipes</h2>
 
       <h3 id="react-to-multiple-atoms">React to multiple atoms</h3>
-<pre><code>$query = ""
-$page  = 1
+<pre><code>let $query = ""
+let $page  = 1
 
 $effect(() =&gt; {
   $results = $http({
@@ -261,7 +261,7 @@ $effect(() =&gt; {
 }, ["every(30000)"])</code></pre>
 
       <h3 id="autosave-a-draft">Autosave a draft</h3>
-<pre><code>$draft = ""
+<pre><code>let $draft = ""
 
 $effect(() =&gt; {
   $save = $http({
@@ -306,7 +306,7 @@ $effect(() =&gt; {
 }, ["mount"])</code></pre>
 
       <h3 id="debounced-restart-with-an-imperative-timer">Debounced restart with an imperative timer</h3>
-<pre><code>$searchTimer = null
+<pre><code>let $searchTimer = null
 
 function onType(q) {
   clearTimeout($searchTimer)
@@ -358,7 +358,7 @@ function onType(q) {
         <code>.messages</code>), and tear themselves down on re&#8209;plan or
         disconnect &mdash; no manual <code>cleanup(fn)</code> required.
       </p>
-<pre><code>$feed = $socket({ url: "wss://example.com/live" })
+<pre><code>let $feed = $socket({ url: "wss://example.com/live" })
 // react to pushes:
 $effect(() =&gt; { if ($feed.last) $items = [...$items, $feed.last] }, [$feed.last])</code></pre>
       <p>

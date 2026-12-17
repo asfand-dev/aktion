@@ -152,8 +152,8 @@ export function $useToggle() {            // a hook ($-prefixed)
   return { on: $on, toggle: () =&gt; { $on = !$on } }
 }
 
-export $count = 0                         // a reactive atom
-export accent = "var(--rui-primary)"      // a plain binding</code></pre>
+export let $count = 0                         // a reactive atom
+export const accent = "var(--rui-primary)"      // a plain binding</code></pre>
       <p>
         <code>export</code> of a destructuring declaration is not supported &mdash;
         export each binding inline, or list the names it declares (below).
@@ -290,7 +290,7 @@ $app(Column([Svg(logo, "0 0 24 24"), Image(hero, "The hero banner")]))</code></p
         scenes. Only the names you <code>import</code> cross the boundary.
       </p>
 <pre><code>// Button.aktion
-icon = "bolt"                              // private to this file
+let icon = "bolt"                              // private to this file
 export function PrimaryButton({ label, onClick }) {
   return Button(label, { variant: "primary", icon: icon, onClick: onClick })
 }
@@ -331,7 +331,7 @@ $app(Column([
           </div>
           <div class="mf-file">
             <span class="mf-file-name"><i class="fa-solid fa-file-code"></i> store.aktion</span>
-<pre data-file="store.aktion"><code>export $count = 0
+<pre data-file="store.aktion"><code>export let $count = 0
 
 export function increment() {
   $count = $count + 1

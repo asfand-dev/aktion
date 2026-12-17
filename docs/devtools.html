@@ -259,9 +259,9 @@ if (new URLSearchParams(location.search).has("debug")) openDevtools();</code></p
 
       <div class="lay-demo" data-devtools-label="Docs demo app">
         <span class="lay-demo-label">Live &mdash; the program the panel inspects</span>
-<pre><code>$count = 0
-$seconds = 0
-$user = { name: "Ada", role: "engineer", prefs: { notify: true } }
+<pre><code>let $count = 0
+let $seconds = 0
+let $user = { name: "Ada", role: "engineer", prefs: { notify: true } }
 
 // An interval effect: one `run` per second, so the timeline fills live.
 $effect(() =&gt; { $seconds = $seconds + 1 }, ["every(1000)"])

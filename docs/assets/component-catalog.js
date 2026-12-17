@@ -746,25 +746,25 @@ export const SAMPLES = {
 ], { showArrow: true }))`,
   "Modal": `$app(dialog, openBtn)
 
-dialog = Modal("Delete project", { open: $confirmOpen, children: [
+const dialog = Modal("Delete project", { open: $confirmOpen, children: [
   Text("Atlas API and its 3 environments will be removed permanently.")
 ], size: "sm", footer: [
   Button("Cancel", { variant: "ghost", size: "small", onClick: () => { $confirmOpen = false } }),
   Button("Delete", { variant: "primary", size: "small", onClick: () => { $confirmOpen = false } })
 ]})
 
-openBtn = Button("Delete project", { variant: "ghost", onClick: () => { $confirmOpen = true } })
+const openBtn = Button("Delete project", { variant: "ghost", onClick: () => { $confirmOpen = true } })
 
-$confirmOpen = false`,
+let $confirmOpen = false`,
   "Drawer": `$app(drawer, openBtn)
 
-drawer = Drawer("Filter results", { open: $filtersOpen, children: [
+const drawer = Drawer("Filter results", { open: $filtersOpen, children: [
   Text("Narrow the list by status, owner, and date.")
 ], side: "right", width: "360px" })
 
-openBtn = Button("Open filters", { variant: "primary", onClick: () => { $filtersOpen = true } })
+const openBtn = Button("Open filters", { variant: "primary", onClick: () => { $filtersOpen = true } })
 
-$filtersOpen = true`,
+let $filtersOpen = true`,
   "Steps": `$app(Steps([
   {title: "Sign up", details: "Free", active: false},
   {title: "Verify",  details: "Email link", active: true},
@@ -973,9 +973,9 @@ $filtersOpen = true`,
 ], { title: "On this page" }))`,
 
   /* ── Forms ─────────────────────────────────────────────── */
-  "Form": `$email = ""
-$plan = "pro"
-submit = Button("Save", { variant: "primary", type: "submit" })
+  "Form": `let $email = ""
+let $plan = "pro"
+const submit = Button("Save", { variant: "primary", type: "submit" })
 $app(Form("profile", { buttons: submit, fields: [
   FormControl("Email", { control: Input("email", { placeholder: "you@example.com", type: "email", value: $email }) }),
   FormControl("Plan",  { control: Select("plan", { items: [
@@ -1009,7 +1009,7 @@ $app(Form("profile", { buttons: submit, fields: [
   ],
   { title: "Please fix the following before continuing" }
 ))`,
-  "RequirementList": `$password = "hunter"
+  "RequirementList": `let $password = "hunter"
 function rules(value) {
   return [
     {label: "At least 8 characters",  met: value.length >= 8},
@@ -1022,18 +1022,18 @@ $app(Stack([
   Input("pw", { label: "Password", value: $password }),
   RequirementList(rules($password), { title: "Your password must:" })
 ], { gap: "md" }))`,
-  "Input": `$name = ""
-$email = ""
+  "Input": `let $name = ""
+let $email = ""
 $app(Stack([
   FormControl("Name",  { control: Input("name",  { placeholder: "Your name", type: "text", value: $name }) }),
   FormControl("Email", { control: Input("email", { placeholder: "you@example.com", type: "email", value: $email }) })
 ]))`,
-  "TextArea": `$notes = ""
+  "TextArea": `let $notes = ""
 $app(FormControl(
   "Notes",
   { control: TextArea("notes", { placeholder: "Add a few sentences…", rows: 4, value: $notes }) }
 ))`,
-  "PasswordInput": `$pw = "correct-horse-9"
+  "PasswordInput": `let $pw = "correct-horse-9"
 $app(PasswordInput("pw", {
   value: $pw,
   label: "Password",
@@ -1041,9 +1041,9 @@ $app(PasswordInput("pw", {
   strengthMeter: true,
   autocomplete: "new-password"
 }))`,
-  "MaskedInput": `$phone = ""
+  "MaskedInput": `let $phone = ""
 $app(MaskedInput("phone", { mask: "(999) 999-9999", value: $phone, placeholder: "(415) 555-0114", label: "Phone number" }))`,
-  "MentionInput": `$note = "Heads up @"
+  "MentionInput": `let $note = "Heads up @"
 $app(MentionInput("note",
   { people: [
     {name: "Ada Lovelace",   handle: "ada",   role: "Engineering"},
@@ -1051,22 +1051,22 @@ $app(MentionInput("note",
     {name: "Grace Hopper",   handle: "grace", role: "Compilers"}
   ],
   value: $note, placeholder: "Type @ to mention someone…" }))`,
-  "TagInput": `$tags = ["streaming", "ui", "library"]
+  "TagInput": `let $tags = ["streaming", "ui", "library"]
 $app(TagInput("tags", { value: $tags, placeholder: "Add a tag and press Enter", label: "Tags", max: 8 }))`,
-  "Select": `$plan = "pro"
+  "Select": `let $plan = "pro"
 $app(FormControl("Plan", { control: Select("plan", { items: [
   SelectItem("free", { label: "Free" }),
   SelectItem("pro",  { label: "Pro" }),
   SelectItem("team", { label: "Team" })
 ], placeholder: "Pick a plan", value: $plan }) }))`,
-  "SelectItem": `$size = "m"
+  "SelectItem": `let $size = "m"
 $app(FormControl("Size", { control: Select("size", { items: [
   SelectItem("s", { label: "Small" }),
   SelectItem("m", { label: "Medium" }),
   SelectItem("l", { label: "Large" })
 ], value: $size }) }))`,
-  "Combobox": `$country = "us"
-countries = [
+  "Combobox": `let $country = "us"
+const countries = [
   SelectItem("us", { label: "United States" }),
   SelectItem("uk", { label: "United Kingdom" }),
   SelectItem("ca", { label: "Canada" }),
@@ -1075,7 +1075,7 @@ countries = [
   SelectItem("jp", { label: "Japan" })
 ]
 $app(Combobox("country", { items: countries, value: $country, placeholder: "Search countries…", open: true }))`,
-  "MultiSelect": `$picks = ["ts"]
+  "MultiSelect": `let $picks = ["ts"]
 $app(Stack([
   Text("Pick languages", { variant: "small" }),
   MultiSelect("langs",
@@ -1083,28 +1083,28 @@ $app(Stack([
      SelectItem("py", { label: "Python" }),      SelectItem("rs", { label: "Rust" })],
     value: $picks, placeholder: "Pick languages", open: true })
 ]))`,
-  "Checkbox": `$accepted = true
+  "Checkbox": `let $accepted = true
 $app(Checkbox("accept", { label: "I agree to the Terms of Service", value: $accepted }))`,
-  "CheckBoxGroup": `$alerts = {email: true, sms: false, push: true}
+  "CheckBoxGroup": `let $alerts = {email: true, sms: false, push: true}
 $app(CheckBoxGroup("alerts", { items: [
   CheckBoxItem("Email", { name: "email", description: "Major product updates",  defaultChecked: true }),
   CheckBoxItem("SMS",   { name: "sms",   description: "Critical alerts only",   defaultChecked: false }),
   CheckBoxItem("Push",  { name: "push",  description: "Real-time notifications", defaultChecked: true })
 ], value: $alerts }))`,
-  "CheckBoxItem": `$alerts = {email: true, sms: false}
+  "CheckBoxItem": `let $alerts = {email: true, sms: false}
 $app(CheckBoxGroup("alerts", { items: [
   CheckBoxItem("Email", { name: "email", description: "Major product updates", defaultChecked: true }),
   CheckBoxItem("SMS",   { name: "sms",   description: "Critical alerts only",  defaultChecked: false })
 ], value: $alerts }))`,
-  "Radio": `$ship = "standard"
+  "Radio": `let $ship = "standard"
 $app(Radio("ship", { label: "Shipping method", items: [
   SelectItem("standard",  { label: "Standard — 5 business days, free" }),
   SelectItem("express",   { label: "Express — 2 business days, $12" }),
   SelectItem("overnight", { label: "Overnight — $29" })
 ], value: $ship }))`,
-  "Switch": `$notify = true
+  "Switch": `let $notify = true
 $app(Switch("notify", { label: "Email notifications", value: $notify, description: "Receive product updates" }))`,
-  "ToggleGroup": `$view = "list"
+  "ToggleGroup": `let $view = "list"
 $app(ToggleGroup("view", { items: [
   ["list",  "List",  "list"],
   ["grid",  "Grid",  "grip"],
@@ -1140,23 +1140,23 @@ $app(ToggleGroup("view", { items: [
     label: "Workspace URL", suffix: ".aktion.app", hint: "Lowercase letters, digits, and dashes."
   })
 ], { gap: "md" }))`,
-  "SearchBar": `$q = ""
+  "SearchBar": `let $q = ""
 $app(SearchBar("q", { placeholder: "Search the catalog…", value: $q }))`,
-  "Slider": `$volume = 60
+  "Slider": `let $volume = 60
 $app(Slider("vol", { min: 0, max: 100, step: 5, value: $volume, label: "Volume", showValue: true }))`,
-  "NumberInput": `$qty = 2
+  "NumberInput": `let $qty = 2
 $app(FormControl("Quantity", { control: NumberInput("qty", { value: $qty, min: 1, max: 99, step: 1 }) }))`,
-  "ColorPicker": `$brand = "#6366f1"
+  "ColorPicker": `let $brand = "#6366f1"
 $app(ColorPicker("brand", { value: $brand, label: "Brand colour",
   swatches: ["#6366f1", "#10b981", "#f59e0b", "#ef4444", "#06b6d4", "#8b5cf6"] }))`,
-  "DatePicker": `$date = "2026-06-01"
+  "DatePicker": `let $date = "2026-06-01"
 $app(DatePicker("date", { value: $date, placeholder: "Pick a date", min: "2026-01-01", max: "2026-12-31" }))`,
-  "DateRangePicker": `$from = "2026-05-01"
-$to   = "2026-05-15"
+  "DateRangePicker": `let $from = "2026-05-01"
+let $to   = "2026-05-15"
 $app(DateRangePicker("range", { from: $from, to: $to, label: "Reporting window" }))`,
-  "TimePicker": `$time = "09:30"
+  "TimePicker": `let $time = "09:30"
 $app(TimePicker("time", { value: $time, label: "Meeting time" }))`,
-  "DateTimePicker": `$when = "2026-05-17T14:30"
+  "DateTimePicker": `let $when = "2026-05-17T14:30"
 $app(DateTimePicker("when", { value: $when, label: "Launch window" }))`,
   "FileUpload": `$app(FileUpload(
   "avatar",
@@ -1165,9 +1165,9 @@ $app(DateTimePicker("when", { value: $when, label: "Launch window" }))`,
   accept: "image/*",
   multiple: false }
 ))`,
-  "PinInput": `$pin = ""
+  "PinInput": `let $pin = ""
 $app(PinInput("pin", { length: 4, value: $pin, type: "numeric" }))`,
-  "MultiStepForm": `$step = 0
+  "MultiStepForm": `let $step = 0
 $app(MultiStepForm([
   {title: "Account", details: "Email & password",
     content: [FormControl("Email", { control: Input("email", { placeholder: "you@example.com", type: "email" }) })]},
@@ -1176,18 +1176,18 @@ $app(MultiStepForm([
   {title: "Done",    details: "Review",
     content: [Banner("Almost there", { description: "Click Submit to finish.", icon: "circle-info", tone: "success" })]}
 ], { current: $step, stepsLayout: "column" }))`,
-  "SegmentedControl": `$view = "grid"
+  "SegmentedControl": `let $view = "grid"
 $app(Stack([
   SegmentedControl(["grid", "list", "board"], { value: $view, onChange: (v) => { $view = v } }),
   Text("Selected view: " + $view, { tone: "muted" })
 ], { gap: "md" }))`,
-  "QuantityStepper": `$qty = 1
+  "QuantityStepper": `let $qty = 1
 $app(Stack([
   QuantityStepper($qty, { min: 1, max: 9, onChange: (n) => { $qty = n } }),
   Text("Quantity: " + $qty, { tone: "muted" })
 ], { gap: "md" }))`,
-  "VariantSelector": `$size = "m"
-$color = "indigo"
+  "VariantSelector": `let $size = "m"
+let $color = "indigo"
 $app(Stack([
   VariantSelector(["s", "m", "l", "xl"], { value: $size, kind: "pill", label: "Size", onChange: (v) => { $size = v } }),
   VariantSelector([
@@ -1204,7 +1204,7 @@ $app(Stack([
   Swatch("Skyline",  { background: "linear-gradient(160deg, #0f172a, #1e3a8a)", foreground: "#bae6fd", colors: ["#38bdf8", "#818cf8", "#0ea5e9"] }),
   Swatch("Brand",    { background: "linear-gradient(120deg, #6366f1, #8b5cf6 45%, #ec4899)", foreground: "#ffffff", colors: ["#ffffff", "#fde68a", "#fbcfe8"] })
 ], { minChildWidth: "160px", gap: "md" }))`,
-  "DrawingCanvas": `$strokes = 0
+  "DrawingCanvas": `let $strokes = 0
 $app(Stack([
   DrawingCanvas({ width: 320, height: 180, color: "#6366f1", lineWidth: 3, onChange: (n) => { $strokes = n } }),
   Text("Strokes: " + $strokes, { tone: "muted" })
@@ -1213,7 +1213,7 @@ $app(Stack([
   Text("Sign below:", { variant: "small", tone: "muted" }),
   SignaturePad({ width: 360, height: 150, onChange: (png) => $toast.show(png ? "Captured" : "Cleared") })
 ], { gap: "sm" }))`,
-  "ReactionPicker": `$reactions = [
+  "ReactionPicker": `let $reactions = [
   { emoji: "👍", count: 12, active: true },
   { emoji: "❤️", count: 4 },
   { emoji: "🎉", count: 7 },
@@ -1228,7 +1228,7 @@ $app(ReactionPicker($reactions, {
   Col("Name",  { values: ["Ada", "Linus", "Grace"] }),
   Col("Score", { values: [98, 92, 96], align: "right", format: "number" })
 ], { title: "Top 3", density: "compact", striped: true }))`,
-  "Col": `$rows = [
+  "Col": `let $rows = [
   { name: "Ada Lovelace",   team: "Compilers", active: true },
   { name: "Grace Hopper",   team: "Apollo",    active: false },
   { name: "Linus Torvalds", team: "Kernel",    active: true }
@@ -1238,18 +1238,18 @@ $app(Table([
   Col("Team", $rows.team, { headerTooltip: "Owning team" }),
   Col("Status", $rows.map(r => Badge(r.active ? "Active" : "Paused", { tone: r.active ? "success" : "neutral" })))
 ]))`,
-  "DataGrid": `$page = 1
-$sort = { key: "Score", direction: "desc" }
-$selectedIds = []
-$search = ""
+  "DataGrid": `let $page = 1
+let $sort = { key: "Score", direction: "desc" }
+let $selectedIds = []
+let $search = ""
 
-basic = DataGrid([
+const basic = DataGrid([
   Col("Name",  { values: ["Ada Lovelace", "Grace Hopper", "Linus Torvalds", "Margaret Hamilton"], sortable: true, filterable: true }),
   Col("Team",  { values: ["Compilers", "Apollo", "Kernel", "Apollo"], sortable: true, filterable: true }),
   Col("Score", { values: [98, 96, 92, 94], align: "right", format: "number", sortable: true })
 ], { rowIds: [1, 2, 3, 4], caption: "Top contributors", sort: $sort, selectedIds: $selectedIds, selectable: true, page: $page, perPage: 3 })
 
-advanced = DataGrid([
+const advanced = DataGrid([
   Col("Employee",   { values: ["Alice Chen", "Bob Martinez", "Carol White", "Dan Lee", "Eve Park", "Frank Jones"], sortable: true, filterable: true, pinned: "left" }),
   Col("Department", { values: ["Engineering", "Design", "Marketing", "Engineering", "Sales", "Design"], sortable: true, filterable: true }),
   Col("Role",       { values: ["Staff Engineer", "Lead Designer", "Content Strategist", "Senior Engineer", "Account Executive", "UX Researcher"], sortable: true }),
@@ -1258,7 +1258,7 @@ advanced = DataGrid([
   Col("Rating",     { values: [4.8, 4.5, 4.2, 4.7, 3.9, 4.6], format: "number", align: "right", sortable: true })
 ], { rowIds: [1, 2, 3, 4, 5, 6], resizable: true, columnMenu: true, globalSearch: $search, persistKey: "demo-advanced", wrapCells: false, striped: true, density: "compact" })
 
-rich = DataGrid([
+const rich = DataGrid([
   Col("#",        { values: [101, 102, 103, 104, 105], sortable: true, width: "60px" }),
   Col("Product",  { values: ["Wireless Headphones", "Ergonomic Keyboard", "USB-C Hub (7-port)", "Noise-Cancelling Mic", "Webcam 4K Ultra HD"], sortable: true, filterable: true }),
   Col("Category", { values: ["Audio", "Peripherals", "Accessories", "Audio", "Video"], sortable: true, filterable: true }),
@@ -1306,7 +1306,7 @@ $app(Tabs([
   ProgressRing(28,  { caption: "Backlog",  tone: "warning" }),
   ProgressRing(100, { icon: "circle-check", caption: "Shipped", tone: "primary" })
 ], { gap: "lg", align: "center" }))`,
-  "Pagination": `$page = 3
+  "Pagination": `let $page = 3
 $app(Pagination($page, { pages: 10, siblings: 1, total: 240, perPage: 25 }))`,
   "Tree": `$app(Tree([
   TreeNode("src", { children: [
@@ -1325,7 +1325,7 @@ $app(Pagination($page, { pages: 10, siblings: 1, total: 240, perPage: 25 }))`,
   ], icon: "folder-open", expanded: true }),
   TreeNode("README.md", { icon: "file-lines" })
 ]))`,
-  "CalendarView": `$selected = "2026-05-17"
+  "CalendarView": `let $selected = "2026-05-17"
 $app(CalendarView(
   $selected,
   { month: "2026-05",
@@ -1347,7 +1347,7 @@ $app(CalendarView(
   ],
   highlightColumn: 1 }
 ))`,
-  "InfiniteList": `$pages = 2
+  "InfiniteList": `let $pages = 2
 function loadMore() { $pages = $pages + 1 }
 $app(InfiniteList(
   [
@@ -1374,7 +1374,7 @@ $app(InfiniteList(
   Metric("4.9", { label: "Rating" }),
   Metric("24/7", { label: "Support" })
 ], { columns: 4 }))`,
-  "Calendar": `$picked = "2026-06-14"
+  "Calendar": `let $picked = "2026-06-14"
 $app(Stack([
   Calendar({
     month: 5, year: 2026, selected: $picked,
@@ -1395,7 +1395,7 @@ $app(Stack([
   { label: "Wireless Headphones", amount: "199.00" },
   { label: "USB-C Cable",         amount: "12.00" }
 ], { subtotal: "211.00", shipping: "5.00", tax: "17.28", total: "233.28", currency: "$" }))`,
-  "Cart": `$cart = [
+  "Cart": `let $cart = [
   { id: "a", name: "Wireless Mouse", price: 29, qty: 1 },
   { id: "b", name: "Mechanical Keyboard", price: 89, qty: 2 }
 ]
@@ -1500,7 +1500,7 @@ $app(Cart($cart, {
   align: "start",
   open: true
 }))`,
-  "Rating": `$score = 3.5
+  "Rating": `let $score = 3.5
 $app(Rating($score, { max: 5, label: "3.5 of 5", count: 128, size: "md", readonly: true, halfStep: true, icon: "star" }))`,
   "Toast": `$app(Toast("Changes saved", {
   message: "Your draft was synced across all devices.",
@@ -1537,8 +1537,8 @@ $app(Rating($score, { max: 5, label: "3.5 of 5", count: 128, size: "md", readonl
   {src: "https://picsum.photos/seed/gallery3/320/320", alt: "Forest", caption: "Forest"},
   {src: "https://picsum.photos/seed/gallery4/320/320", alt: "Hills",  caption: "Hills"}
 ], { columns: 4 }))`,
-  "Lightbox": `$open = false
-$index = 0
+  "Lightbox": `let $open = false
+let $index = 0
 $app(Stack([
   Gallery([
     {src: "https://picsum.photos/seed/lb1/640/400", caption: "Photo 1"},
@@ -1567,7 +1567,7 @@ $app(Stack([
   ChatBubble("Hey, are you there?", { from: "them" }),
   TypingIndicator("Ada")
 ], { gap: "sm" }))`,
-  "Confetti": `$fire = false
+  "Confetti": `let $fire = false
 $app(Stack([
   Row([
     Button("Celebrate 🎉", { variant: "primary", onClick: () => { $fire = true } }),
@@ -1601,7 +1601,7 @@ $app(Stack([
   LiveCursor({ x: 60, y: 30, label: "Ada", color: "#6366f1" }),
   LiveCursor({ x: 160, y: 64, label: "Alan", color: "#ec4899" })
 ], { padding: "lg", style: "position: relative; min-height: 120px" }))`,
-  "Backdrop": `$type = "network"
+  "Backdrop": `let $type = "network"
 $app(Stack([
   SegmentedControl(["network", "drift", "snow", "stars", "bubbles"], { value: $type, onChange: (v) => { $type = v } }),
   Box([
@@ -1712,7 +1712,7 @@ $app(Stack([
   actions: [Button("Sign in", { variant: "ghost", size: "small" }), Button("Get started", { variant: "primary", size: "small" })],
   blur: true
 }))`,
-  "TabBar": `$tab = "home"
+  "TabBar": `let $tab = "home"
 $app(TabBar([
   { id: "home",    label: "Home",    icon: "house" },
   { id: "search",  label: "Search",  icon: "magnifying-glass" },
@@ -2004,7 +2004,7 @@ $app(TabBar([
   {title: "Projects sidebar", description: "Switch between projects from the left rail."},
   {title: "Record inspector", description: "Click any row to inspect the full record."}
 ], { current: $step }))
-$step = 0`,
+let $step = 0`,
   "Spotlight": `$app(Spotlight(
   "Try the new filter bar",
   { description: "Press F to focus the filter bar, or click any column header to sort.",
@@ -2068,9 +2068,9 @@ $step = 0`,
 ], { gap: "md" }))`,
 
   /* ── Editors & overlays ─────────────────────────────────────────────── */
-  "RichTextEditor": `$body = "<h2>Email draft</h2><p>Hi <b>Ada</b>, just confirming our <i>demo</i> on Friday.</p>"
+  "RichTextEditor": `let $body = "<h2>Email draft</h2><p>Hi <b>Ada</b>, just confirming our <i>demo</i> on Friday.</p>"
 $app(RichTextEditor("draft", { value: $body, placeholder: "Start composing…", minHeight: "200px" }))`,
-  "CodeEditor": `$code = "function greet(name) {\\n  return 'Hello, ' + name + '!'\\n}\\n"
+  "CodeEditor": `let $code = "function greet(name) {\\n  return 'Hello, ' + name + '!'\\n}\\n"
 $app(CodeEditor("snippet", { value: $code, language: "javascript", placeholder: "// type your code…", minHeight: "200px" }))`,
   "ContextMenu": `$app(ContextMenu(
   Card([CardHeader("Right-click anywhere on this card", { subtitle: "ContextMenu attaches here" })]),
@@ -2081,17 +2081,17 @@ $app(CodeEditor("snippet", { value: $code, language: "javascript", placeholder: 
     {label: "Delete",     icon: "trash", variant: "danger"}
   ] }
 ))`,
-  "Sheet": `$open = false
+  "Sheet": `let $open = false
 $app(Stack([
   Button("Open sheet", { variant: "primary", onClick: () => { $open = true } }),
   Sheet([CardHeader("Slide-in sheet"), Text("Anchored to the right edge."), Button("Close", { size: "small", onClick: () => { $open = false } })], { open: $open, side: "right", title: "Details", onClose: () => { $open = false } })
 ], { gap: "md" }))`,
-  "BottomSheet": `$open = false
+  "BottomSheet": `let $open = false
 $app(Stack([
   Button("Open bottom sheet", { variant: "primary", onClick: () => { $open = true } }),
   BottomSheet([Text("A mobile-style bottom sheet."), Button("Done", { size: "small", onClick: () => { $open = false } })], { open: $open, title: "Options", onClose: () => { $open = false } })
 ], { gap: "md" }))`,
-  "ConfirmDialog": `$open = false
+  "ConfirmDialog": `let $open = false
 $app(Stack([
   Button("Delete item", { variant: "danger", onClick: () => { $open = true } }),
   ConfirmDialog("Delete this item?", {
@@ -2104,7 +2104,7 @@ $app(Stack([
     onCancel: () => { $open = false }
   })
 ], { gap: "md" }))`,
-  "SpeedDial": `$action = "none yet"
+  "SpeedDial": `let $action = "none yet"
 $app(Box([
   Stack([
     Text("Click the + button (bottom-right) to expand the quick actions."),
@@ -2122,15 +2122,15 @@ $app(Box([
 ], { padding: "lg" }))`,
 
   /* ── App shell ─────────────────────────────────────────────── */
-  "AppShell": `nav = Sidebar([
+  "AppShell": `const nav = Sidebar([
   SidebarSection("Workspace", { items: [
     SidebarItem("Overview", { icon: "house",    active: true }),
     SidebarItem("Projects", { icon: "folder",   active: false, badge: "12" }),
     SidebarItem("Calendar", { icon: "calendar" })
   ] })
 ], { brand: "Acme HQ", footer: "Production · v2.3" })
-topbar = [StatusDot("Live", { tone: "success", pulse: true })]
-content = [
+const topbar = [StatusDot("Live", { tone: "success", pulse: true })]
+const content = [
   PageHeader("Overview", { subtitle: "Everything happening across your workspace",
     actions: [Button("New project", { variant: "primary" })] }),
   Stats([
@@ -2168,14 +2168,14 @@ $app(AppShell(nav, { content: content, topbar: topbar }))`,
   SidebarItem("Projects", { icon: "folder", active: false, badge: "12" }),
   SidebarItem("Calendar", { icon: "calendar" })
 ]))`,
-  "SplitView": `primary = Card([
+  "SplitView": `const primary = Card([
   CardHeader("Inbox", { subtitle: "3 unread" }),
   List([
     ListItem("Ada Lovelace", { meta: "Welcome to the team" }),
     ListItem("Grace Hopper", { meta: "Q3 planning thoughts" })
   ])
 ])
-detail = Card([
+const detail = Card([
   CardHeader("Welcome to the team", { subtitle: "Ada Lovelace · 10:24 AM" }),
   Text("Glad you joined! Here is the onboarding checklist to get you started.")
 ])
@@ -2187,9 +2187,9 @@ $app(SplitView([primary], { detail: [detail], primaryWidth: "280px" }))`,
   IconButton("trash", { label: "Delete", variant: "danger", size: "md" }),
   IconButton("ellipsis-vertical", { label: "More", variant: "ghost", size: "md" })
 ], { direction: "row", gap: "sm", align: "center" }))`,
-  "CommandPalette": `$open = false
-btn = Box(Button("Open Command Palette", () => $open = true))
-cp = CommandPalette([
+  "CommandPalette": `let $open = false
+const btn = Box(Button("Open Command Palette", () => $open = true))
+const cp = CommandPalette([
   {label: "New project", value: "new", group: "Actions", shortcut: "Cmd+N"},
   {label: "Open file", value: "open", group: "Actions", shortcut: "Cmd+O"},
   {label: "Search docs", value: "search", group: "Navigation", shortcut: "/"},
@@ -2202,13 +2202,13 @@ cp = CommandPalette([
   onClose: () => { $open = false }
 })
 $app(btn, cp)`,
-  "FilterChips": `$chips = ["status:active", "team:platform", "priority:high", "region:eu-west"]
+  "FilterChips": `let $chips = ["status:active", "team:platform", "priority:high", "region:eu-west"]
 $app(FilterChips($chips, {
   onRemove: (value) => { $chips = $chips.filter(c => c !== value) },
   onClear: () => { $chips = [] }
 }))`,
-  "FilterPill": `$showOpen = true
-$showMine = false
+  "FilterPill": `let $showOpen = true
+let $showMine = false
 $app(Row([
   FilterPill("Open", { active: $showOpen, count: 12, icon: "inbox", onToggle: () => $showOpen = !$showOpen }),
   FilterPill("Assigned to me", { active: $showMine, count: 3, onToggle: () => $showMine = !$showMine }),
@@ -2219,13 +2219,13 @@ $app(Row([
   { fields: [{name: "name", label: "Name"}, {name: "role", label: "Role"}, {name: "score", label: "Score", type: "number"}],
   addLabel: "Add contributor" }
 ))`,
-  "VirtualList": `rows = $util.range(1, 500).map(i => ({ name: "Order #" + (1420 + i), total: "€" + (18 + i % 80) + ".00" }))
+  "VirtualList": `const rows = $util.range(1, 500).map(i => ({ name: "Order #" + (1420 + i), total: "€" + (18 + i % 80) + ".00" }))
 $app(VirtualList(rows, {
   itemHeight: 40,
   height: 280,
   renderItem: (row) => Row([Text(row.name), Text(row.total, { tone: "muted" })], { gap: "md", align: "center" })
 }))`,
-  "QueryBuilder": `$rules = [
+  "QueryBuilder": `let $rules = [
   {field: "name", op: "contains", value: "Ada"},
   {field: "score", op: "gt", value: "90"}
 ]
@@ -2253,7 +2253,7 @@ $app(QueryBuilder(
   "Aktion is a compact, declarative DSL designed for LLM-generated rich UI responses. It ships with 281 components, six built-in themes, hash-based routing, and real-time streaming. The language is parsed token-by-token so partial responses render progressively without waiting for the full payload.",
   { maxLines: 2, expandLabel: "Read more" }
 ))`,
-  "InlineEdit": `$title = "Q3 revenue review"
+  "InlineEdit": `let $title = "Q3 revenue review"
 $app(InlineEdit($title, {
   label: "Document title",
   hint: "Click the title to rename it",
@@ -2272,12 +2272,12 @@ $app(InlineEdit($title, {
   Reveal(Card([CardHeader("Fades up on scroll")]), { animation: "fade-up" }),
   Reveal(Card([CardHeader("Zooms in (delayed)")]), { animation: "zoom", delay: 150 })
 ], { gap: "md" }))`,
-  "Transition": `$open = true
+  "Transition": `let $open = true
 $app(Stack([
   Switch("open", { value: $open, label: "Show panel", onChange: (v) => { $open = v } }),
   Transition(Card([CardHeader("Animated panel"), Text("Toggles in and out with a scale transition.")]), { show: $open, preset: "scale" })
 ], { gap: "md" }))`,
-  "FlipList": `$items = ["Apple", "Banana", "Cherry", "Date"]
+  "FlipList": `let $items = ["Apple", "Banana", "Cherry", "Date"]
 $app(Stack([
   Button("Shuffle", { variant: "primary", size: "small", onClick: () => { $items = [$items[3], $items[0], $items[2], $items[1]] } }),
   FlipList($items.map(x => Card([Text(x)], { key: x })), { duration: 300 })
@@ -2290,7 +2290,7 @@ $app(Stack([
   ReadingProgress({ gradient: true, height: "4px" }),
   Text("A reading-progress bar fills as the page scrolls (pinned to the top).")
 ]))`,
-  "Sortable": `$tasks = ["Design", "Build", "Test", "Ship"]
+  "Sortable": `let $tasks = ["Design", "Build", "Test", "Ship"]
 function moveTask(from, to) {
   let next = [...$tasks]
   let item = next.splice(from, 1)[0]
@@ -2312,7 +2312,7 @@ $app(Stack([
   EmptyState("Drop files or items here", { description: "A bounded drop target." }),
   { label: "Upload zone", onDrop: (data) => $toast.success("Dropped") }
 ))`,
-  "OnGesture": `$last = "none yet"
+  "OnGesture": `let $last = "none yet"
 $app(Stack([
   OnGesture(
     Card([
@@ -2347,8 +2347,8 @@ $app(Stack([
   data: Stack([Text("Priya Raman — Design"), Text("Tom Becker — Backend")], { gap: "xs" })
 }))
 
-roster = [{ name: "Priya Raman" }, { name: "Tom Becker" }]`,
-  "Show": `$isOpen = true
+const roster = [{ name: "Priya Raman" }, { name: "Tom Becker" }]`,
+  "Show": `let $isOpen = true
 $app(Stack([
   Switch("toggle", { label: "Show content", value: $isOpen }),
   Show($isOpen, { fallback: Callout("info", { title: "Hidden", text: "Toggle the switch above." }), children: [
@@ -2372,7 +2372,7 @@ $app(Stack([
   { fallback: Callout("danger", { title: "Something went wrong", text: "An error occurred in this section." }),
   children: [Card([CardHeader("Safe content"), Text("This renders normally.")])] }
 ))`,
-  "LiveRegion": `$status = "Saving…"
+  "LiveRegion": `let $status = "Saving…"
 $app(Stack([
   Row([Button("Save", { variant: "primary", size: "small", onClick: () => { $status = "Saved ✓" } }), Text($status)], { gap: "md", align: "center" }),
   LiveRegion($status, { politeness: "polite" })
@@ -2459,7 +2459,7 @@ $app(Stack([
   Button("Increment", { variant: "primary", size: "small", onClick: () => { $clicks = $clicks + 1 } })
 ], { gap: "md" }))
 
-$clicks = 0`,
+let $clicks = 0`,
   "WebComponent": `$app(Card([
   CardHeader("3D product preview", { subtitle: "Rendered by a native custom element" }),
   WebComponent("model-viewer", {

@@ -103,7 +103,7 @@
           A method that <em>returns</em> a value is a getter; one that
           <em>mutates</em> <code>s</code> is an action.</li>
       </ul>
-<pre><code>cart = $store({
+<pre><code>const cart = $store({
   // state
   items: [],
   coupon: null,
@@ -134,7 +134,7 @@
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>counter = $store({
+<pre><code>const counter = $store({
   count: 0,
   increment: (s) =&gt; { s.count = s.count + 1 },
   decrement: (s) =&gt; { s.count = s.count - 1 },
@@ -167,7 +167,7 @@ $app(CounterView())</code></pre>
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>cart = $store({
+<pre><code>const cart = $store({
   items: [],
   count: (s) =&gt; s.items.length,
   total: (s) =&gt; $util.sum(s.items.map(i =&gt; i.price)),
@@ -228,7 +228,7 @@ $app(Column([Menu(), Summary()], { gap: "md" }))</code></pre>
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>form = $store({
+<pre><code>const form = $store({
   name: "",
   email: "",
 })
@@ -252,7 +252,7 @@ $app(SignupForm())</code></pre>
         writes back. <code>persistIn: "session"</code> swaps
         <code>localStorage</code> for per&#8209;tab <code>sessionStorage</code>.
       </p>
-<pre><code>prefs = $store({
+<pre><code>const prefs = $store({
   theme: "system",
   density: "comfortable",
   persist: "prefs",        // ← the storage key; survives a page reload
@@ -282,7 +282,7 @@ $app(SignupForm())</code></pre>
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>doc = $store({
+<pre><code>const doc = $store({
   title: "Untitled",
   history: true,
 })
@@ -339,7 +339,7 @@ $app(Editor())</code></pre>
         Restoring a snapshot does not itself count as an edit, so undo and redo never
         record each other. One store can use every key at once:
       </p>
-<pre><code>prefs = $store({
+<pre><code>const prefs = $store({
   theme: "system",
   density: "comfortable",
 
@@ -527,7 +527,7 @@ storage.cookies.get("b")   // → { x: 1 }  — the JSON round-trip works here t
         keeps its own presentation state locally, and derived values go in a
         <code>$memo</code> so they are recomputed only when their inputs move.
       </p>
-<pre><code>cart = $store({
+<pre><code>const cart = $store({
   items: [{ name: "Latte", price: 4.5 }, { name: "Muffin", price: 3 }],
   total: (s) =&gt; $util.sum(s.items.map(i =&gt; i.price)),
   cheapest: (s) =&gt; $util.min(s.items.map(i =&gt; i.price))

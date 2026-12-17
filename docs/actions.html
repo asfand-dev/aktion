@@ -124,8 +124,8 @@
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; a lowercase declaration renders, a PascalCase one handles the click</span>
-<pre><code>$tone = "info"
-$runs = 0
+<pre><code>let $tone = "info"
+let $runs = 0
 
 function summary() {
   return Callout("A lowercase declaration renders here", {
@@ -171,9 +171,9 @@ $app(Column([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; press Enter in a field, or click Sign in</span>
-<pre><code>$email = ""
-$password = ""
-$signedIn = false
+<pre><code>let $email = ""
+let $password = ""
+let $signedIn = false
 
 function signIn() {
   $signedIn = true
@@ -215,7 +215,7 @@ $app($signedIn
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$count = 0
+<pre><code>let $count = 0
 function inc() { $count = $count + 1 }
 function dec() { $count -= 1 }
 $app(Card([Column([
@@ -243,7 +243,7 @@ $app(Card([Column([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$open = false
+<pre><code>let $open = false
 function close() { $open = false }
 $app(Column([
   Button("Open", { onClick: () =&gt; $open = true, variant: "primary" }),
@@ -266,7 +266,7 @@ $app(Column([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$items = [{ id: 1, name: "Apples" }, { id: 2, name: "Pears" }, { id: 3, name: "Plums" }]
+<pre><code>let $items = [{ id: 1, name: "Apples" }, { id: 2, name: "Pears" }, { id: 3, name: "Plums" }]
 function remove(id) { $items = $items.filter(x =&gt; x.id != id) }
 $app(Card([Column($items.map(item =&gt; Row([
   Text(item.name),
@@ -291,7 +291,7 @@ $app(Card([Column($items.map(item =&gt; Row([
         load and every <code>refetch()</code>, on both success and error. It does
         not fire for a request that was superseded or <code>cancel()</code>led.
       </p>
-<pre><code>$todos = $http({ url: "https://api.example.com/todos" })
+<pre><code>let $todos = $http({ url: "https://api.example.com/todos" })
 
 function save() {
   $res = $http({
@@ -303,7 +303,7 @@ function save() {
   $draft = ""
 }
 
-addBtn = Button("Add", { onClick: save, variant: "primary" })</code></pre>
+const addBtn = Button("Add", { onClick: save, variant: "primary" })</code></pre>
       <p>
         Render the resource's states with <code>Async($res, { loading, error, data })</code>,
         and see the <a href="http.html">Http guide</a> for the full resource API.
@@ -317,7 +317,7 @@ addBtn = Button("Add", { onClick: save, variant: "primary" })</code></pre>
           <strong>cache invalidation</strong>. See
           <a href="http.html#mutation">Http &rarr; Mutations</a>.
         </p>
-<pre><code>$addTodo = $mutation({
+<pre><code>let $addTodo = $mutation({
   url: "https://api.example.com/todos",
   optimistic: o =&gt; { $todos = [...$todos, o.body] },
   invalidates: ["todos"]
@@ -352,7 +352,7 @@ Button("Add", { onClick: () =&gt; $addTodo.mutate({ body: { title: $draft } }) }
         Reach for a promise chain, or better, for the reactive primitive that
         already owns the lifecycle:
       </p>
-<pre><code>$profile = "not loaded"
+<pre><code>let $profile = "not loaded"
 
 // ❌ `await` does not suspend: `p` holds the promise and the next line runs at once.
 function loadWrong() {
@@ -372,7 +372,7 @@ function loadRight() {
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; the await button does nothing at all</span>
-<pre><code>$log = "nothing ran"
+<pre><code>let $log = "nothing ran"
 
 function bare() {
   await Promise.resolve("bare await").then(v =&gt; { $log = v })
@@ -410,7 +410,7 @@ $app(Column([
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$items = [{ id: 1, name: "Draft.txt" }, { id: 2, name: "Notes.md" }, { id: 3, name: "Plan.pdf" }]
+<pre><code>let $items = [{ id: 1, name: "Draft.txt" }, { id: 2, name: "Notes.md" }, { id: 3, name: "Plan.pdf" }]
 function del(id) {
   if (!confirm("Delete this item?")) { return }
   $items = $items.filter(x =&gt; x.id != id)
@@ -433,7 +433,7 @@ $app(Card([Column($items.map(f =&gt; Row([
   route.navigate("/orders/" + id)
 }
 
-row = Button("View", { onClick: () =&gt; openOrder(order.id), variant: "ghost" })</code></pre>
+const row = Button("View", { onClick: () =&gt; openOrder(order.id), variant: "ghost" })</code></pre>
       <p>For matching, params, and query strings, see the <a href="routing.html">Routing guide</a>.</p>
 
       <h2 id="emit">Emitting events to the host</h2>
@@ -494,7 +494,7 @@ el.addEventListener("form-submitted", (event) =&gt; {
       </div>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; the row is removed optimistically, then restored when the write throws</span>
-<pre><code>$rows = [{ id: 1, title: "Quarterly report" }]
+<pre><code>let $rows = [{ id: 1, title: "Quarterly report" }]
 
 $util.onError(({ error, source }) =&gt; {
   $toast.error(`${source} failed: ${error}`)

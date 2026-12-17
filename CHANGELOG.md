@@ -20,6 +20,26 @@ Each entry is dated and summarises what was added, changed, or fixed.
 - Importing an asset the old way (a named import of an `.svg`, or of a `.json`) now says how to import it as an asset instead of failing with a parse error or a generic native-module message. Importing `.ts`, `.js`, `.css` and `.wasm` files is still refused.
 - `aktion-dts` types an exported constant that holds an imported asset as `string`, and the formatter, language service and editor go-to-definition understand the new form. `aktion-runtime/aktion-modules` also declares `*.txt` as a string module for `.aktion.ts` files.
 
+### Parenthesised Assignment As An Arrow Body
+
+- An arrow function whose body is one assignment in parentheses, `() => ($x = 1)` or `{ onClick: () => ($n += 2) }`, now parses and runs exactly like `() => $x = 1`. Prettier rewrites the bare form into this one, so formatting a program with Prettier no longer breaks it. Only that shape is accepted: an assignment anywhere else inside an expression (`y = ($x = 1)`, `($x = 1) + 2`, `f(($x = 1))`) is still an error.
+
+### Warnings That Say Where A Program Is Not Valid JavaScript
+
+- The `bare-declaration` warning is now on by default. A top-level binding written without `let` or `const` (`$count = 0`, `export LIMIT = 3`) is reported by `getDiagnostics`, `getLintWarnings`, the language server and both `validate-aktion` tools. It is a warning only: the program parses, links and runs exactly as before, and the tools still exit 0. Pass `{ bareDeclarations: false }` (or `--no-bare-declarations`) to turn it off. **A CI job that treats warnings as errors will start failing on programs that use the keyword-less form until they are migrated or the option is switched off.**
+- New warnings `W201`–`W207` flag things Aktion accepts and a JavaScript module rejects: a top-level `return`, a `break` or `continue` outside a loop, a `let` or `const` name declared twice in one scope, `await` outside an `async` function, `delete x`, a legacy octal number such as `010` (JavaScript reads it as 8, Aktion as 10), and an assignment to an optional chain (`a?.b = 1`). Each warning carries its `code`, and the list is in the error guide. They are on by default; `{ validJavaScript: false }` (or `--no-valid-javascript`) turns them off. The same warning-treated-as-error note applies. Nothing becomes a parse error. `W204` tells a function declaration to be marked `async`, and tells an arrow or an `$effect` callback (which cannot be `async`) to chain Promises with `.then(...)`.
+- `continuation-line` now also catches a line that starts with a negative number after a statement with no terminator (`const a = 1` followed by `-1`). JavaScript reads that as `1 - 1`; Aktion makes two statements (`W208`).
+- `async function` is now kept by the formatter. It used to be dropped, which left an `await` in a plain function.
+- The language server's outline, rename and references now see an atom declared with a keyword (`let $count = 0`, `export let $open`), not only the keyword-less form.
+- The system prompt, the agent skill, the README and every bundled demo and template now write `let` and `const`. Their compiled programs are unchanged. The ESLint preset also turns `unicorn/consistent-boolean-name` off: once an atom is declared with `let`, its autofix would rename `$joined` to `isIs$joined`, which does not parse.
+
+### `withAktion`: Lint `.aktion` Files With The ESLint Config You Already Have
+
+- `aktion-runtime/eslint` now exports `withAktion(config, options?)`. Shared configs such as XO key their rule blocks by file extension, so a static `**/*.aktion` block in a shareable config applied none of their rules. `withAktion` instead adds `**/*.aktion` to your JavaScript and TypeScript blocks (a block scoped to `tests/**` stays scoped to it) and appends one Aktion block with your parser, the runtime's globals, and the rule turn-offs Aktion needs. Pass `{ globals }` for host globals such as `window`, `{ rules }` for the last word, `{ parser }` when your config has no `typescript-eslint` parser, and `{ modules: false }` to leave `.aktion.ts` and `.aktion.js` alone.
+- Rules that need type information are switched off for `.aktion` files, the checks `typescript-eslint` leaves to the compiler (`no-undef`, `no-const-assign`, …) are switched back on, Node-only names such as `process` are undefined, and import sorters (`import-x/order`, `import/order`) are off because import order is link order. These are also exported as `aktionCompilerCheckRules` and `aktionLinkOrderRules`.
+- Checked against `route`, `params`, `outlet`, `children`, `slots` and `cleanup` being missing from the exported globals: they are all in `aktionGlobals` (since 0.10.0), and a new test fails if one goes missing again.
+- The README's ESLint section describes the helper and what it changes.
+
 ---
 
 ## 2026-12-15
@@ -46,34 +66,12 @@ Each entry is dated and summarises what was added, changed, or fixed.
 - The deployment guide has a new **Privacy & self-hosting** section listing every outside host the library can contact (icons, theme fonts, generated avatars, maps, a CDN-hosted bundle) and how to avoid each one.
 - The `create-aktion` and `aktion-language-server` packages now ship the MIT licence file.
 
-### Warnings That Say Where A Program Is Not Valid JavaScript
-
-- The `bare-declaration` warning is now on by default. A top-level binding written without `let` or `const` (`$count = 0`, `export LIMIT = 3`) is reported by `getDiagnostics`, `getLintWarnings`, the language server and both `validate-aktion` tools. It is a warning only: the program parses, links and runs exactly as before, and the tools still exit 0. Pass `{ bareDeclarations: false }` (or `--no-bare-declarations`) to turn it off. **A CI job that treats warnings as errors will start failing on programs that use the keyword-less form until they are migrated or the option is switched off.**
-- New warnings `W201`–`W207` flag things Aktion accepts and a JavaScript module rejects: a top-level `return`, a `break` or `continue` outside a loop, a `let` or `const` name declared twice in one scope, `await` outside an `async` function, `delete x`, a legacy octal number such as `010` (JavaScript reads it as 8, Aktion as 10), and an assignment to an optional chain (`a?.b = 1`). Each warning carries its `code`, and the list is in the error guide. They are on by default; `{ validJavaScript: false }` (or `--no-valid-javascript`) turns them off. The same warning-treated-as-error note applies. Nothing becomes a parse error. `W204` tells a function declaration to be marked `async`, and tells an arrow or an `$effect` callback (which cannot be `async`) to chain Promises with `.then(...)`.
-- `continuation-line` now also catches a line that starts with a negative number after a statement with no terminator (`const a = 1` followed by `-1`). JavaScript reads that as `1 - 1`; Aktion makes two statements (`W208`).
-- `async function` is now kept by the formatter. It used to be dropped, which left an `await` in a plain function.
-- The language server's outline, rename and references now see an atom declared with a keyword (`let $count = 0`, `export let $open`), not only the keyword-less form.
-- The system prompt, the agent skill, the README and every bundled demo and template now write `let` and `const`. Their compiled programs are unchanged. The ESLint preset also turns `unicorn/consistent-boolean-name` off: once an atom is declared with `let`, its autofix would rename `$joined` to `isIs$joined`, which does not parse.
-
-### `withAktion`: Lint `.aktion` Files With The ESLint Config You Already Have
-
-- `aktion-runtime/eslint` now exports `withAktion(config, options?)`. Shared configs such as XO key their rule blocks by file extension, so a static `**/*.aktion` block in a shareable config applied none of their rules. `withAktion` instead adds `**/*.aktion` to your JavaScript and TypeScript blocks (a block scoped to `tests/**` stays scoped to it) and appends one Aktion block with your parser, the runtime's globals, and the rule turn-offs Aktion needs. Pass `{ globals }` for host globals such as `window`, `{ rules }` for the last word, `{ parser }` when your config has no `typescript-eslint` parser, and `{ modules: false }` to leave `.aktion.ts` and `.aktion.js` alone.
-- Rules that need type information are switched off for `.aktion` files, the checks `typescript-eslint` leaves to the compiler (`no-undef`, `no-const-assign`, …) are switched back on, Node-only names such as `process` are undefined, and import sorters (`import-x/order`, `import/order`) are off because import order is link order. These are also exported as `aktionCompilerCheckRules` and `aktionLinkOrderRules`.
-- Checked against `route`, `params`, `outlet`, `children`, `slots` and `cleanup` being missing from the exported globals: they are all in `aktionGlobals` (since 0.10.0), and a new test fails if one goes missing again.
-- The README's ESLint section describes the helper and what it changes.
-
 ## [0.12.2](https://github.com/asfand-dev/aktion/compare/v0.12.1...v0.12.2) (2026-12-04)
 
 
 ### Performance Improvements
 
 * cut repeated work in compile, validation, theme, render and call paths ([#51](https://github.com/asfand-dev/aktion/issues/51)) ([37792c2](https://github.com/asfand-dev/aktion/commit/37792c2419e3ea7dfbcd39b6b0f9082c9cc79d83))
-
-## 2026-12-15
-
-### Parenthesised Assignment As An Arrow Body
-
-- An arrow function whose body is one assignment in parentheses, `() => ($x = 1)` or `{ onClick: () => ($n += 2) }`, now parses and runs exactly like `() => $x = 1`. Prettier rewrites the bare form into this one, so formatting a program with Prettier no longer breaks it. Only that shape is accepted: an assignment anywhere else inside an expression (`y = ($x = 1)`, `($x = 1) + 2`, `f(($x = 1))`) is still an error.
 
 ## 2026-12-04
 

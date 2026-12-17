@@ -66,7 +66,7 @@ describe("parenthesised assignment as an arrow body", () => {
 
   it("runs the assignment from a handler, like the bare body", async () => {
     const screen = render(`
-      $n = 0
+      let $n = 0
       $app(Column([
         Button("Add", { onClick: () => ($n += 2) }),
         Button("Set", { onClick: () => ($n = $n * 10) }),

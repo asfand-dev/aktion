@@ -110,7 +110,7 @@
         reactive write that schedules its own re-render:
       </p>
 
-<pre><code>$copied = false
+<pre><code>let $copied = false
 
 function copyShareLink() {
   $util.copy(window.location.href).then(ok =&gt; { $copied = ok })   // resolves true on a real copy
@@ -222,7 +222,7 @@ $effect(() =&gt; {
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live — opens a real browser dialog</span>
-<pre><code>$msg = "—"
+<pre><code>let $msg = "—"
 function ask() { $msg = confirm("Proceed?") ? "confirmed" : "cancelled" }
 function rename() { let n = prompt("New name?", "Atlas"); if (n) { $msg = "renamed to " + n } }
 $app(Column([
@@ -250,14 +250,14 @@ $app(Column([
         <code>$effect</code> (not at the top level, which would re-create it on
         every render) and clear it in the effect&rsquo;s <code>cleanup</code>:
       </p>
-<pre><code>$now = $util.now()
+<pre><code>let $now = $util.now()
 
 $effect(() =&gt; {
   let id = setInterval(() =&gt; { $now = $util.now() }, 1000)
   cleanup(() =&gt; clearInterval(id))
 }, ["mount"])
 
-clock = Text($util.formatDate($now, "time"))</code></pre>
+const clock = Text($util.formatDate($now, "time"))</code></pre>
       <p>
         The interval writes <code>$now</code> once a second and each write
         re-renders <code>clock</code>. Because the handle lives in a
@@ -270,8 +270,8 @@ clock = Text($util.formatDate($now, "time"))</code></pre>
         <code>$searchTimer</code> would read as <code>null</code> on the first
         keystroke and hide the mistake:
       </p>
-<pre><code>$query = ""
-$searchTimer = null
+<pre><code>let $query = ""
+let $searchTimer = null
 
 function onType(q) {
   clearTimeout($searchTimer)
@@ -366,9 +366,9 @@ function onType(q) {
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live</span>
-<pre><code>$id = "—"
-$money = "—"
-$b64 = "—"
+<pre><code>let $id = "—"
+let $money = "—"
+let $b64 = "—"
 function run() {
   $id = crypto.randomUUID()
   $money = Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(1234567)
@@ -482,7 +482,7 @@ $app(Column([
         meaningless value:
       </p>
 <pre><code>// ❌ read during SSR: there is no viewport behind the shim
-$width = window.innerWidth
+let $width = window.innerWidth
 
 // ✅ effects are client-only, so this never runs on the server
 $width = 0

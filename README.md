@@ -671,8 +671,8 @@ $app(pages)
   either a block or a single statement (`if (!ok) return`):
 
   ```js
-  banner = $error ? Callout($error, { tone: "danger" }) : Callout("All good", { tone: "success" })
-  rows   = $items.map(item => Row([Text(item.title)]))
+  const banner = $error ? Callout($error, { tone: "danger" }) : Callout("All good", { tone: "success" })
+  const rows   = $items.map(item => Row([Text(item.title)]))
   // Multi-way dispatch: wrap a `switch` in a function and `return` per arm.
   function viewFor(tab) {
     switch (tab) {
@@ -681,7 +681,7 @@ $app(pages)
       default:      return EmptyState("Pick a view")
     }
   }
-  view = viewFor($tab)
+  const view = viewFor($tab)
   ```
 - Full operator set — arithmetic (`+`, `-`, `*`, `/`, `%`, `**`),
   comparison (`==` / `!=` / `===` / `!==`, `<` / `>` / `<=` / `>=`),
@@ -911,10 +911,10 @@ auto-tracking of MobX, the path-granularity of Solid, and the
 or special syntax. You just read the path.
 
 ```js
-$user = { name: "Ada", role: "Engineer" }
+let $user = { name: "Ada", role: "Engineer" }
 
 // Reads `user.name` → depends on `user.name` only.
-greeting = Text(`Hi ${$user.name}`)
+const greeting = Text(`Hi ${$user.name}`)
 
 // Writing the sibling `role` does NOT re-render `greeting`, recompute a
 // `$user.name`-derived value, or fire a `[$user.name]` effect.
@@ -1122,7 +1122,7 @@ See the [Global state guide](https://asfand-dev.github.io/aktion/stores.html).
 **Undo/redo.** Add `history: true` (or a depth cap) and the store records per-mutation snapshots. `store.undo()` / `store.redo()` / `store.clearHistory()` plus reactive `store.canUndo` / `store.canRedo` for wiring button `disabled` states.
 
 ```js
-doc = $store({
+const doc = $store({
   persist: "my-doc",   // survives reload
   history: 25,         // undo/redo up to 25 steps
   title: "Untitled",
@@ -1635,15 +1635,15 @@ components; the two persistence / logging namespaces are shown here.
 ```js
 // localStorage is the default; `$storage.local` is its alias.
 $storage.set("name", "John")
-$name = $storage.get("name")
+let $name = $storage.get("name")
 
 // Per-tab sessionStorage.
 $storage.session.set("draft", $draft)
-$draft = $storage.session.get("draft")
+let $draft = $storage.session.get("draft")
 
 // Cookies — options as an object literal.
 $storage.cookies.set("user", "John", { expires: 7, path: "/", sameSite: "Lax" })
-$user = $storage.cookies.get("user")
+let $user = $storage.cookies.get("user")
 $storage.cookies.remove("user", { path: "/" })
 
 // Forwards to the host console.
@@ -1687,9 +1687,9 @@ const { t, setCurrentLanguage, getCurrentLanguage } = $i18n({
   }
 })
 
-welcome      = Text(t("greeting", { name: $user.name }))
-sectionTitle = SectionHeader(t("orders_title"))
-count        = Text(t("items_count", { count: 5 }))
+const welcome      = Text(t("greeting", { name: $user.name }))
+const sectionTitle = SectionHeader(t("orders_title"))
+const count        = Text(t("items_count", { count: 5 }))
 ```
 
 Lookups resolve `translations[key][currentLanguage]`, fall back to

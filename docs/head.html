@@ -47,8 +47,8 @@
         reactive: read <code>$state</code> and the head re-applies when it
         changes.
       </p>
-<pre><code>$product = { name: "Aeron chair", summary: "Ergonomic seating, built to last.", image: "/og/aeron.png", price: 1395 }
-$canonical = "/products/aeron-chair"
+<pre><code>let $product = { name: "Aeron chair", summary: "Ergonomic seating, built to last.", image: "/og/aeron.png", price: 1395 }
+let $canonical = "/products/aeron-chair"
 
 function ProductPage() {
   $head({
@@ -118,7 +118,7 @@ $app(ProductPage())</code></pre>
         head is just another reactive output. Change the state and the title /
         meta update live &mdash; no manual DOM writes.
       </p>
-<pre><code>$unread = 3
+<pre><code>let $unread = 3
 
 function Inbox() {
   $head({ title: $unread &gt; 0 ? `(${$unread}) Inbox` : "Inbox" })

@@ -522,7 +522,7 @@ async function generate(prompt) {
         own <code>message</code> when clicked, unless you supply
         <code>onSelect</code>.
       </p>
-<pre><code>followUps = FollowUpBlock({
+<pre><code>const followUps = FollowUpBlock({
   title: "Next",
   items: [
     FollowUpItem({ label: "Break it down by region", message: "Show the same numbers split by region" }),

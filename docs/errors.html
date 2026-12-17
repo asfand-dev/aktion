@@ -353,7 +353,7 @@ app.addEventListener("error", (e) =&gt; {
           <tr><td><code>onRetry</code></td><td><code>callable</code></td><td>Set it to get a <strong>Retry button</strong> on the built-in card. Without it there is no button.</td></tr>
         </tbody>
       </table>
-<pre><code>$attempt = 0
+<pre><code>let $attempt = 0
 
 $app(ErrorBoundary(RiskyWidget(), {
   showDetails: true,

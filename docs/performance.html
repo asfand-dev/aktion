@@ -322,8 +322,8 @@ el("input", { type: "text", value: valueAttr(props.value) })</code></pre>
       </div>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; the counter commits every second; keep typing in the field</span>
-<pre><code>$ticks = 0
-$note = ""
+<pre><code>let $ticks = 0
+let $note = ""
 
 $effect(() => { $ticks = $ticks + 1 }, ["every(1000)"])
 
@@ -436,7 +436,7 @@ $app(Column([
         mid&#8209;timeout.
       </p>
 <pre><code>// ❌ the next commit — from any state change anywhere — reverts this
-onclick = () =&gt; { panel.setAttribute("data-open", "true") }
+let onclick = () =&gt; { panel.setAttribute("data-open", "true") }
 
 // ✅ put the bit somewhere the render reads
 onclick = () =&gt; { slot.set({ open: true }) }   // helpers.useInstanceState
@@ -499,7 +499,7 @@ VirtualGrid($cells.map(cell =&gt; Card([Text(cell.label)])), {
       </p>
       <div class="lay-demo">
         <span class="lay-demo-label">Live &mdash; 2,000 rows, only the visible window is mounted</span>
-<pre><code>$rows = $util.range(1, 2000).map(n =&gt; Row([
+<pre><code>let $rows = $util.range(1, 2000).map(n =&gt; Row([
   Badge(`#${n}`, "primary"),
   Text(`Row ${n}`),
 ], { gap: "sm" }))
@@ -551,7 +551,7 @@ $app(Big())</code></pre>
     return total
   }
 &lt;/script&gt;</code></pre>
-<pre><code>$result = 0
+<pre><code>let $result = 0
 
 function crunch() {
   $util.worker(sumOfRoots, 5e7).then(r =&gt; { $result = r })

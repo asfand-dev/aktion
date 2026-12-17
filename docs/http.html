@@ -45,7 +45,7 @@
         The request fires once when the binding mounts; the atom holds a
         reactive bag whose fields update in place as the request resolves.
       </p>
-<pre><code>$todos = $http({
+<pre><code>let $todos = $http({
   url:    "https://api.example.com/todos",
   method: "GET"                        // GET is the default — this line is optional
 })</code></pre>
@@ -53,7 +53,7 @@
         Because <code>GET</code> is the default method, a read is often a
         one-liner:
       </p>
-<pre><code>$todos = $http({ url: "https://api.example.com/todos" })</code></pre>
+<pre><code>let $todos = $http({ url: "https://api.example.com/todos" })</code></pre>
 
       <h2 id="options">Config options</h2>
       <table class="signature-table">
@@ -67,7 +67,7 @@
           <tr><td><code>&hellip;rest</code></td><td><code>fetch</code> options</td><td>Any other <code>fetch</code> option (<code>credentials</code>, <code>mode</code>, <code>cache</code>, <code>redirect</code>, <code>referrer</code>, &hellip;) is forwarded verbatim to the underlying request.</td></tr>
         </tbody>
       </table>
-<pre><code>$orders = $http({
+<pre><code>let $orders = $http({
   url:         "https://api.example.com/users/" + $userId + "/orders",
   method:      "GET",
   query:       { limit: 5, status: "open" },   // → ?limit=5&status=open
@@ -109,7 +109,7 @@ $orders.onDone = fn  // callback fired each time the request settles</code></pre
         idiomatic way to refresh a list after a mutation without threading
         the refresh through every call site:
       </p>
-<pre><code>$patch = $http({
+<pre><code>let $patch = $http({
   url:    endpoint + "/" + todo.id,
   method: "PATCH",
   body:   { isCompleted: !todo.isCompleted }
@@ -151,8 +151,8 @@ $patch.onDone = () =&gt; {
         progress and error states. Refresh a list resource with
         <code>.refetch()</code> after the write succeeds.
       </p>
-<pre><code>$todos = $http({ url: "https://api.example.com/todos" })
-$draft = ""
+<pre><code>let $todos = $http({ url: "https://api.example.com/todos" })
+let $draft = ""
 
 function addTodo() {
   if (!$draft) { return }
@@ -193,7 +193,7 @@ $effect(() =&gt; {
         older in-flight request &mdash; a slow earlier response can never
         clobber a newer result.
       </p>
-<pre><code>cancelBtn = Button("Cancel", { onClick: () =&gt; $upload.cancel(), variant: "ghost" })</code></pre>
+<pre><code>const cancelBtn = Button("Cancel", { onClick: () =&gt; $upload.cancel(), variant: "ghost" })</code></pre>
 
       <h2 id="crud">Full CRUD walkthrough</h2>
       <p>
@@ -201,10 +201,10 @@ $effect(() =&gt; {
         toggle, and delete. Each mutation refetches the list so the UI
         stays in sync.
       </p>
-<pre><code>endpoint = "https://api.example.com/todos"
+<pre><code>const endpoint = "https://api.example.com/todos"
 
-$todos = $http({ url: endpoint })
-$draft = ""
+let $todos = $http({ url: endpoint })
+let $draft = ""
 
 function addTodo() {
   if (!$draft) { return }
@@ -227,7 +227,7 @@ function deleteTodo(todo) {
   $todos.refetch()
 }
 
-todoRow = todo =&gt; Stack([
+const todoRow = todo =&gt; Stack([
   Checkbox("done-" + todo.id, { value: todo.isCompleted, onChange: () =&gt; toggleTodo(todo) }),
   Text(todo.title, { tone: todo.isCompleted ? "muted" : "default" }),
   Button("Delete", { onClick: () =&gt; deleteTodo(todo), variant: "ghost", tone: "danger", size: "sm" })
@@ -300,9 +300,9 @@ $util.onResponse(async (res, retry) =&gt;
         share one in&#8209;flight request and one reactive bag &mdash; so the same data
         read from several components hits the network once.
       </p>
-<pre><code>$users = $query({ url: API + "/users", key: "users", ttl: 30000 })
+<pre><code>let $users = $query({ url: API + "/users", key: "users", ttl: 30000 })
 // Elsewhere — no second request, same bag:
-$alsoUsers = $query({ url: API + "/users" })</code></pre>
+let $alsoUsers = $query({ url: API + "/users" })</code></pre>
       <table class="signature-table">
         <thead><tr><th>Option</th><th>Type</th><th>Purpose</th></tr></thead>
         <tbody>
@@ -314,7 +314,7 @@ $alsoUsers = $query({ url: API + "/users" })</code></pre>
         </tbody>
       </table>
 <pre><code>// A live dashboard tile that refreshes itself.
-$stats = $query({
+let $stats = $query({
   url: API + "/stats",
   key: "stats",
   refetchInterval: 15000,
@@ -328,7 +328,7 @@ $stats = $query({
         <code>.loadMore()</code> to append the next one and read <code>.hasMore</code>
         / <code>.loadingMore</code> to drive the UI.
       </p>
-<pre><code>$feed = $query({
+<pre><code>let $feed = $query({
   url: API + "/posts",
   infinite: {
     param: "page",        // query param name (default "page")
@@ -353,7 +353,7 @@ $app(Column([
         updates</strong> (apply state instantly, auto&#8209;rollback on failure) and
         <strong>cache invalidation</strong> (refetch dependent <code>$query</code>s).
       </p>
-<pre><code>$addTodo = $mutation({
+<pre><code>let $addTodo = $mutation({
   url: API + "/todos",
   optimistic: o =&gt; { $todos = [...$todos, o.body] },  // instant; rolls back if the request fails
   invalidates: ["todos"]                              // refetch any $query whose key contains "todos"
@@ -375,7 +375,7 @@ Button("Add", { onClick: () =&gt; $addTodo.mutate({ body: { title: $title } }) }
         <code>.data</code> is unwrapped from the GraphQL <code>data</code> field, and a
         GraphQL <code>errors</code> array surfaces through <code>.error</code>.
       </p>
-<pre><code>$viewer = $query({
+<pre><code>let $viewer = $query({
   url: "https://api.example.com/graphql",
   key: "viewer",
   gql: `query($login: String!) { user(login: $login) { name avatarUrl } }`,
@@ -393,13 +393,13 @@ Button("Add", { onClick: () =&gt; $addTodo.mutate({ body: { title: $title } }) }
         disconnect &mdash; a program never leaks a live connection.
       </p>
 <pre><code>// Two-way WebSocket with auto-reconnect
-$chat = $socket({ url: "wss://example.com/room/42", reconnect: true })
+let $chat = $socket({ url: "wss://example.com/room/42", reconnect: true })
 Badge($chat.status, { tone: $chat.status == "open" ? "success" : "warning" })
 Button("Send", { onClick: () =&gt; $chat.send({ text: $draft }) })
 // $chat.status · $chat.last · $chat.messages · $chat.attempts
 
 // One-way Server-Sent Events
-$prices = $sse({ url: API + "/prices", event: "tick" })
+let $prices = $sse({ url: API + "/prices", event: "tick" })
 Text($prices.last ? $prices.last.value : "—")</code></pre>
       <table class="signature-table">
         <thead><tr><th>Member</th><th>$socket</th><th>$sse</th></tr></thead>
