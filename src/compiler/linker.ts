@@ -29,7 +29,7 @@
  * source into a map and use the async `linkProject` in `./project.js`.
  */
 
-import { collectPatternNames, stampSourceIndex } from "../parser/index.js";
+import { collectPatternNames, stampSourceIndex, walkNode } from "../parser/index.js";
 import { moduleLocalSymbol } from "../parser/module-symbols.js";
 import type {
   Program,
@@ -654,11 +654,7 @@ export function linkProgram(
       renamer.renameTopLevel(stmt);
       stripExported(stmt);
       if (multiModule) stampSourceIndex(stmt, index);
-      if (stmt.kind === "EffectDeclaration" && rec.path !== entryPath) {
-        // De-collide location-named effects across IMPORTED files (linker-only).
-        // The entry's effect names stay canonical (single-file = no-op).
-        stmt.name = `__effect_a${rec.id}_${stmt.name.replace(/^__effect_/, "")}`;
-      }
+      if (rec.path !== entryPath) prefixEffectNames(stmt, rec.id);
       merged.push(stmt);
     }
   }
@@ -1107,4 +1103,19 @@ function makeRenamer(rec: ModuleRecord) {
   }
 
   return { renameTopLevel };
+}
+
+/**
+ * Prefix every `$effect(...)` key under `root`, nested ones included, with the
+ * module's `a<id>_`. The runtime registers a nested effect (in a block, or in a
+ * function called outside a component) globally under its name, and the
+ * parser numbers effects per module, so an unprefixed one would overwrite the
+ * entry module's effect with the same ordinal. The entry keeps its own names.
+ */
+function prefixEffectNames(root: Statement, moduleId: number): void {
+  walkNode(root, ({ node }) => {
+    if (node.kind === "EffectDeclaration") {
+      node.name = `__effect_a${moduleId}_${node.name.replace(/^__effect_/, "")}`;
+    }
+  });
 }
