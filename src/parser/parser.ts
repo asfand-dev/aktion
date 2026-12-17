@@ -1428,6 +1428,50 @@ class ParserContext {
     return this.tokens[i];
   }
 
+  /** Opening-parenthesis indices whose parenthesised-assignment attempt already failed. */
+  readonly failedParenAssignments = new Set<number>();
+
+  private brackets: { close: Int32Array; assign: Uint8Array } | undefined;
+
+  /**
+   * For the `(` at absolute token index `open`: whether it is closed, whether an
+   * assignment operator sits directly inside it (not in a nested bracket), and
+   * the token that follows its `)`. Built for the whole stream in one pass the
+   * first time it is asked, so every later question is O(1).
+   */
+  parenSummary(open: number): { hasDirectAssignment: boolean; after: Token | undefined } | null {
+    if (!this.brackets) {
+      const { tokens } = this;
+      const close = new Int32Array(tokens.length).fill(-1);
+      const assign = new Uint8Array(tokens.length);
+      const stack: number[] = [];
+      for (let i = 0; i < tokens.length; i += 1) {
+        const tok = tokens[i]!;
+        if (tok.type === "Operator" && isAssignmentOperator(tok.value)) {
+          if (stack.length > 0) assign[stack[stack.length - 1]!] = 1;
+        } else if (tok.type === "Punctuation") {
+          if (tok.value === "(" || tok.value === "[" || tok.value === "{") {
+            stack.push(i);
+          } else if (tok.value === ")" || tok.value === "]" || tok.value === "}") {
+            const opener = stack.pop();
+            if (opener !== undefined) close[opener] = i;
+          }
+        }
+      }
+      this.brackets = { close, assign };
+    }
+    const closeAt = this.brackets.close[open];
+    if (closeAt === undefined || closeAt < 0) return null;
+    return { hasDirectAssignment: this.brackets.assign[open] === 1, after: this.tokens[closeAt + 1] };
+  }
+
+  /** Absolute index of the next non-newline token at or after the cursor. */
+  nextTokenIndex(): number {
+    let i = this.index;
+    while (this.tokens[i]?.type === "Newline") i += 1;
+    return i;
+  }
+
   consume(): Token {
     if (this.skipNewlines) {
       while (this.tokens[this.index]?.type === "Newline") this.index += 1;
@@ -3497,7 +3541,61 @@ function parseLambdaBody(ctx: ParserContext): Expression {
   if (ctx.peek().type === "Punctuation" && ctx.peek().value === "{") {
     return parseBlock(ctx);
   }
-  return parseAssignmentLikeExpression(ctx);
+  return parseParenthesisedAssignment(ctx) ?? parseAssignmentLikeExpression(ctx);
+}
+
+/**
+ * `() => ($x = 1)`: an arrow body that is one assignment in parentheses, the
+ * form Prettier writes for `() => $x = 1`. It means the same as the bare body.
+ *
+ * Only that exact shape is taken: the `)` must also end the body (a `,`, a
+ * closing bracket or the end of the line follows), so `() => ($x = 1) + 2` and
+ * `() => ($x = 1).a` keep their "assignment inside an expression" error, as
+ * does an assignment anywhere else in an expression. Returns `null`, with the
+ * cursor where it started, for any other body.
+ */
+function parseParenthesisedAssignment(ctx: ParserContext): Expression | null {
+  if (!(ctx.peek().type === "Punctuation" && ctx.peek().value === "(")) return null;
+  const open = ctx.nextTokenIndex();
+  if (ctx.failedParenAssignments.has(open) || !couldBeParenthesisedAssignment(ctx, open)) return null;
+  const saved = ctx.snapshot();
+  try {
+    ctx.consume();
+    const assignment = ctx.withNewlines(true, () => {
+      const value = parseAssignmentLikeExpression(ctx);
+      const isAssignment = value.kind === "BuiltinCall" && value.name === "__rui_assign__" &&
+        isAssignableTarget(value.arguments[0]!);
+      if (!isAssignment || !(ctx.peek().type === "Punctuation" && ctx.peek().value === ")")) return null;
+      ctx.consume(); // the `)`, inside the region so a line break before it is skipped
+      return value;
+    });
+    if (assignment) {
+      const after = ctx.peek();
+      const endsBody = after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" ||
+        (after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}"));
+      if (endsBody) return assignment;
+    }
+  } catch {
+    // Not an assignment in parentheses: the generic path reports whatever is wrong.
+  }
+  ctx.failedParenAssignments.add(open);
+  ctx.restore(saved);
+  return null;
+}
+
+/**
+ * Cheap token check, no parsing: an assignment operator sits directly inside
+ * the parentheses and the matching `)` is followed by a token that can end an
+ * arrow body. A body that fails it cannot be `(assignment)`, so it goes
+ * straight to the normal path instead of being parsed twice.
+ */
+function couldBeParenthesisedAssignment(ctx: ParserContext, open: number): boolean {
+  const summary = ctx.parenSummary(open);
+  if (!summary?.hasDirectAssignment) return false;
+  const { after } = summary;
+  if (!after) return true;
+  return after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" ||
+    (after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}"));
 }
 
 function parseAssignmentLikeExpression(ctx: ParserContext): Expression {
