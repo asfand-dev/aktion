@@ -2240,7 +2240,7 @@ $app(QueryBuilder(
 ))`,
   "JsonTree": `$app(JsonTree({
   name: "aktion",
-  version: "0.12.2",
+  version: "0.13.0",
   features: ["streaming", "theming", "routing"],
   config: {theme: "system", locale: "en"}
 }, { expanded: true }))`,
