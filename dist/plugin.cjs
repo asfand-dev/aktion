@@ -22,6 +22,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 Object.defineProperties(exports, { __esModule: { value: true }, [Symbol.toStringTag]: { value: "Module" } });
+const node_crypto = require("node:crypto");
 const node_fs = require("node:fs");
 const node_path = require("node:path");
 const node_module = require("node:module");
@@ -1840,6 +1841,8 @@ function parseAssignment(ctx) {
 }
 function parseImportStatement(ctx) {
   const start = ctx.expect("Keyword", "import");
+  const asset = parseAssetImport(ctx, start);
+  if (asset) return asset;
   const unsupported = unsupportedImportForm(ctx, start);
   if (unsupported) throw unsupported;
   ctx.expect("Punctuation", "{");
@@ -1854,7 +1857,7 @@ function parseImportStatement(ctx) {
     }
     if (importedTok.type === "Keyword" && importedTok.value === "default") {
       throw {
-        message: 'Default imports are not supported in Aktion — modules only have named exports; import the name the module exports (`import { Name } from "…"`).',
+        message: 'Default imports are not supported in Aktion — modules only have named exports; import the name the module exports (`import { Name } from "…"`). The one default import is an asset: `import icon from "./icon.svg" with { type: "text" }`.',
         line: importedTok.line,
         column: importedTok.column
       };
@@ -1918,11 +1921,77 @@ function parseImportStatement(ctx) {
   }
   ctx.consume();
   const sourceTok = ctx.expect("String");
+  const withTok = ctx.peek();
+  if (isWithKeyword(withTok)) {
+    throw {
+      message: 'Import attributes belong to an asset import, which binds one default name: `import icon from "./icon.svg" with { type: "text" }`. Named imports load Aktion modules and take none.',
+      line: withTok.line,
+      column: withTok.column
+    };
+  }
   skipTerminator(ctx);
   return {
     kind: "Import",
     specifiers,
     source: sourceTok.value,
+    loc: { line: start.line, column: start.column }
+  };
+}
+const ASSET_IMPORT_TYPES = ["text", "url"];
+const ASSET_ATTRIBUTE_MESSAGE = 'An asset import names how the file is read: `import icon from "./icon.svg" with { type: "text" }` (the file\'s contents as a string) or `with { type: "url" }` (the URL the bundler serves it from).';
+function isWithKeyword(tok) {
+  return (tok.type === "Identifier" || tok.type === "Keyword") && tok.value === "with";
+}
+function parseAssetImport(ctx, start) {
+  const nameTok = ctx.peek();
+  const fromTok = ctx.peek(1);
+  if (nameTok.type !== "Identifier" || fromTok.type !== "Identifier" || fromTok.value !== "from") return null;
+  rejectUnsupportedWord(ctx, nameTok);
+  ctx.consume();
+  ctx.consume();
+  const sourceTok = ctx.expect("String");
+  const withTok = ctx.peek();
+  if (!isWithKeyword(withTok)) {
+    throw {
+      message: `Default imports are not supported in Aktion — modules only have named exports; write \`import { ${nameTok.value} } from "…"\`. For an asset file: ${ASSET_ATTRIBUTE_MESSAGE}`,
+      line: nameTok.line,
+      column: nameTok.column
+    };
+  }
+  ctx.consume();
+  ctx.expect("Punctuation", "{");
+  skipWhitespace(ctx);
+  const keyTok = ctx.peek();
+  if (!((keyTok.type === "Identifier" || keyTok.type === "String") && keyTok.value === "type")) {
+    throw {
+      message: `Only the \`type\` import attribute is supported. ${ASSET_ATTRIBUTE_MESSAGE}`,
+      line: keyTok.line,
+      column: keyTok.column
+    };
+  }
+  ctx.consume();
+  ctx.expect("Punctuation", ":");
+  skipWhitespace(ctx);
+  const valueTok = ctx.expect("String");
+  if (!ASSET_IMPORT_TYPES.includes(valueTok.value)) {
+    throw {
+      message: `Unknown asset type ${JSON.stringify(valueTok.value)}. ${ASSET_ATTRIBUTE_MESSAGE}`,
+      line: valueTok.line,
+      column: valueTok.column
+    };
+  }
+  skipWhitespace(ctx);
+  if (ctx.peek().type === "Punctuation" && ctx.peek().value === ",") {
+    ctx.consume();
+    skipWhitespace(ctx);
+  }
+  ctx.expect("Punctuation", "}");
+  skipTerminator(ctx);
+  return {
+    kind: "Import",
+    specifiers: [{ imported: "default", local: nameTok.value }],
+    source: sourceTok.value,
+    attributes: { type: valueTok.value },
     loc: { line: start.line, column: start.column }
   };
 }
@@ -1991,7 +2060,7 @@ function unsupportedImportForm(ctx, start) {
     const name = next.type === "StateIdentifier" ? `$${next.value}` : next.value;
     return at(
       next,
-      `Default imports are not supported in Aktion — modules only have named exports; write \`import { ${name} } from "…"\`.`
+      `Default imports are not supported in Aktion — modules only have named exports; write \`import { ${name} } from "…"\`. An asset is the one exception and names its type: \`import icon from "./icon.svg" with { type: "text" }\`.`
     );
   }
   return null;
@@ -8603,6 +8672,24 @@ function isAktionModulePath(path) {
 function isNativeModulePath(path) {
   return moduleLanguage(path) === null && !isReservedAktionPath(path);
 }
+const ASSET_EXTENSIONS = {
+  text: [".svg", ".txt", ".json"],
+  url: [".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".svg", ".ico"]
+};
+const TEXT_ASSET_MAX_BYTES = 256 * 1024;
+function assetExtension(path) {
+  const clean = stripQuery(path).toLowerCase();
+  const slash = Math.max(clean.lastIndexOf("/"), clean.lastIndexOf("\\"));
+  const dot = clean.lastIndexOf(".");
+  return dot > slash + 1 ? clean.slice(dot) : "";
+}
+function isAssetPath(path) {
+  const ext = assetExtension(path);
+  return ext !== "" && (ASSET_EXTENSIONS.text.includes(ext) || ASSET_EXTENSIONS.url.includes(ext));
+}
+function isAssetOfType(path, type) {
+  return ASSET_EXTENSIONS[type].includes(assetExtension(path));
+}
 const LIBRARY_COMPONENTS$1 = new Set(manifest.components.map((c) => c.name));
 const BUILTIN_HOOKS = new Set(manifest.hooks);
 const HANDLE_FACTORIES = new Set(manifest.factories);
@@ -10183,6 +10270,39 @@ const UNLOADED = "\0unloaded";
 function exportKey(name, isState) {
   return isState === true ? `$${name}` : name;
 }
+function assetImportMessage(spec, resolvedPath) {
+  const ext = assetExtension(resolvedPath);
+  const types = ["text", "url"].filter((t) => ASSET_EXTENSIONS[t].includes(ext));
+  const forms = types.map((t) => `\`import name from "${spec}" with { type: "${t}" }\``).join(" or ");
+  return `"${spec}" is a ${ext} asset, not an Aktion module. Import it as data: ${forms}${types.length === 2 ? " (text is the file's contents, url the address it is served from)" : ""}.`;
+}
+function assetTypeMessage(spec, resolvedPath, type) {
+  const ext = assetExtension(resolvedPath) || "no extension";
+  const other = ["text", "url"].find((t) => t !== type && isAssetOfType(resolvedPath, t));
+  return `"${spec}" (${ext}) cannot be imported with type "${type}": it accepts ${ASSET_EXTENSIONS[type].join(", ")}.` + (other ? ` Use \`with { type: "${other}" }\` for this file.` : "");
+}
+const URL_KEY_SUFFIX = "?url";
+const isUrlAssetKey = (key) => key.endsWith(URL_KEY_SUFFIX);
+function utf8Length(text) {
+  return new TextEncoder().encode(text).length;
+}
+function assetProgram(value) {
+  return {
+    statements: [
+      {
+        kind: "Assignment",
+        identifier: ASSET_BINDING,
+        isState: false,
+        expression: { kind: "Literal", value },
+        exported: true,
+        declaration: "const",
+        loc: { line: 1, column: 1 }
+      }
+    ],
+    errors: []
+  };
+}
+const ASSET_BINDING = "__asset";
 const LANGUAGE_LABEL = {
   aktion: "Aktion",
   javascript: "JavaScript",
@@ -10198,6 +10318,9 @@ function nativeImportMessage(spec, resolvedPath) {
   const name = baseName(resolvedPath);
   const stem = name.replace(/\.(?:[cm]?[jt]sx?|json|css|wasm)$/i, "");
   const suggestion = /\.(?:[cm]?ts|tsx)$/i.test(name) ? `${stem}.aktion.ts` : `${stem}.aktion.js`;
+  if (/\.json$/i.test(name)) {
+    return `"${spec}" is not an Aktion module and native modules cannot be imported. To read the file as text, import it as an asset: \`import data from "${spec}" with { type: "text" }\` — a string you can pass to \`JSON.parse\`.`;
+  }
   return `"${spec}" is not an Aktion module. Aktion modules end in .aktion, .aktion.ts or .aktion.js — rename it to ${suggestion} to write it as Aktion, or keep it native and pass values in from the host (importing native modules is not supported yet).`;
 }
 function typeOnlyNativeImportMessage(spec, names) {
@@ -10236,6 +10359,53 @@ function linkProgram(entrySource, entryPath, resolver, options = {}) {
     diagnostics.push(diagnostic);
   };
   const fail = (path2, line, column, message, code) => report(path2, line, column, message, "error", code);
+  function loadAsset(path2, type, importerPath, spec, line, column) {
+    const key = type === "url" ? `${path2}?url` : path2;
+    if (modules.has(key)) return key;
+    let text;
+    if (type === "url") {
+      text = resolver.assetUrl ? resolver.assetUrl(path2, importerPath) : path2;
+    } else {
+      try {
+        text = resolver.load(path2);
+      } catch {
+        fail(importerPath, line, column, `Failed to read asset "${spec}" (${path2}).`, "AKT-LINK-LOAD");
+        return null;
+      }
+      const bytes = utf8Length(text);
+      if (bytes > TEXT_ASSET_MAX_BYTES) {
+        fail(
+          importerPath,
+          line,
+          column,
+          `Asset "${spec}" is ${bytes} bytes; a text asset is copied into the program, so it may be at most ${TEXT_ASSET_MAX_BYTES} bytes. Import it with \`{ type: "url" }\` and load it at runtime instead.`,
+          "AKT-LINK-ASSET-SIZE"
+        );
+        return null;
+      }
+    }
+    const rec = {
+      id: nextId++,
+      path: key,
+      language: "asset",
+      originalSource: type === "url" ? "" : text,
+      aktionSource: type === "url" ? "" : text,
+      program: assetProgram(text),
+      edges: [],
+      builtinImports: [],
+      declaredPlain: /* @__PURE__ */ new Set([ASSET_BINDING]),
+      declaredState: /* @__PURE__ */ new Set(),
+      exportRefs: /* @__PURE__ */ new Map([["default", { name: ASSET_BINDING, from: null }]]),
+      stars: [],
+      starFailed: false,
+      renamePlain: /* @__PURE__ */ new Map(),
+      renameState: /* @__PURE__ */ new Map(),
+      importedStateMutations: []
+    };
+    modules.set(key, rec);
+    order.push(key);
+    return key;
+  }
   function load(path2, sourceOverride, language) {
     const existing = modules.get(path2);
     if (existing) return existing;
@@ -10319,6 +10489,23 @@ function linkProgram(entrySource, entryPath, resolver, options = {}) {
         rec.edges.push({ stmt, resolvedPath: null });
         const why = resolver.explain?.(source, path2);
         fail(path2, line, column, `Cannot resolve import "${source}".${why ? ` ${why}` : ""}`, "AKT-LINK-RESOLVE");
+        continue;
+      }
+      if (stmt.kind === "Import" && stmt.attributes) {
+        const type = stmt.attributes.type;
+        if (!isAssetOfType(resolved, type)) {
+          rec.edges.push({ stmt, resolvedPath: null });
+          fail(path2, line, column, assetTypeMessage(source, resolved, type), "AKT-LINK-ASSET");
+          continue;
+        }
+        const key = loadAsset(resolved, type, path2, source, line, column);
+        rec.edges.push({ stmt, resolvedPath: key });
+        continue;
+      }
+      if (isAssetPath(resolved) && assetExtension(resolved) !== ".json") {
+        if (stmt.kind === "ExportList" && stmt.all) rec.starFailed = true;
+        rec.edges.push({ stmt, resolvedPath: null });
+        fail(path2, line, column, assetImportMessage(source, resolved), "AKT-LINK-ASSET");
         continue;
       }
       const language2 = moduleLanguage(resolved);
@@ -10525,7 +10712,8 @@ function linkProgram(entrySource, entryPath, resolver, options = {}) {
   return {
     program,
     diagnostics,
-    dependencies: order.filter((p) => p !== entryPath),
+    dependencies: order.filter((p) => p !== entryPath && !isUrlAssetKey(p)),
+    urlAssets: order.filter(isUrlAssetKey).map((p) => p.slice(0, -URL_KEY_SUFFIX.length)),
     modules: linkedModules
   };
 }
@@ -11082,6 +11270,10 @@ function printStatement(stmt, indent, opts) {
   const exp = "exported" in stmt && stmt.exported ? "export " : "";
   switch (stmt.kind) {
     case "Import": {
+      if (stmt.attributes) {
+        const name = stmt.specifiers[0]?.local ?? "asset";
+        return `${padStr}import ${name} from ${printStringLiteral(stmt.source, opts)} with { type: ${printStringLiteral(stmt.attributes.type, opts)} }`;
+      }
       const specs = stmt.specifiers.map((s) => {
         const imported = s.isState ? `$${s.imported}` : s.imported;
         if (s.local === s.imported) return imported;
@@ -11967,6 +12159,16 @@ function exportNames(stmt, listed) {
 }
 function aktionDeclarationText(source, sourceName = "module.aktion") {
   const program = parse(source);
+  assetBindings = new Set(
+    program.statements.flatMap((s) => s.kind === "Import" && s.attributes ? s.specifiers.map((spec) => spec.local) : [])
+  );
+  try {
+    return declarationTextOf(program, sourceName);
+  } finally {
+    assetBindings = /* @__PURE__ */ new Set();
+  }
+}
+function declarationTextOf(program, sourceName) {
   const assigned = assignedValues(program);
   const taken = new Set(aktionExportNames(program));
   const byName = /* @__PURE__ */ new Map();
@@ -12143,10 +12345,13 @@ function valueType(expr, uses) {
       return isShape(expr) ? objectType([expr], uses) : "any";
     case "Invoke":
       return expr.callee.kind === "StateRef" ? resourceType(expr.callee.name, expr.arguments, uses) : "any";
+    case "Identifier":
+      return assetBindings.has(expr.name) ? "string" : "any";
     default:
       return "any";
   }
 }
+let assetBindings = /* @__PURE__ */ new Set();
 const isShape = (expr) => expr.properties.every((p) => !p.spread && !p.computedKey);
 function unionTypes(exprs, uses) {
   const objects = [];
@@ -12500,16 +12705,37 @@ function aktionPlugin(options = {}) {
       if (!isAktionId(id) || VITE_ASSET_QUERY.test(id)) return null;
       const cleanId = stripQuery(id);
       const frontends = { ...defaultFrontends, typescript: await loadTypeScript() };
-      const result = linkProgram(
+      const linkWith = (assetToken2, assetPaths2) => linkProgram(
         code,
         cleanId,
         createNodeResolver({
           ...resolution,
-          root: options.allowOutsideRoot === true ? null : projectRoot
+          root: options.allowOutsideRoot === true ? null : projectRoot,
+          assetUrl: (path) => {
+            let index = assetPaths2.indexOf(path);
+            if (index === -1) index = assetPaths2.push(path) - 1;
+            return assetUrlPlaceholder(assetToken2, index);
+          }
         }),
         { frontends }
       );
+      let assetPaths = [];
+      let assetToken = "";
+      let result = linkWith(assetToken, assetPaths);
+      if (assetPaths.length > 0) {
+        assetToken = assetPlaceholderToken(code, cleanId, result);
+        assetPaths = [];
+        result = linkWith(assetToken, assetPaths);
+      }
       for (const dep of result.dependencies) this.addWatchFile(dep);
+      const clash = findAssetPlaceholderClash(result, code, cleanId);
+      if (clash) {
+        return this.error({
+          message: `The source contains "${ASSET_URL_PLACEHOLDER_PREFIX}", which the Aktion plugin reserves for asset URLs. Rename or remove it.`,
+          id: clash.file,
+          loc: { file: clash.file, line: clash.line, column: clash.column }
+        });
+      }
       const diagnostics = collectDiagnostics(result.program, result.diagnostics);
       const fatal = diagnostics.filter((d) => d.severity === "error" || options.strict && d.severity === "warning");
       if (fatal.length > 0) {
@@ -12526,7 +12752,9 @@ function aktionPlugin(options = {}) {
       }
       const moduleCode = emitModule(result, code, cleanId, runtimeModuleId, {
         sourcesContent: options.devtools !== false,
-        display: (id2) => displayPath(id2, projectRoot)
+        display: (id2) => displayPath(id2, projectRoot),
+        assets: assetPaths,
+        assetToken
       }) + (isServe ? hostOnlyExports(result, frontends, displayPath(cleanId, projectRoot)) + HMR_FOOTER : "");
       return { code: moduleCode, map: buildSourceMap(displayPath(cleanId, projectRoot), code), moduleType: "js" };
     }
@@ -12812,6 +13040,11 @@ function createNodeResolver(options = {}) {
     explain(spec, importerPath) {
       return resolveDetailed(spec, importerPath).why;
     },
+    assetUrl(path, importerPath) {
+      if (options.assetUrl) return options.assetUrl(path, importerPath);
+      if (root !== null && isInsideRoot(path, root)) return `/${node_path.relative(node_path.resolve(root), node_path.resolve(path)).split(node_path.sep).join("/")}`;
+      return `/@fs/${path.split(node_path.sep).join("/").replace(/^\//, "")}`;
+    },
     load(path) {
       if (!contained(path)) {
         throw new Error(`[aktion] refusing to read "${path}" — outside the project root`);
@@ -12890,17 +13123,49 @@ function emitModule(result, entrySource, path, runtimeModuleId, options) {
   const sourceNames = (result.program.sources ?? [path]).map(options.display);
   const programLiteral = JSON.stringify(JSON.stringify(result.program, omitDeclarationKeyword));
   const contents = options.sourcesContent ? `, sourcesContent: ${JSON.stringify(result.modules.map((m) => m.originalSource))}` : "";
+  const assets = options.assets ?? [];
+  const token = options.assetToken ?? "";
+  const assetImports = assets.map((p, i) => `import ${assetUrlName(i)} from ${codeLiteral(`${p}?url`)};
+`).join("");
+  const urlList = `[${assets.map((_, i) => assetUrlName(i)).join(", ")}]`;
+  const urlOf = `(v) => { const m = /^${ASSET_URL_PLACEHOLDER_PREFIX}${token}_(\\d+)__$/.exec(v); return m ? ${urlList}[Number(m[1])] : v; }`;
+  const programExpr = assets.length === 0 ? `JSON.parse(${programLiteral})` : `JSON.parse(${codeLiteral(JSON.stringify(result.program, omitDeclarationKeyword))}, (_k, v) => (typeof v === "string" ? (${urlOf})(v) : v))`;
+  const sourceLiteral = JSON.stringify(runnableSource(result, entrySource));
+  const sourceExpr = assets.length === 0 ? sourceLiteral : `${urlList}.reduce((t, u, i) => t.split("${ASSET_URL_PLACEHOLDER_PREFIX}${token}_" + i + "__").join(JSON.stringify(u).slice(1, -1)), ${codeLiteral(runnableSource(result, entrySource))})`;
   return `// Generated by the Aktion Vite plugin — do not edit by hand.
 import { defineCompiledProgram } from ${JSON.stringify(runtimeModuleId)};
-const program = /*#__PURE__*/ JSON.parse(${programLiteral});
-const source = ${JSON.stringify(runnableSource(result, entrySource))};
+` + assetImports + `const program = /*#__PURE__*/ ${programExpr};
+const source = ${sourceExpr};
 export default /*#__PURE__*/ defineCompiledProgram({ __aktionCompiled: ${COMPILED_PROGRAM_VERSION}, program, source, path: ${JSON.stringify(path)}, sourceNames: ${JSON.stringify(sourceNames)}${contents} });
 `;
 }
+const ASSET_URL_PLACEHOLDER_PREFIX = "__AKTION_ASSET_URL_";
+function assetPlaceholderToken(entryCode, entryPath, result) {
+  const hash = node_crypto.createHash("sha256");
+  const parts = [[entryPath, entryCode], ...result.modules.map((m) => [m.path, m.originalSource])];
+  parts.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  for (const [path, text] of parts) hash.update(`${path.length}:${path}${text.length}:${text}`);
+  return hash.digest("hex").slice(0, 24);
+}
+const assetUrlPlaceholder = (token, index) => `${ASSET_URL_PLACEHOLDER_PREFIX}${token}_${index}__`;
+function codeLiteral(value) {
+  return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+function findAssetPlaceholderClash(result, entryCode, entryPath) {
+  const texts = [[entryPath, entryCode], ...result.modules.map((m) => [m.path, m.originalSource])];
+  for (const [file, text] of texts) {
+    const at = text.indexOf(ASSET_URL_PLACEHOLDER_PREFIX);
+    if (at === -1) continue;
+    const before = text.slice(0, at).split("\n");
+    return { file, line: before.length, column: before[before.length - 1].length + 1 };
+  }
+  return null;
+}
+const assetUrlName = (index) => `__aktionAssetUrl${index}`;
 const HOST_ONLY_TAG = "AktionHostOnly";
 function hostOnlyExports(result, frontends, path) {
   const entry = result.modules[0];
-  const frontend = entry ? frontends[entry.language] : void 0;
+  const frontend = entry && entry.language !== "asset" ? frontends[entry.language] : void 0;
   if (!entry || !frontend) return "";
   const names = aktionExportNames(frontend.compile(entry.originalSource, entry.path).program).filter((name) => name !== "then");
   if (names.length === 0) return "";

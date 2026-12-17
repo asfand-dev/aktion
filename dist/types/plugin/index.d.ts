@@ -267,6 +267,14 @@ export declare function isInsideRoot(candidate: string, root: string): boolean;
  */
 export declare function createNodeResolver(options?: AktionResolveOptions & {
     root?: string | null;
+    /**
+     * The string an asset imported with `{ type: "url" }` binds. Defaults to
+     * what Vite's dev server serves the file at: its path from the root with a
+     * leading `/` (`/src/assets/hero.png`), or `/@fs/<absolute path>` outside it.
+     * The Vite plugin replaces it with a placeholder it resolves through Vite's
+     * own asset pipeline.
+     */
+    assetUrl?: (path: string, importerPath: string) => string;
 }): ModuleResolver;
 /** The subset of `aktion.config.json` that affects module resolution. */
 export interface AktionConfig extends AktionResolveOptions {

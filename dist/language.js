@@ -1815,6 +1815,8 @@ function parseAssignment(ctx) {
 }
 function parseImportStatement(ctx) {
   const start = ctx.expect("Keyword", "import");
+  const asset = parseAssetImport(ctx, start);
+  if (asset) return asset;
   const unsupported = unsupportedImportForm(ctx, start);
   if (unsupported) throw unsupported;
   ctx.expect("Punctuation", "{");
@@ -1829,7 +1831,7 @@ function parseImportStatement(ctx) {
     }
     if (importedTok.type === "Keyword" && importedTok.value === "default") {
       throw {
-        message: 'Default imports are not supported in Aktion — modules only have named exports; import the name the module exports (`import { Name } from "…"`).',
+        message: 'Default imports are not supported in Aktion — modules only have named exports; import the name the module exports (`import { Name } from "…"`). The one default import is an asset: `import icon from "./icon.svg" with { type: "text" }`.',
         line: importedTok.line,
         column: importedTok.column
       };
@@ -1893,11 +1895,77 @@ function parseImportStatement(ctx) {
   }
   ctx.consume();
   const sourceTok = ctx.expect("String");
+  const withTok = ctx.peek();
+  if (isWithKeyword(withTok)) {
+    throw {
+      message: 'Import attributes belong to an asset import, which binds one default name: `import icon from "./icon.svg" with { type: "text" }`. Named imports load Aktion modules and take none.',
+      line: withTok.line,
+      column: withTok.column
+    };
+  }
   skipTerminator(ctx);
   return {
     kind: "Import",
     specifiers,
     source: sourceTok.value,
+    loc: { line: start.line, column: start.column }
+  };
+}
+const ASSET_IMPORT_TYPES = ["text", "url"];
+const ASSET_ATTRIBUTE_MESSAGE = 'An asset import names how the file is read: `import icon from "./icon.svg" with { type: "text" }` (the file\'s contents as a string) or `with { type: "url" }` (the URL the bundler serves it from).';
+function isWithKeyword(tok) {
+  return (tok.type === "Identifier" || tok.type === "Keyword") && tok.value === "with";
+}
+function parseAssetImport(ctx, start) {
+  const nameTok = ctx.peek();
+  const fromTok = ctx.peek(1);
+  if (nameTok.type !== "Identifier" || fromTok.type !== "Identifier" || fromTok.value !== "from") return null;
+  rejectUnsupportedWord(ctx, nameTok);
+  ctx.consume();
+  ctx.consume();
+  const sourceTok = ctx.expect("String");
+  const withTok = ctx.peek();
+  if (!isWithKeyword(withTok)) {
+    throw {
+      message: `Default imports are not supported in Aktion — modules only have named exports; write \`import { ${nameTok.value} } from "…"\`. For an asset file: ${ASSET_ATTRIBUTE_MESSAGE}`,
+      line: nameTok.line,
+      column: nameTok.column
+    };
+  }
+  ctx.consume();
+  ctx.expect("Punctuation", "{");
+  skipWhitespace(ctx);
+  const keyTok = ctx.peek();
+  if (!((keyTok.type === "Identifier" || keyTok.type === "String") && keyTok.value === "type")) {
+    throw {
+      message: `Only the \`type\` import attribute is supported. ${ASSET_ATTRIBUTE_MESSAGE}`,
+      line: keyTok.line,
+      column: keyTok.column
+    };
+  }
+  ctx.consume();
+  ctx.expect("Punctuation", ":");
+  skipWhitespace(ctx);
+  const valueTok = ctx.expect("String");
+  if (!ASSET_IMPORT_TYPES.includes(valueTok.value)) {
+    throw {
+      message: `Unknown asset type ${JSON.stringify(valueTok.value)}. ${ASSET_ATTRIBUTE_MESSAGE}`,
+      line: valueTok.line,
+      column: valueTok.column
+    };
+  }
+  skipWhitespace(ctx);
+  if (ctx.peek().type === "Punctuation" && ctx.peek().value === ",") {
+    ctx.consume();
+    skipWhitespace(ctx);
+  }
+  ctx.expect("Punctuation", "}");
+  skipTerminator(ctx);
+  return {
+    kind: "Import",
+    specifiers: [{ imported: "default", local: nameTok.value }],
+    source: sourceTok.value,
+    attributes: { type: valueTok.value },
     loc: { line: start.line, column: start.column }
   };
 }
@@ -1966,7 +2034,7 @@ function unsupportedImportForm(ctx, start) {
     const name = next.type === "StateIdentifier" ? `$${next.value}` : next.value;
     return at(
       next,
-      `Default imports are not supported in Aktion — modules only have named exports; write \`import { ${name} } from "…"\`.`
+      `Default imports are not supported in Aktion — modules only have named exports; write \`import { ${name} } from "…"\`. An asset is the one exception and names its type: \`import icon from "./icon.svg" with { type: "text" }\`.`
     );
   }
   return null;
@@ -46298,6 +46366,10 @@ function printStatement(stmt, indent, opts) {
   const exp = "exported" in stmt && stmt.exported ? "export " : "";
   switch (stmt.kind) {
     case "Import": {
+      if (stmt.attributes) {
+        const name = stmt.specifiers[0]?.local ?? "asset";
+        return `${padStr}import ${name} from ${printStringLiteral(stmt.source, opts)} with { type: ${printStringLiteral(stmt.attributes.type, opts)} }`;
+      }
       const specs = stmt.specifiers.map((s) => {
         const imported = s.isState ? `$${s.imported}` : s.imported;
         if (s.local === s.imported) return imported;
@@ -46900,6 +46972,24 @@ function isAktionModulePath(path) {
 }
 function isNativeModulePath(path) {
   return moduleLanguage(path) === null && !isReservedAktionPath(path);
+}
+const ASSET_EXTENSIONS = {
+  text: [".svg", ".txt", ".json"],
+  url: [".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".svg", ".ico"]
+};
+const TEXT_ASSET_MAX_BYTES = 256 * 1024;
+function assetExtension(path) {
+  const clean = stripQuery(path).toLowerCase();
+  const slash = Math.max(clean.lastIndexOf("/"), clean.lastIndexOf("\\"));
+  const dot = clean.lastIndexOf(".");
+  return dot > slash + 1 ? clean.slice(dot) : "";
+}
+function isAssetPath(path) {
+  const ext = assetExtension(path);
+  return ext !== "" && (ASSET_EXTENSIONS.text.includes(ext) || ASSET_EXTENSIONS.url.includes(ext));
+}
+function isAssetOfType(path, type) {
+  return ASSET_EXTENSIONS[type].includes(assetExtension(path));
 }
 const LIBRARY_COMPONENTS = new Set(manifest.components.map((c) => c.name));
 const BUILTIN_HOOKS = new Set(manifest.hooks);
@@ -48481,6 +48571,39 @@ const UNLOADED = "\0unloaded";
 function exportKey(name, isState) {
   return isState === true ? `$${name}` : name;
 }
+function assetImportMessage(spec, resolvedPath) {
+  const ext = assetExtension(resolvedPath);
+  const types = ["text", "url"].filter((t) => ASSET_EXTENSIONS[t].includes(ext));
+  const forms = types.map((t) => `\`import name from "${spec}" with { type: "${t}" }\``).join(" or ");
+  return `"${spec}" is a ${ext} asset, not an Aktion module. Import it as data: ${forms}${types.length === 2 ? " (text is the file's contents, url the address it is served from)" : ""}.`;
+}
+function assetTypeMessage(spec, resolvedPath, type) {
+  const ext = assetExtension(resolvedPath) || "no extension";
+  const other = ["text", "url"].find((t) => t !== type && isAssetOfType(resolvedPath, t));
+  return `"${spec}" (${ext}) cannot be imported with type "${type}": it accepts ${ASSET_EXTENSIONS[type].join(", ")}.` + (other ? ` Use \`with { type: "${other}" }\` for this file.` : "");
+}
+const URL_KEY_SUFFIX = "?url";
+const isUrlAssetKey = (key) => key.endsWith(URL_KEY_SUFFIX);
+function utf8Length(text) {
+  return new TextEncoder().encode(text).length;
+}
+function assetProgram(value) {
+  return {
+    statements: [
+      {
+        kind: "Assignment",
+        identifier: ASSET_BINDING,
+        isState: false,
+        expression: { kind: "Literal", value },
+        exported: true,
+        declaration: "const",
+        loc: { line: 1, column: 1 }
+      }
+    ],
+    errors: []
+  };
+}
+const ASSET_BINDING = "__asset";
 const LANGUAGE_LABEL = {
   aktion: "Aktion",
   javascript: "JavaScript",
@@ -48496,6 +48619,9 @@ function nativeImportMessage(spec, resolvedPath) {
   const name = baseName(resolvedPath);
   const stem = name.replace(/\.(?:[cm]?[jt]sx?|json|css|wasm)$/i, "");
   const suggestion = /\.(?:[cm]?ts|tsx)$/i.test(name) ? `${stem}.aktion.ts` : `${stem}.aktion.js`;
+  if (/\.json$/i.test(name)) {
+    return `"${spec}" is not an Aktion module and native modules cannot be imported. To read the file as text, import it as an asset: \`import data from "${spec}" with { type: "text" }\` — a string you can pass to \`JSON.parse\`.`;
+  }
   return `"${spec}" is not an Aktion module. Aktion modules end in .aktion, .aktion.ts or .aktion.js — rename it to ${suggestion} to write it as Aktion, or keep it native and pass values in from the host (importing native modules is not supported yet).`;
 }
 function typeOnlyNativeImportMessage(spec, names) {
@@ -48534,6 +48660,53 @@ function linkProgram(entrySource, entryPath, resolver, options = {}) {
     diagnostics.push(diagnostic);
   };
   const fail = (path2, line, column, message, code) => report(path2, line, column, message, "error", code);
+  function loadAsset(path2, type, importerPath, spec, line, column) {
+    const key = type === "url" ? `${path2}?url` : path2;
+    if (modules.has(key)) return key;
+    let text;
+    if (type === "url") {
+      text = resolver.assetUrl ? resolver.assetUrl(path2, importerPath) : path2;
+    } else {
+      try {
+        text = resolver.load(path2);
+      } catch {
+        fail(importerPath, line, column, `Failed to read asset "${spec}" (${path2}).`, "AKT-LINK-LOAD");
+        return null;
+      }
+      const bytes = utf8Length(text);
+      if (bytes > TEXT_ASSET_MAX_BYTES) {
+        fail(
+          importerPath,
+          line,
+          column,
+          `Asset "${spec}" is ${bytes} bytes; a text asset is copied into the program, so it may be at most ${TEXT_ASSET_MAX_BYTES} bytes. Import it with \`{ type: "url" }\` and load it at runtime instead.`,
+          "AKT-LINK-ASSET-SIZE"
+        );
+        return null;
+      }
+    }
+    const rec = {
+      id: nextId++,
+      path: key,
+      language: "asset",
+      originalSource: type === "url" ? "" : text,
+      aktionSource: type === "url" ? "" : text,
+      program: assetProgram(text),
+      edges: [],
+      builtinImports: [],
+      declaredPlain: /* @__PURE__ */ new Set([ASSET_BINDING]),
+      declaredState: /* @__PURE__ */ new Set(),
+      exportRefs: /* @__PURE__ */ new Map([["default", { name: ASSET_BINDING, from: null }]]),
+      stars: [],
+      starFailed: false,
+      renamePlain: /* @__PURE__ */ new Map(),
+      renameState: /* @__PURE__ */ new Map(),
+      importedStateMutations: []
+    };
+    modules.set(key, rec);
+    order.push(key);
+    return key;
+  }
   function load(path2, sourceOverride, language) {
     const existing = modules.get(path2);
     if (existing) return existing;
@@ -48617,6 +48790,23 @@ function linkProgram(entrySource, entryPath, resolver, options = {}) {
         rec.edges.push({ stmt, resolvedPath: null });
         const why = resolver.explain?.(source, path2);
         fail(path2, line, column, `Cannot resolve import "${source}".${why ? ` ${why}` : ""}`, "AKT-LINK-RESOLVE");
+        continue;
+      }
+      if (stmt.kind === "Import" && stmt.attributes) {
+        const type = stmt.attributes.type;
+        if (!isAssetOfType(resolved, type)) {
+          rec.edges.push({ stmt, resolvedPath: null });
+          fail(path2, line, column, assetTypeMessage(source, resolved, type), "AKT-LINK-ASSET");
+          continue;
+        }
+        const key = loadAsset(resolved, type, path2, source, line, column);
+        rec.edges.push({ stmt, resolvedPath: key });
+        continue;
+      }
+      if (isAssetPath(resolved) && assetExtension(resolved) !== ".json") {
+        if (stmt.kind === "ExportList" && stmt.all) rec.starFailed = true;
+        rec.edges.push({ stmt, resolvedPath: null });
+        fail(path2, line, column, assetImportMessage(source, resolved), "AKT-LINK-ASSET");
         continue;
       }
       const language2 = moduleLanguage(resolved);
@@ -48823,7 +49013,8 @@ function linkProgram(entrySource, entryPath, resolver, options = {}) {
   return {
     program,
     diagnostics,
-    dependencies: order.filter((p) => p !== entryPath),
+    dependencies: order.filter((p) => p !== entryPath && !isUrlAssetKey(p)),
+    urlAssets: order.filter(isUrlAssetKey).map((p) => p.slice(0, -URL_KEY_SUFFIX.length)),
     modules: linkedModules
   };
 }
@@ -49255,7 +49446,7 @@ async function linkProject(options) {
   const fetchDiagnostics = [];
   const sources = { ...files };
   const seen = /* @__PURE__ */ new Set();
-  async function walk2(path) {
+  async function walk2(path, isAsset = false) {
     if (seen.has(path)) return;
     seen.add(path);
     if (sources[path] === void 0) {
@@ -49277,10 +49468,15 @@ async function linkProject(options) {
         return;
       }
     }
+    if (isAsset) return;
     const children = [];
     for (const stmt of importsOf(sources[path], path, frontends)) {
       if (stmt.source === DSL_MODULE_ID) continue;
       const resolved = resolveSpecifier(stmt.source, path);
+      if (stmt.kind === "Import" && stmt.attributes) {
+        if (resolved !== null && stmt.attributes.type === "text") children.push(walk2(resolved, true));
+        continue;
+      }
       if (resolved !== null && moduleLanguage(resolved) !== null) children.push(walk2(resolved));
     }
     await Promise.all(children);
@@ -49322,6 +49518,8 @@ async function linkProject(options) {
 export {
   DSL_MODULE_ID,
   aktionFrontend,
+  assetImportMessage,
+  assetTypeMessage,
   builtInThemeFonts,
   builtInThemes,
   builtinCatalog,

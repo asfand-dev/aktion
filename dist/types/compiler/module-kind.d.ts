@@ -61,3 +61,22 @@ export declare function moduleLanguage(path: string): ModuleLanguage | null;
 export declare function isAktionModulePath(path: string): boolean;
 /** True when `path` names native code: a JS/TS/JSON/CSS/Wasm file that is not an Aktion module. */
 export declare function isNativeModulePath(path: string): boolean;
+/**
+ * Asset imports — `import icon from "./icon.svg" with { type: "text" }`.
+ *
+ * An asset is data, never code: `text` links the file's contents as a string
+ * constant, `url` links the URL the host serves it from. Both are inert, so the
+ * closed-world sandbox of an Aktion program is unchanged. Each type has its own
+ * extension allow-list; anything else is refused with the list in the message.
+ */
+export type AssetType = "text" | "url";
+/** Extensions an asset may be imported as, per `type`. */
+export declare const ASSET_EXTENSIONS: Readonly<Record<AssetType, ReadonlyArray<string>>>;
+/** Largest `type: "text"` asset, in bytes of UTF-8. The text is copied into the program, so it is capped. */
+export declare const TEXT_ASSET_MAX_BYTES: number;
+/** Extension (with the dot, lower-case) of the file `path` names, ignoring `?query` / `#hash`; `""` when it has none. */
+export declare function assetExtension(path: string): string;
+/** True when `path` has an extension some asset type accepts. */
+export declare function isAssetPath(path: string): boolean;
+/** True when `path` ends in an extension `type` accepts. */
+export declare function isAssetOfType(path: string, type: AssetType): boolean;
