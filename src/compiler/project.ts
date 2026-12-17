@@ -179,7 +179,7 @@ export async function linkProject(options: LinkProjectOptions): Promise<LinkProj
 
   // Walk the import graph, fetching URL modules into `sources`. Project files
   // that are missing are left out — the linker reports them as load failures.
-  async function walk(path: string): Promise<void> {
+  async function walk(path: string, isAsset = false): Promise<void> {
     if (seen.has(path)) return;
     seen.add(path);
 
@@ -203,10 +203,17 @@ export async function linkProject(options: LinkProjectOptions): Promise<LinkProj
       }
     }
 
+    if (isAsset) return; // a text asset has no imports of its own
     const children: Promise<void>[] = [];
     for (const stmt of importsOf(sources[path]!, path, frontends)) {
       if (stmt.source === DSL_MODULE_ID) continue; // built-ins: never fetched
       const resolved = resolveSpecifier(stmt.source, path);
+      if (stmt.kind === "Import" && stmt.attributes) {
+        // A text asset is fetched like a module (but never parsed); a url
+        // asset is only named, so it is not fetched at all.
+        if (resolved !== null && stmt.attributes.type === "text") children.push(walk(resolved, true));
+        continue;
+      }
       // Native modules are rejected by the linker without being read — so
       // don't fetch them either.
       if (resolved !== null && moduleLanguage(resolved) !== null) children.push(walk(resolved));

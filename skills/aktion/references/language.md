@@ -235,6 +235,15 @@ A list exports names already declared (`export { $count, increment as bump }`),
 and `export { x } from "./m.aktion"` / `export * from "./m.aktion"` re-export
 another module's names, so a barrel file works. `export * as ns` is not supported.
 
+An asset file imports as data, with the one default import Aktion has:
+`import logo from "./logo.svg" with { type: "text" }` is the file's text (use
+it as `Svg(logo)`; `.svg`, `.txt`, `.json`, at most 256 KiB), and
+`import hero from "./hero.png" with { type: "url" }` is the URL it is served
+from (use it as `Image(hero, "Hero")`; `.png`, `.jpg`, `.jpeg`, `.webp`,
+`.avif`, `.gif`, `.svg`, `.ico`). The `with { type }` clause is required, and
+both forms bind a string. To share an icon, import the file where it is used;
+every importer of one file shares one constant.
+
 Only relative specifiers resolve. Validate a multi-module app with
 `node tools/validate-aktion-app.mjs app.aktion`, which links first — a per-file
 check reports every imported name as unknown.

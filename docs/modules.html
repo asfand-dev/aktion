@@ -232,6 +232,56 @@ import { $count as $total } from "./store.aktion"           // $ stays across `a
         </p>
       </div>
 
+      <h2 id="assets">Importing assets</h2>
+      <p>
+        An <code>.aktion</code> module can import a data file directly, with no
+        generated code in between. It is the one default import Aktion has, and the
+        <code>with &#123; type &#125;</code> clause is required, so a plain
+        <code>import x from "./file"</code> keeps reporting the mistake it is
+        everywhere else:
+      </p>
+<pre><code>import logo from "./logo.svg" with { type: "text" }    // the file's contents, as a string
+import hero from "./hero.png" with { type: "url" }     // the address it is served from
+
+$app(Column([Svg(logo, "0 0 24 24"), Image(hero, "The hero banner")]))</code></pre>
+      <table>
+        <thead><tr><th>Type</th><th>Binds</th><th>Accepted files</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>text</code></td>
+            <td>The file's text, byte for byte (the <code>Svg</code> component sanitises it). Capped at 256&nbsp;KiB because it is copied into the program.</td>
+            <td><code>.svg</code>, <code>.txt</code>, <code>.json</code></td>
+          </tr>
+          <tr>
+            <td><code>url</code></td>
+            <td>The URL the host serves the file from. The file is never read by the linker, so it has no size cap.</td>
+            <td><code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.webp</code>, <code>.avif</code>, <code>.gif</code>, <code>.svg</code>, <code>.ico</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        An asset is data, never code, so the sandbox stays closed: a text asset is
+        one string constant and a URL asset is one string. Both are typed
+        <code>string</code> by <code>aktion-dts</code>, and the same file may be
+        imported both ways. Every module that imports a file shares one constant,
+        and an alias works like any other specifier
+        (<code>import star from "@acme/ui/icons/star.svg" with &#123; type: "text" &#125;</code>).
+        To share an icon under a name of your own, export a constant:
+        <code>export const Star = star</code>.
+      </p>
+      <p>
+        With the Vite plugin, a <code>url</code> import goes through Vite's own asset
+        pipeline: the file gets a hashed name in a build, <code>base</code> is
+        applied, and a file under <code>assetsInlineLimit</code> becomes a
+        <code>data:</code> URI. <code>Image</code> accepts every one of those forms.
+        A text asset is a watched dependency, so editing the file rebuilds the
+        importer. Outside Vite (<code>compileAktionSource</code> in a test, the
+        in-browser linker) a URL import is the file's path from the project root,
+        for example <code>/src/assets/hero.png</code>, or the project key itself for
+        an in-memory project. In a federated build, set Vite's <code>base</code> to
+        the absolute URL the remote is served from, as for any other asset.
+      </p>
+
       <h2 id="scope">True per-file scope</h2>
       <p>
         Each file is its own scope. A file's non-exported top-level names are
@@ -630,6 +680,21 @@ import { Hero } from "https://example.com/ui/Hero.aktion"    // remote, fetched 
             <td>Rename the file to an Aktion suffix, or keep it native and pass values from the host.</td>
           </tr>
           <tr>
+            <td><code>"./icon.svg" is a .svg asset, not an Aktion module. Import it as data: …</code></td>
+            <td>A named import, <code>export &hellip; from</code> or <code>export *</code> of an asset file.</td>
+            <td>Write <code>import icon from "./icon.svg" with &#123; type: "text" &#125;</code> (or <code>"url"</code>).</td>
+          </tr>
+          <tr>
+            <td><code>"./hero.png" (.png) cannot be imported with type "text": it accepts .svg, .txt, .json</code></td>
+            <td>The file's extension is not in the allow-list of the <code>type</code> named.</td>
+            <td>Use the other type, as the message suggests, or rename the file.</td>
+          </tr>
+          <tr>
+            <td><code>Asset "./big.txt" is 300000 bytes; a text asset … may be at most 262144 bytes</code></td>
+            <td>A <code>text</code> asset over the cap.</td>
+            <td>Import it with <code>type: "url"</code> and fetch it at runtime.</td>
+          </tr>
+          <tr>
             <td><code>"…" is a typescript Aktion module, but no typescript frontend is configured</code></td>
             <td>A <code>.aktion.ts</code> module reached a linker without a TypeScript frontend &mdash; the in-browser linker, or a Node tool that did not pass one.</td>
             <td>Build with <code>aktion-runtime/vite</code>, or pass <code>frontends: { typescript: await loadTypeScriptFrontend() }</code>.</td>
@@ -695,7 +760,7 @@ import app from "./app.aktion";                // linked at build time
 document.querySelector&lt;AktionElement&gt;("#app")?.mountCompiled(app);</code></pre>
       <p>
         The plugin follows every <code>import</code> from the entry, registers each
-        dependency as a watched file, and inlines the whole graph into that one
+        dependency (and each <a href="#assets">text asset</a>) as a watched file, and inlines the whole graph into that one
         module &mdash; so editing an imported file re-transforms the entry.
       </p>
       <p>

@@ -12,6 +12,14 @@ Each entry is dated and summarises what was added, changed, or fixed.
 - The key Aktion generates for each `$effect(...)` was built from its line and column (`__effect_L12_C3`), so reformatting a file changed the compiled program. It is now the effect's number within its module (`__effect_1`, `__effect_2`, …), in source order; an imported module's effects, nested ones included, carry the `a<id>_` prefix the linker adds, so they cannot replace an effect of the entry module. An effect still runs, re-runs and cleans up exactly as before, and error locations and the DevTools label (`effect @ L3:C1`) still show its line and column.
 - The name appears in the `source` of an effect error handed to `errorHook` and in the DevTools effect key, so anything that matched `__effect_L…_C…` there needs the new form.
 
+### Import SVGs And Images Straight Into `.aktion` Modules
+
+- A module can now import a data file directly: `import logo from "./logo.svg" with { type: "text" }` gives the file's contents as a string for `Svg(logo)`, and `import hero from "./hero.png" with { type: "url" }` gives the address the file is served from for `Image(hero, "Hero")`. No generated code or host glue is needed, and two modules that import the same file share one copy.
+- Text imports accept `.svg`, `.txt` and `.json` up to 256 KiB; URL imports accept `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif`, `.gif`, `.svg` and `.ico`. The `with { type }` clause is required; it is the only default import Aktion has, and every other default import still reports the same error.
+- With the Vite plugin, URL imports go through Vite's normal asset handling, so file hashing, `base` and `assetsInlineLimit` work as for any other asset. A text import is a watched file, so editing the SVG rebuilds the modules that use it. In tests and other non-Vite code the URL is the file's path from the project root.
+- Importing an asset the old way (a named import of an `.svg`, or of a `.json`) now says how to import it as an asset instead of failing with a parse error or a generic native-module message. Importing `.ts`, `.js`, `.css` and `.wasm` files is still refused.
+- `aktion-dts` types an exported constant that holds an imported asset as `string`, and the formatter, language service and editor go-to-definition understand the new form. `aktion-runtime/aktion-modules` also declares `*.txt` as a string module for `.aktion.ts` files.
+
 ---
 
 ## 2026-12-15

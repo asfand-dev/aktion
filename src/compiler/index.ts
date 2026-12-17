@@ -23,6 +23,8 @@ export {
   moduleLocalSymbol,
   moduleLocalBaseName,
   nativeImportMessage,
+  assetImportMessage,
+  assetTypeMessage,
   typeOnlyNativeImportMessage,
   type LinkResult,
   type LinkDiagnostic,
@@ -40,6 +42,12 @@ export {
   isNativeModulePath,
   isReservedAktionPath,
   stripQuery,
+  ASSET_EXTENSIONS,
+  TEXT_ASSET_MAX_BYTES,
+  assetExtension,
+  isAssetPath,
+  isAssetOfType,
+  type AssetType,
   type ModuleLanguage,
 } from "./module-kind.js";
 

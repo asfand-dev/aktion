@@ -18,6 +18,7 @@
  * Node entry (`dist/plugin.{js,cjs}`) and never enters the browser bundle.
  */
 
+import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, relative as relativePath, resolve as resolvePath, sep } from "node:path";
 import type { Plugin, UserConfig } from "vite";
@@ -275,18 +276,46 @@ export function aktionPlugin(options: AktionPluginOptions = {}): Plugin {
       const cleanId = stripQuery(id);
       const frontends: ModuleFrontends = { ...defaultFrontends, typescript: await loadTypeScript() };
 
-      const result = linkProgram(
-        code,
-        cleanId,
-        createNodeResolver({
-          ...resolution,
-          root: options.allowOutsideRoot === true ? null : projectRoot,
-        }),
-        { frontends },
-      );
+      // `type: "url"` assets are not read here: each binds a placeholder that
+      // the emitted module swaps for the URL of a normal Vite asset import, so
+      // hashing, `base` and `assetsInlineLimit` apply as they do to any asset.
+      const linkWith = (assetToken: string, assetPaths: string[]) =>
+        linkProgram(
+          code,
+          cleanId,
+          createNodeResolver({
+            ...resolution,
+            root: options.allowOutsideRoot === true ? null : projectRoot,
+            assetUrl: (path) => {
+              let index = assetPaths.indexOf(path);
+              if (index === -1) index = assetPaths.push(path) - 1;
+              return assetUrlPlaceholder(assetToken, index);
+            },
+          }),
+          { frontends },
+        );
+      let assetPaths: string[] = [];
+      let assetToken = "";
+      let result = linkWith(assetToken, assetPaths);
+      if (assetPaths.length > 0) {
+        assetToken = assetPlaceholderToken(code, cleanId, result);
+        assetPaths = [];
+        result = linkWith(assetToken, assetPaths);
+      }
 
       // Editing an imported module must re-trigger the entry's transform.
       for (const dep of result.dependencies) this.addWatchFile(dep);
+
+      // A source that already spells the prefix is refused, so a swap can never
+      // rewrite the author's own string; the token only keeps modules apart.
+      const clash = findAssetPlaceholderClash(result, code, cleanId);
+      if (clash) {
+        return this.error({
+          message: `The source contains "${ASSET_URL_PLACEHOLDER_PREFIX}", which the Aktion plugin reserves for asset URLs. Rename or remove it.`,
+          id: clash.file,
+          loc: { file: clash.file, line: clash.line, column: clash.column },
+        });
+      }
 
       const diagnostics = collectDiagnostics(result.program, result.diagnostics);
       const fatal = diagnostics.filter((d) => d.severity === "error" || (options.strict && d.severity === "warning"));
@@ -307,6 +336,8 @@ export function aktionPlugin(options: AktionPluginOptions = {}): Plugin {
         emitModule(result, code, cleanId, runtimeModuleId, {
           sourcesContent: options.devtools !== false,
           display: (id) => displayPath(id, projectRoot),
+          assets: assetPaths,
+          assetToken,
         }) +
         (isServe ? hostOnlyExports(result, frontends, displayPath(cleanId, projectRoot)) + HMR_FOOTER : "");
       // `moduleType: "js"`: Vite 8 (Rolldown) otherwise treats an `.aktion.ts`
@@ -777,7 +808,17 @@ function isFile(path: string): boolean {
  * exactly that directory.
  */
 export function createNodeResolver(
-  options: AktionResolveOptions & { root?: string | null } = {},
+  options: AktionResolveOptions & {
+    root?: string | null;
+    /**
+     * The string an asset imported with `{ type: "url" }` binds. Defaults to
+     * what Vite's dev server serves the file at: its path from the root with a
+     * leading `/` (`/src/assets/hero.png`), or `/@fs/<absolute path>` outside it.
+     * The Vite plugin replaces it with a placeholder it resolves through Vite's
+     * own asset pipeline.
+     */
+    assetUrl?: (path: string, importerPath: string) => string;
+  } = {},
 ): ModuleResolver {
   const extensions = options.extensions ?? DEFAULT_EXTENSIONS;
   // Longest prefix first, so `@acme/ui/forms` can be aliased apart from `@acme/ui`.
@@ -885,6 +926,11 @@ export function createNodeResolver(
     },
     explain(spec, importerPath) {
       return resolveDetailed(spec, importerPath).why;
+    },
+    assetUrl(path, importerPath) {
+      if (options.assetUrl) return options.assetUrl(path, importerPath);
+      if (root !== null && isInsideRoot(path, root)) return `/${relativePath(resolvePath(root), resolvePath(path)).split(sep).join("/")}`;
+      return `/@fs/${path.split(sep).join("/").replace(/^\//, "")}`;
     },
     load(path) {
       if (!contained(path)) {
@@ -1058,7 +1104,7 @@ function emitModule(
   entrySource: string,
   path: string,
   runtimeModuleId: string,
-  options: { sourcesContent: boolean; display: (id: string) => string },
+  options: { sourcesContent: boolean; display: (id: string) => string; assets?: ReadonlyArray<string>; assetToken?: string },
 ): string {
   // `program.sources` and `path` stay as linked: coverage reports and DevTools
   // name modules by them. Error locations use the project-relative
@@ -1068,16 +1114,72 @@ function emitModule(
   const contents = options.sourcesContent
     ? `, sourcesContent: ${JSON.stringify(result.modules.map((m) => m.originalSource))}`
     : "";
+  const assets = options.assets ?? [];
+  const token = options.assetToken ?? "";
+  const assetImports = assets.map((p, i) => `import ${assetUrlName(i)} from ${codeLiteral(`${p}?url`)};\n`).join("");
+  const urlList = `[${assets.map((_, i) => assetUrlName(i)).join(", ")}]`;
+  // A program with `type: "url"` assets swaps each placeholder, in the tree and
+  // in the printed source, for the URL Vite's asset pipeline produced. The
+  // token is hex, so it is spliced into the generated code as plain text.
+  const urlOf = `(v) => { const m = /^${ASSET_URL_PLACEHOLDER_PREFIX}${token}_(\\d+)__$/.exec(v); return m ? ${urlList}[Number(m[1])] : v; }`;
+  const programExpr =
+    assets.length === 0
+      ? `JSON.parse(${programLiteral})`
+      : `JSON.parse(${codeLiteral(JSON.stringify(result.program, omitDeclarationKeyword))}, (_k, v) => (typeof v === "string" ? (${urlOf})(v) : v))`;
+  const sourceLiteral = JSON.stringify(runnableSource(result, entrySource));
+  const sourceExpr =
+    assets.length === 0
+      ? sourceLiteral
+      : `${urlList}.reduce((t, u, i) => t.split("${ASSET_URL_PLACEHOLDER_PREFIX}${token}_" + i + "__").join(JSON.stringify(u).slice(1, -1)), ${codeLiteral(runnableSource(result, entrySource))})`;
   return (
     `// Generated by the Aktion Vite plugin — do not edit by hand.\n` +
     `import { defineCompiledProgram } from ${JSON.stringify(runtimeModuleId)};\n` +
-    `const program = /*#__PURE__*/ JSON.parse(${programLiteral});\n` +
-    `const source = ${JSON.stringify(runnableSource(result, entrySource))};\n` +
+    assetImports +
+    `const program = /*#__PURE__*/ ${programExpr};\n` +
+    `const source = ${sourceExpr};\n` +
     `export default /*#__PURE__*/ defineCompiledProgram({ ` +
     `__aktionCompiled: ${COMPILED_PROGRAM_VERSION}, program, source, path: ${JSON.stringify(path)}, ` +
     `sourceNames: ${JSON.stringify(sourceNames)}${contents} });\n`
   );
 }
+
+const ASSET_URL_PLACEHOLDER_PREFIX = "__AKTION_ASSET_URL_";
+/**
+ * A token derived from the entry and every linked module's path and source, so
+ * the same input always emits the same code (stable chunk hashes) while
+ * different programs get different placeholders.
+ */
+function assetPlaceholderToken(entryCode: string, entryPath: string, result: LinkResult): string {
+  const hash = createHash("sha256");
+  const parts: Array<[string, string]> = [[entryPath, entryCode], ...result.modules.map((m): [string, string] => [m.path, m.originalSource])];
+  parts.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  for (const [path, text] of parts) hash.update(`${path.length}:${path}${text.length}:${text}`);
+  return hash.digest("hex").slice(0, 24);
+}
+
+const assetUrlPlaceholder = (token: string, index: number): string => `${ASSET_URL_PLACEHOLDER_PREFIX}${token}_${index}__`;
+
+/** A JSON string literal that is also safe inside inline `<script>` and pre-ES2019 code. */
+function codeLiteral(value: string): string {
+  return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/** The first module (entry, import or text asset) whose text spells the placeholder prefix, with its position. */
+function findAssetPlaceholderClash(
+  result: LinkResult,
+  entryCode: string,
+  entryPath: string,
+): { file: string; line: number; column: number } | null {
+  const texts: Array<[string, string]> = [[entryPath, entryCode], ...result.modules.map((m): [string, string] => [m.path, m.originalSource])];
+  for (const [file, text] of texts) {
+    const at = text.indexOf(ASSET_URL_PLACEHOLDER_PREFIX);
+    if (at === -1) continue;
+    const before = text.slice(0, at).split("\n");
+    return { file, line: before.length, column: before[before.length - 1]!.length + 1 };
+  }
+  return null;
+}
+const assetUrlName = (index: number): string => `__aktionAssetUrl${index}`;
 
 /** What `Object.prototype.toString` reports for a host-only stand-in: `[object AktionHostOnly]`. */
 const HOST_ONLY_TAG = "AktionHostOnly";
@@ -1116,7 +1218,7 @@ const HOST_ONLY_TAG = "AktionHostOnly";
  */
 function hostOnlyExports(result: LinkResult, frontends: ModuleFrontends, path: string): string {
   const entry = result.modules[0];
-  const frontend = entry ? frontends[entry.language] : undefined;
+  const frontend = entry && entry.language !== "asset" ? frontends[entry.language] : undefined;
   if (!entry || !frontend) return "";
   const names = aktionExportNames(frontend.compile(entry.originalSource, entry.path).program).filter((name) => name !== "then");
   if (names.length === 0) return "";

@@ -50,9 +50,15 @@ import {
 } from "./frontend.js";
 import { importedStateMutationApplies, type ImportedStateMutation } from "./js-semantics.js";
 import {
+  ASSET_EXTENSIONS,
+  TEXT_ASSET_MAX_BYTES,
+  assetExtension,
+  isAssetOfType,
+  isAssetPath,
   isNativeModulePath,
   isReservedAktionPath,
   moduleLanguage,
+  type AssetType,
   type ModuleLanguage,
 } from "./module-kind.js";
 
@@ -94,6 +100,14 @@ export interface ModuleResolver {
    * modules with the same base name, or a path outside the project root.
    */
   explain?(spec: string, importerPath: string): string | undefined;
+  /**
+   * Optional: the string an `import x from "./hero.png" with { type: "url" }`
+   * binds — the URL the host serves `path` (a resolved path) from. The linker
+   * never reads such a file. Without this the resolved path itself is used,
+   * which is right for an in-memory project whose keys are URLs; a bundler
+   * integration answers with its own asset URL.
+   */
+  assetUrl?(path: string, importerPath: string): string;
 }
 
 /** Options for {@link linkProgram}. */
@@ -109,9 +123,13 @@ export interface LinkOptions {
 
 /** One linked module, in `program.sources` order (index 0 is the entry). */
 export interface LinkedModule {
-  /** Resolved module key / path. */
+  /**
+   * Resolved module key / path. An asset imported as a URL is keyed
+   * `<path>?url`, so one file can be linked both as text and as a URL.
+   */
   path: string;
-  language: ModuleLanguage;
+  /** `"asset"` for a file imported with `with { type: … }`: data, not a module. */
+  language: ModuleLanguage | "asset";
   /** The text the resolver returned (or the entry text passed in). */
   originalSource: string;
   /** The Aktion text the frontend parsed — identical to `originalSource` for `.aktion`. */
@@ -123,8 +141,13 @@ export interface LinkResult {
   program: Program;
   /** Linker errors: unresolved import, missing export, dep load/parse errors. */
   diagnostics: LinkDiagnostic[];
-  /** Resolved paths of the imported modules (excludes the entry). */
+  /**
+   * Resolved paths of the files the link read, excluding the entry: imported
+   * modules and `type: "text"` assets. A bundler watches exactly these.
+   */
   dependencies: string[];
+  /** The assets imported with `type: "url"`, by resolved path — files the link never read. */
+  urlAssets: string[];
   /**
    * Every module that was linked, in `program.sources` order. Validators,
    * DevTools and lint passes read each module's text from here instead of
@@ -137,7 +160,7 @@ export interface LinkResult {
 interface ModuleRecord {
   id: number;
   path: string;
-  language: ModuleLanguage;
+  language: ModuleLanguage | "asset";
   originalSource: string;
   aktionSource: string;
   program: Program;
@@ -181,6 +204,56 @@ function exportKey(name: string, isState: boolean | undefined): string {
   return isState === true ? `$${name}` : name;
 }
 
+
+/** Message for a plain import of an asset file (`import { x } from "./icon.svg"`). */
+export function assetImportMessage(spec: string, resolvedPath: string): string {
+  const ext = assetExtension(resolvedPath);
+  const types = (["text", "url"] as const).filter((t) => ASSET_EXTENSIONS[t].includes(ext));
+  const forms = types.map((t) => `\`import name from "${spec}" with { type: "${t}" }\``).join(" or ");
+  return (
+    `"${spec}" is a ${ext} asset, not an Aktion module. Import it as data: ${forms}` +
+    `${types.length === 2 ? " (text is the file's contents, url the address it is served from)" : ""}.`
+  );
+}
+
+/** Message for an asset whose extension its `type` does not accept. */
+export function assetTypeMessage(spec: string, resolvedPath: string, type: AssetType): string {
+  const ext = assetExtension(resolvedPath) || "no extension";
+  const other = (["text", "url"] as const).find((t) => t !== type && isAssetOfType(resolvedPath, t));
+  return (
+    `"${spec}" (${ext}) cannot be imported with type "${type}": it accepts ${ASSET_EXTENSIONS[type].join(", ")}.` +
+    (other ? ` Use \`with { type: "${other}" }\` for this file.` : "")
+  );
+}
+
+const URL_KEY_SUFFIX = "?url";
+const isUrlAssetKey = (key: string): boolean => key.endsWith(URL_KEY_SUFFIX);
+
+function utf8Length(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
+/** The synthetic program of an asset module: one exported string constant, bound by `default`. */
+function assetProgram(value: string): Program {
+  return {
+    statements: [
+      {
+        kind: "Assignment",
+        identifier: ASSET_BINDING,
+        isState: false,
+        expression: { kind: "Literal", value },
+        exported: true,
+        declaration: "const",
+        loc: { line: 1, column: 1 },
+      },
+    ],
+    errors: [],
+  };
+}
+
+/** The module-local name an asset's string is declared under; importers reach it through `default`. */
+const ASSET_BINDING = "__asset";
+
 type LinkFail = (path: string, line: number, column: number, message: string, code?: string) => void;
 
 /** How a language is named in diagnostics. */
@@ -209,6 +282,12 @@ export function nativeImportMessage(spec: string, resolvedPath: string): string 
   const name = baseName(resolvedPath);
   const stem = name.replace(/\.(?:[cm]?[jt]sx?|json|css|wasm)$/i, "");
   const suggestion = /\.(?:[cm]?ts|tsx)$/i.test(name) ? `${stem}.aktion.ts` : `${stem}.aktion.js`;
+  if (/\.json$/i.test(name)) {
+    return (
+      `"${spec}" is not an Aktion module and native modules cannot be imported. To read the file as text, import it as an asset: ` +
+      `\`import data from "${spec}" with { type: "text" }\` — a string you can pass to \`JSON.parse\`.`
+    );
+  }
   return (
     `"${spec}" is not an Aktion module. Aktion modules end in .aktion, .aktion.ts or .aktion.js — ` +
     `rename it to ${suggestion} to write it as Aktion, or keep it native and pass values in from the host ` +
@@ -298,6 +377,62 @@ export function linkProgram(
   };
   const fail = (path: string, line: number, column: number, message: string, code?: string): void =>
     report(path, line, column, message, "error", code);
+
+  /**
+   * Link `path` as an asset module: a synthetic module whose only export,
+   * `default`, is a string constant. A `text` asset's constant is the file; a
+   * `url` asset's is whatever the resolver says serves it, and the file is not
+   * read. Keyed by path (text) or `path?url`, so linking is deduplicated like any
+   * module and the same file can be both.
+   */
+  function loadAsset(path: string, type: AssetType, importerPath: string, spec: string, line: number, column: number): string | null {
+    const key = type === "url" ? `${path}?url` : path;
+    if (modules.has(key)) return key;
+    let text: string;
+    if (type === "url") {
+      text = resolver.assetUrl ? resolver.assetUrl(path, importerPath) : path;
+    } else {
+      try {
+        text = resolver.load(path);
+      } catch {
+        fail(importerPath, line, column, `Failed to read asset "${spec}" (${path}).`, "AKT-LINK-LOAD");
+        return null;
+      }
+      const bytes = utf8Length(text);
+      if (bytes > TEXT_ASSET_MAX_BYTES) {
+        fail(
+          importerPath,
+          line,
+          column,
+          `Asset "${spec}" is ${bytes} bytes; a text asset is copied into the program, so it may be at most ${TEXT_ASSET_MAX_BYTES} bytes. ` +
+            `Import it with \`{ type: "url" }\` and load it at runtime instead.`,
+          "AKT-LINK-ASSET-SIZE",
+        );
+        return null;
+      }
+    }
+    const rec: ModuleRecord = {
+      id: nextId++,
+      path: key,
+      language: "asset",
+      originalSource: type === "url" ? "" : text,
+      aktionSource: type === "url" ? "" : text,
+      program: assetProgram(text),
+      edges: [],
+      builtinImports: [],
+      declaredPlain: new Set([ASSET_BINDING]),
+      declaredState: new Set(),
+      exportRefs: new Map([["default", { name: ASSET_BINDING, from: null }]]),
+      stars: [],
+      starFailed: false,
+      renamePlain: new Map(),
+      renameState: new Map(),
+      importedStateMutations: [],
+    };
+    modules.set(key, rec);
+    order.push(key);
+    return key;
+  }
 
   function load(path: string, sourceOverride: string | null, language: ModuleLanguage): ModuleRecord | undefined {
     const existing = modules.get(path);
@@ -405,6 +540,23 @@ export function linkProgram(
       // parsed as Aktion (which used to report a wall of misleading parse
       // errors for `./utils.ts`, or silently link a `.js` file that happened
       // to fit the subset).
+      if (stmt.kind === "Import" && stmt.attributes) {
+        const type = stmt.attributes.type;
+        if (!isAssetOfType(resolved, type)) {
+          rec.edges.push({ stmt, resolvedPath: null });
+          fail(path, line, column, assetTypeMessage(source, resolved, type), "AKT-LINK-ASSET");
+          continue;
+        }
+        const key = loadAsset(resolved, type, path, source, line, column);
+        rec.edges.push({ stmt, resolvedPath: key });
+        continue;
+      }
+      if (isAssetPath(resolved) && assetExtension(resolved) !== ".json") {
+        if (stmt.kind === "ExportList" && stmt.all) rec.starFailed = true;
+        rec.edges.push({ stmt, resolvedPath: null });
+        fail(path, line, column, assetImportMessage(source, resolved), "AKT-LINK-ASSET");
+        continue;
+      }
       const language = moduleLanguage(resolved);
       if (language === null) {
         if (stmt.kind === "ExportList" && stmt.all) rec.starFailed = true;
@@ -682,7 +834,8 @@ export function linkProgram(
   return {
     program,
     diagnostics,
-    dependencies: order.filter((p) => p !== entryPath),
+    dependencies: order.filter((p) => p !== entryPath && !isUrlAssetKey(p)),
+    urlAssets: order.filter(isUrlAssetKey).map((p) => p.slice(0, -URL_KEY_SUFFIX.length)),
     modules: linkedModules,
   };
 }

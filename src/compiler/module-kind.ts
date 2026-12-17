@@ -92,3 +92,41 @@ export function isAktionModulePath(path: string): boolean {
 export function isNativeModulePath(path: string): boolean {
   return moduleLanguage(path) === null && !isReservedAktionPath(path);
 }
+
+/**
+ * Asset imports — `import icon from "./icon.svg" with { type: "text" }`.
+ *
+ * An asset is data, never code: `text` links the file's contents as a string
+ * constant, `url` links the URL the host serves it from. Both are inert, so the
+ * closed-world sandbox of an Aktion program is unchanged. Each type has its own
+ * extension allow-list; anything else is refused with the list in the message.
+ */
+export type AssetType = "text" | "url";
+
+/** Extensions an asset may be imported as, per `type`. */
+export const ASSET_EXTENSIONS: Readonly<Record<AssetType, ReadonlyArray<string>>> = {
+  text: [".svg", ".txt", ".json"],
+  url: [".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".svg", ".ico"],
+};
+
+/** Largest `type: "text"` asset, in bytes of UTF-8. The text is copied into the program, so it is capped. */
+export const TEXT_ASSET_MAX_BYTES = 256 * 1024;
+
+/** Extension (with the dot, lower-case) of the file `path` names, ignoring `?query` / `#hash`; `""` when it has none. */
+export function assetExtension(path: string): string {
+  const clean = stripQuery(path).toLowerCase();
+  const slash = Math.max(clean.lastIndexOf("/"), clean.lastIndexOf("\\"));
+  const dot = clean.lastIndexOf(".");
+  return dot > slash + 1 ? clean.slice(dot) : "";
+}
+
+/** True when `path` has an extension some asset type accepts. */
+export function isAssetPath(path: string): boolean {
+  const ext = assetExtension(path);
+  return ext !== "" && (ASSET_EXTENSIONS.text.includes(ext) || ASSET_EXTENSIONS.url.includes(ext));
+}
+
+/** True when `path` ends in an extension `type` accepts. */
+export function isAssetOfType(path: string, type: AssetType): boolean {
+  return ASSET_EXTENSIONS[type].includes(assetExtension(path));
+}

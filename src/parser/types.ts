@@ -380,14 +380,32 @@ export interface ImportSpecifier {
  */
 export interface ImportStatement {
   kind: "Import";
+  /**
+   * Named bindings. An asset import (`attributes` set) has exactly one, with
+   * `imported: "default"`: the string the file loads as.
+   */
   specifiers: ReadonlyArray<ImportSpecifier>;
   /** Raw module specifier, e.g. "./components/counter.aktion". */
   source: string;
+  /**
+   * `with { type: "text" | "url" }` of an asset import
+   * (`import icon from "./icon.svg" with { type: "text" }`): the file is data,
+   * not an Aktion module. Absent on a module import.
+   */
+  attributes?: ImportAttributes;
   loc?: SourceLocation;
   /** Comment(s) immediately preceding this statement — see `AttachedComment`. */
   leadingComments?: ReadonlyArray<AttachedComment>;
   /** Comment(s) on the same source line as this statement's end. */
   trailingComments?: ReadonlyArray<AttachedComment>;
+}
+
+/** How an asset import reads its file: its contents as a string, or the URL it is served from. */
+export type AssetImportType = "text" | "url";
+
+/** The `with { … }` attributes of an asset import. */
+export interface ImportAttributes {
+  type: AssetImportType;
 }
 
 /**

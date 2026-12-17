@@ -2193,6 +2193,8 @@ the source lacks is a link error; a name two `export *` statements supply from
 different modules is ambiguous until exported by name. `export * as ns` is
 rejected (no namespace objects).
 
+**Asset imports.** A data file imports straight into a module, with no generated code. `import logo from "./logo.svg" with { type: "text" }` binds the file's contents as a string (for `Svg(logo)`), and `import hero from "./hero.png" with { type: "url" }` binds the address the bundler serves the file from (for `Image(hero, "Hero")`). This is the only default import Aktion has, and the `with { type }` clause is required. Text accepts `.svg`, `.txt` and `.json` up to 256 KiB; URLs accept `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif`, `.gif`, `.svg` and `.ico`. With the Vite plugin a URL goes through Vite's own asset pipeline, so hashing, `base` and `assetsInlineLimit` apply as to any other asset; outside Vite it is the file's path from the project root. Two modules importing one file share one constant. See [docs/modules.html](./docs/modules.html#assets).
+
 **Link order is import order.** The linker walks the graph depth-first and
 merges a module after the modules it imports, taking `import` statements (and `export … from` re-exports) in the
 order they are written — the same order ES modules evaluate in. Importing `a`
