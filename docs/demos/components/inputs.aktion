@@ -1,7 +1,7 @@
 // Inputs — 10 reusable text/number input components (controlled via $state).
 $app(Column([header, Column(demos, { gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Inputs", { subtitle: "10 reusable input components", badge: Badge("Components", { tone: "primary", icon: "keyboard" }) })
+const header = PageHeader("Inputs", { subtitle: "10 reusable input components", badge: Badge("Components", { tone: "primary", icon: "keyboard" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — labelled text input with hint
@@ -68,7 +68,7 @@ function UrlField(label, {} = {}) {
   return FormControl(label || "Website", { hint: valid ? "Include https://" : "Must start with http", field: Input("url", { type: "url", value: v, onChange: setV, placeholder: "https://your-site.com" }) })
 }
 
-demos = [
+const demos = [
   Demo("LabeledInput", "Label + input + hint", LabeledInput("Full name", { placeholder: "Ada Lovelace", hint: "As it appears on your ID" })),
   Demo("SearchField", "Search with conditional clear button", SearchField({ placeholder: "Search products…" })),
   Demo("PasswordField", "Password with strength meter", PasswordField("Choose a password")),

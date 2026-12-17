@@ -17,9 +17,9 @@ errors, and [`gotchas.md`](gotchas.md) lists more, so validate what you write.
 One statement per line; the renderer commits each as it streams.
 
 ```js
-$count = 0                                  // reactive atom
-label = "Total"                             // plain binding
-items = [1, 2, 3].map(n => Text(`#${n}`))   // value-producing expression
+let $count = 0                                  // reactive atom
+const label = "Total"                             // plain binding
+const items = [1, 2, 3].map(n => Text(`#${n}`))   // value-producing expression
 function inc() { $count += 1 }              // action (no return)
 function Chip(t) { return Badge(t) }        // component (returns a tree)
 $effect(() => { $console.log($count) }, [$count])
@@ -53,8 +53,8 @@ Two-way binding: pass a `$variable` as the value to `Input`, `Select`, `Checkbox
 `Switch`, `Slider`, `MultiSelect`, `CheckBoxGroup`, `DatePicker`, and friends.
 
 ```aktion
-$name = ""
-$optIn = false
+let $name = ""
+let $optIn = false
 
 $app(Card([
   SectionHeader("Sign up"),
@@ -86,8 +86,8 @@ function UserCard(user, { tone = "default" } = {}) {
 
 function promote(user) { $selected = user; $toast.success(`Promoted ${user.name}`) }
 
-$people = [{ name: "Ada", role: "Engineer", status: "Active" }]
-$selected = null
+let $people = [{ name: "Ada", role: "Engineer", status: "Active" }]
+let $selected = null
 
 $app(Column([
   PageHeader("Team"),
@@ -129,7 +129,7 @@ accepted config keys are in [`builtins.md`](builtins.md).
 Render all four states with `Async`:
 
 ```aktion
-$orders = $http({ url: "https://api.example.com/orders" })
+let $orders = $http({ url: "https://api.example.com/orders" })
 
 $app(Card([
   SectionHeader("Orders"),
@@ -149,7 +149,7 @@ function Dashboard() { return Column([PageHeader("Dashboard"), Card([Text("Overv
 function OrderDetail(id) { return Column([PageHeader(`Order ${id}`), Card([Text("Detail")])]) }
 function NotFound() { return EmptyState("Page not found", { icon: "compass" }) }
 
-pages = $router({
+const pages = $router({
   "/": Dashboard(),
   "/orders/:id": OrderDetail(params.id),
   default: NotFound(),

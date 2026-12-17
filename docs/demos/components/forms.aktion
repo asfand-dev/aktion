@@ -1,7 +1,7 @@
 // Forms — 9 reusable composite form components (controlled via $state).
 $app(Column([header, Grid(demos, { columns: { base: 1, lg: 2 }, gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Forms", { subtitle: "9 reusable form components", badge: Badge("Components", { tone: "primary", icon: "rectangle-list" }) })
+const header = PageHeader("Forms", { subtitle: "9 reusable form components", badge: Badge("Components", { tone: "primary", icon: "rectangle-list" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — login form
@@ -109,7 +109,7 @@ function FieldGroup(label, { helper, fields = [] } = {}) {
   return FormSection(label, { helper, children: fields })
 }
 
-demos = [
+const demos = [
   Demo("LoginForm", "Email + password sign in", LoginForm()),
   Demo("SignupForm", "Signup with strength + terms", SignupForm()),
   Demo("ContactForm", "Name / email / message", ContactForm()),

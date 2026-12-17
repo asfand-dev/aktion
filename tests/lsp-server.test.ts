@@ -144,7 +144,7 @@ const COUNTER_SRC = ["export $count = 0", "export function increment() { $count 
 const APP_SRC = [
   'import { $count, increment } from "./counter.aktion"',
   "",
-  '$title = "Dashboard"',
+  'let $title = "Dashboard"',
   "",
   "function Panel(label) {",
   '  return Card([CardHeader(label), Text($count), Button("Add", { action: increment })])',
@@ -462,7 +462,7 @@ describe("aktion-language-server — language features", () => {
   });
 
   it("renames a $state atom, preserving the sigil", async () => {
-    const position = { line: lineOf("$title ="), character: 2 };
+    const position = { line: lineOf("$title ="), character: 6 };
     const prepared = await client.request("textDocument/prepareRename", {
       textDocument: { uri: appUri },
       position,

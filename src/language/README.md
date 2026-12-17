@@ -64,7 +64,7 @@ $app(Stack([MyComponent($data)]))
 $theme({ colors: { primary: "#0969da" } })
 
 // Router
-pages = $router({
+const pages = $router({
   "/":          HomePage(),
   "/users/:id": UserPage(params.id),
   default:      NotFoundPage()

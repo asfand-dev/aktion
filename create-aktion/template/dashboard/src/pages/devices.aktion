@@ -7,7 +7,7 @@ import { DeviceCard } from "../components/device-card.aktion"
 import { home } from "../store.aktion"
 import { rooms } from "../data/home.aktion"
 
-roomFilters = ["All", ...rooms]
+const roomFilters = ["All", ...rooms]
 
 export function DevicesPage() {
   $room = "All"

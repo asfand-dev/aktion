@@ -5,13 +5,13 @@
 //       Checkbox/Select returns picker, SuccessState + QRCode label, ProductCard recommendations.
 $app(Column([header, kpis, tracker, logistics, contents, details, support, returns, history, alsoLike, reportModal], { gap: "lg", padding: "md" }))
 
-img = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w}/${h}`
-money = n => $util.currency(n, "USD")
-stages = ["Ordered", "Packed", "Shipped", "Out for delivery", "Delivered"]
-stageIcons = ["receipt", "box-open", "truck-fast", "truck-ramp-box", "house-circle-check"]
-account = { name: "Robin Álvarez", street: "1184 Marlowe Street, Apt 3B", city: "Oakland, CA 94607", country: "United States", phone: "+1 (510) 555-0142" }
+const img = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w}/${h}`
+const money = n => $util.currency(n, "USD")
+const stages = ["Ordered", "Packed", "Shipped", "Out for delivery", "Delivered"]
+const stageIcons = ["receipt", "box-open", "truck-fast", "truck-ramp-box", "house-circle-check"]
+const account = { name: "Robin Álvarez", street: "1184 Marlowe Street, Apt 3B", city: "Oakland, CA 94607", country: "United States", phone: "+1 (510) 555-0142" }
 
-seedOrders = [
+const seedOrders = [
   {
     id: "HR-48219", placed: "3 Aug 2026", stage: 2, promoPct: 10, taxPct: 8.25, express: false, promo: "AUTUMN10", card: "Visa •••• 4242",
     courier: "Meridian Freight", service: "Ground · 3–5 business days", tracking: "MRF-8842-19073", eta: "Friday 8 August",
@@ -38,7 +38,7 @@ seedOrders = [
   }
 ]
 
-shop = $store({
+const shop = $store({
   activeId: "HR-48219",
   orders: seedOrders,
   cases: [{ id: "CASE-1381", orderId: "HR-47418", title: "Something arrived damaged", notes: "One mug had a chipped rim.", opened: "12 Jul 2026", status: "Resolved" }],
@@ -48,17 +48,17 @@ shop = $store({
   resolveCase: (s, id) => { s.cases = s.cases.map(c => c.id == id ? { ...c, status: "Resolved" } : c) }
 })
 
-$live = false
-$reportOpen = false
-$caseReason = "late"
-$caseNotes = ""
-$returnIds = []
-$returnReasons = {}
-$resolution = "refund"
-$returnDone = false
+let $live = false
+let $reportOpen = false
+let $caseReason = "late"
+let $caseNotes = ""
+let $returnIds = []
+let $returnReasons = {}
+let $resolution = "refund"
+let $returnDone = false
 
-returnReasons = [{ value: "too-large", label: "Too large" }, { value: "too-small", label: "Too small" }, { value: "not-as-described", label: "Not as described" }, { value: "damaged", label: "Arrived damaged" }, { value: "changed-mind", label: "Changed my mind" }]
-caseReasons = [{ value: "missing-item", label: "An item is missing" }, { value: "damaged", label: "Something arrived damaged" }, { value: "late", label: "Delivery is running late" }, { value: "wrong-item", label: "The wrong item shipped" }, { value: "other", label: "Something else" }]
+const returnReasons = [{ value: "too-large", label: "Too large" }, { value: "too-small", label: "Too small" }, { value: "not-as-described", label: "Not as described" }, { value: "damaged", label: "Arrived damaged" }, { value: "changed-mind", label: "Changed my mind" }]
+const caseReasons = [{ value: "missing-item", label: "An item is missing" }, { value: "damaged", label: "Something arrived damaged" }, { value: "late", label: "Delivery is running late" }, { value: "wrong-item", label: "The wrong item shipped" }, { value: "other", label: "Something else" }]
 
 function lineSum(o) { return $util.sum(o.items.map(it => it.price * it.qty)) }
 function discountOf(o) { return Math.round(lineSum(o) * o.promoPct) / 100 }
@@ -68,17 +68,17 @@ function taxOf(o) { return Math.round(taxableOf(o) * o.taxPct) / 100 }
 function totalOf(o) { return taxableOf(o) + taxOf(o) }
 function reasonOf(sku) { return $returnReasons[sku] || "too-large" }
 
-order = shop.orders.find(o => o.id == shop.activeId)
-subtotal = lineSum(order)
-discount = discountOf(order)
-shipping = shippingOf(order)
-tax = taxOf(order)
-total = totalOf(order)
-delivered = order.stage >= 4
-daysLeft = $util.diffDays($util.today(), order.returnsBy)
-returnsOpen = daysLeft > 0
-orderCases = shop.cases.filter(c => c.orderId == order.id)
-openCases = shop.cases.filter(c => c.status == "Open")
+const order = shop.orders.find(o => o.id == shop.activeId)
+const subtotal = lineSum(order)
+const discount = discountOf(order)
+const shipping = shippingOf(order)
+const tax = taxOf(order)
+const total = totalOf(order)
+const delivered = order.stage >= 4
+const daysLeft = $util.diffDays($util.today(), order.returnsBy)
+const returnsOpen = daysLeft > 0
+const orderCases = shop.cases.filter(c => c.orderId == order.id)
+const openCases = shop.cases.filter(c => c.status == "Open")
 
 function feeFor(it) {
   if ($resolution != "refund") return 0
@@ -86,13 +86,13 @@ function feeFor(it) {
   return Math.round(it.price * it.qty * 6) / 100
 }
 
-returnLines = order.items.filter(it => $returnIds.indexOf(it.sku) >= 0)
-returnSubtotal = $util.sum(returnLines.map(it => it.price * it.qty))
-restockFee = $util.sum(returnLines.map(it => feeFor(it)))
-fullReturn = returnLines.length == order.items.length && returnLines.length > 0
-returnShipping = $resolution == "refund" && fullReturn ? shipping : 0
-refundTotal = Math.max(0, returnSubtotal - restockFee + returnShipping)
-rma = `RMA-${order.id}-${$resolution == "refund" ? "R" : "X"}${returnLines.length}`
+const returnLines = order.items.filter(it => $returnIds.indexOf(it.sku) >= 0)
+const returnSubtotal = $util.sum(returnLines.map(it => it.price * it.qty))
+const restockFee = $util.sum(returnLines.map(it => feeFor(it)))
+const fullReturn = returnLines.length == order.items.length && returnLines.length > 0
+const returnShipping = $resolution == "refund" && fullReturn ? shipping : 0
+const refundTotal = Math.max(0, returnSubtotal - restockFee + returnShipping)
+const rma = `RMA-${order.id}-${$resolution == "refund" ? "R" : "X"}${returnLines.length}`
 
 function openOrder(id) {
   shop.select(id)
@@ -137,36 +137,36 @@ $effect(() => {
   if ($live && order.stage < 4) shop.advance()
 }, ["every(6000)"])
 
-header = PageHeader(`Order ${order.id}`, {
+const header = PageHeader(`Order ${order.id}`, {
   subtitle: `Placed ${order.placed} · ${$util.plural(order.items.length, "item")} · ${money(total)}`,
   breadcrumbs: ["Account", "Orders", order.id],
   status: Badge(stages[order.stage], { tone: delivered ? "success" : "info", icon: stageIcons[order.stage] }),
   actions: [Button("Invoice", { variant: "ghost", size: "sm", icon: "file-invoice", onClick: () => $toast.info(`Invoice for ${order.id} queued as a PDF`) }), Button("Report a problem", { variant: "secondary", size: "sm", icon: "life-ring", onClick: () => { $reportOpen = true } })]
 })
 
-kpis = Stats([
+const kpis = Stats([
   { label: "Order total", value: money(total), hint: `incl. ${money(tax)} tax` }, { label: "Status", value: stages[order.stage], hint: order.courier, tone: delivered ? "success" : "info" },
   { label: "Arrives", value: order.eta, hint: order.service }, { label: "Open cases", value: String(openCases.length), tone: openCases.length > 0 ? "warning" : "default" },
   { label: "Return window", value: returnsOpen ? `${daysLeft} days left` : "Closed", tone: returnsOpen ? "default" : "warning" }
 ], { layout: "strip" })
 
-stepItems = stages.map((label, i) => ({ title: label, details: i <= order.stage ? order.stamps[i] : `Expected ${order.stamps[i]}`, status: i < order.stage ? "complete" : (i == order.stage ? "active" : "pending") }))
+const stepItems = stages.map((label, i) => ({ title: label, details: i <= order.stage ? order.stamps[i] : `Expected ${order.stamps[i]}`, status: i < order.stage ? "complete" : (i == order.stage ? "active" : "pending") }))
 
-trackerActions = [Switch("live-tracking", { label: "Auto-advance", value: $live }), Button("Advance shipment", { variant: "secondary", size: "sm", icon: "forward", disabled: delivered, onClick: () => shop.advance() })]
-trackerHeader = SectionHeader("Delivery progress", { eyebrow: "SHIPMENT", subtitle: `${order.courier} · ${order.tracking}`, status: StatusDot(delivered ? "Delivered" : "In transit", { tone: delivered ? "success" : "info", pulse: !delivered }), actions: trackerActions })
-deliveredNote = Callout("success", { title: "Delivered", description: `${order.instructions}. Everything in this parcel can be sent back until ${order.returnsBy}.`, icon: "box-open", compact: true })
-transitNote = Callout("info", { title: `Arriving ${order.eta}`, description: `${order.service}. We text ${account.phone} when the driver is one stop away.`, icon: "clock", compact: true })
+const trackerActions = [Switch("live-tracking", { label: "Auto-advance", value: $live }), Button("Advance shipment", { variant: "secondary", size: "sm", icon: "forward", disabled: delivered, onClick: () => shop.advance() })]
+const trackerHeader = SectionHeader("Delivery progress", { eyebrow: "SHIPMENT", subtitle: `${order.courier} · ${order.tracking}`, status: StatusDot(delivered ? "Delivered" : "In transit", { tone: delivered ? "success" : "info", pulse: !delivered }), actions: trackerActions })
+const deliveredNote = Callout("success", { title: "Delivered", description: `${order.instructions}. Everything in this parcel can be sent back until ${order.returnsBy}.`, icon: "box-open", compact: true })
+const transitNote = Callout("info", { title: `Arriving ${order.eta}`, description: `${order.service}. We text ${account.phone} when the driver is one stop away.`, icon: "clock", compact: true })
 
-tracker = Card([
+const tracker = Card([
   trackerHeader,
   Progress(order.stage * 25, { max: 100, label: `Step ${order.stage + 1} of 5 — ${stages[order.stage]}`, tone: delivered ? "success" : "primary", showValue: true }),
   Steps(stepItems, { orientation: "horizontal" }),
   Show(delivered, { children: deliveredNote, fallback: transitNote })
 ])
 
-scanFeed = $util.reverse(stages.slice(0, order.stage + 1).map((label, i) => TimelineItem(label, { time: order.stamps[i], description: order.scans[i], icon: stageIcons[i], tone: i == order.stage ? "primary" : "success" })))
+const scanFeed = $util.reverse(stages.slice(0, order.stage + 1).map((label, i) => TimelineItem(label, { time: order.stamps[i], description: order.scans[i], icon: stageIcons[i], tone: i == order.stage ? "primary" : "success" })))
 
-etaCard = Card([
+const etaCard = Card([
   SectionHeader("Estimated arrival", { eyebrow: "ETA" }),
   Row([Icon(delivered ? "house-circle-check" : "truck-fast", { size: "lg" }), Column([Text(order.eta, { variant: "title" }), Text(`${order.courier} · ${order.service}`, { variant: "small", tone: "muted" })], { gap: "3xs" })], { gap: "md", align: "center" }),
   DescriptionList([
@@ -176,12 +176,12 @@ etaCard = Card([
   ], { columns: 1 })
 ])
 
-logistics = Grid([
+const logistics = Grid([
   Card([SectionHeader("Courier scans", { eyebrow: "TRACKING", subtitle: `${$util.plural(order.stage + 1, "scan")} recorded` }), Timeline(scanFeed)]),
   etaCard
 ], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
 
-contents = Grid([
+const contents = Grid([
   Card([
     SectionHeader("Package contents", { eyebrow: "PARCEL", subtitle: `${$util.plural(order.items.length, "line")} · shipped in one box` }),
     Cart(order.items.map(it => ({ id: it.sku, name: it.name, price: it.price, qty: it.qty, image: img(it.seed, 96, 96) })), { currency: "USD" })
@@ -192,7 +192,7 @@ contents = Grid([
   })
 ], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
 
-details = Grid([
+const details = Grid([
   Card([
     SectionHeader("Delivery address", { eyebrow: "SHIP TO", actions: [IconButton("pen", { label: "Edit delivery address", variant: "ghost", size: "sm", onClick: () => $toast.info("The address locks once a parcel ships") })] }),
     DescriptionList([
@@ -223,14 +223,14 @@ function CaseRow(c) {
   })
 }
 
-supportStatus = openCases.length > 0 ? Pill(`${openCases.length} open`, { tone: "warning" }) : Pill("All clear", { tone: "success" })
+const supportStatus = openCases.length > 0 ? Pill(`${openCases.length} open`, { tone: "warning" }) : Pill("All clear", { tone: "success" })
 
-support = Card([
+const support = Card([
   SectionHeader("Support cases", { eyebrow: "HELP", subtitle: "Anything filed against this order shows up here", status: supportStatus, actions: [Button("Report a problem", { variant: "secondary", size: "sm", icon: "life-ring", onClick: () => { $reportOpen = true } })] }),
   Show(orderCases.length > 0, { children: List(orderCases.map(c => CaseRow(c)), { divided: true }), fallback: EmptyState("No cases on this order", { description: "Missing, damaged or late? File a case and support picks it up within one business day.", icon: "circle-check" }) })
 ])
 
-reportModal = Modal("Report a problem", $reportOpen, [
+const reportModal = Modal("Report a problem", $reportOpen, [
   Column([
     Text(`Order ${order.id} · ${order.courier} · ${order.tracking}`, { variant: "small", tone: "muted" }),
     FormControl("What went wrong?", { field: Select("case-reason", { items: caseReasons, value: $caseReason, labelHidden: true }) }),
@@ -249,7 +249,7 @@ function ReturnRow(it) {
   ], { gap: "md", align: "center", wrap: true })], { padding: "sm", border: "subtle", radius: "md" })
 }
 
-refundLines = DescriptionList([
+const refundLines = DescriptionList([
   DescriptionItem("Items selected", { value: `${returnLines.length} of ${order.items.length}`, icon: "list-check" }),
   DescriptionItem("Item value", { value: money(returnSubtotal), icon: "tags" }),
   DescriptionItem("Restocking fee", { value: restockFee > 0 ? `− ${money(restockFee)}` : "Waived", icon: "percent" }),
@@ -257,10 +257,10 @@ refundLines = DescriptionList([
   DescriptionItem($resolution == "refund" ? "Estimated refund" : "Exchange credit", { value: money(refundTotal), icon: "money-bill-transfer" })
 ], { columns: 1 })
 
-resolutionPicker = SegmentedControl([{ value: "refund", label: "Refund to card" }, { value: "exchange", label: "Exchange" }], { value: $resolution, label: "Resolution", onChange: v => { $resolution = v } })
-resolutionNote = $resolution == "refund" ? `Refunds land on ${order.card} 3–5 days after the parcel is scanned back in. Change-of-mind returns carry a 6% restocking fee.` : "Exchanges ship the moment the courier scans your parcel — and the restocking fee is waived."
+const resolutionPicker = SegmentedControl([{ value: "refund", label: "Refund to card" }, { value: "exchange", label: "Exchange" }], { value: $resolution, label: "Resolution", onChange: v => { $resolution = v } })
+const resolutionNote = $resolution == "refund" ? `Refunds land on ${order.card} 3–5 days after the parcel is scanned back in. Change-of-mind returns carry a 6% restocking fee.` : "Exchanges ship the moment the courier scans your parcel — and the restocking fee is waived."
 
-returnPicker = Column([
+const returnPicker = Column([
   Column(order.items.map(it => ReturnRow(it)), { gap: "sm" }),
   Separator("horizontal"),
   Grid([
@@ -272,9 +272,9 @@ returnPicker = Column([
   ], { columns: { base: 1, md: 2 }, gap: "lg", alignItems: "start" })
 ], { gap: "md" })
 
-labelBlurb = `${rma} covers ${$util.plural(returnLines.length, "item")} worth ${money(refundTotal)}. Drop the parcel at any Meridian point within 14 days.`
+const labelBlurb = `${rma} covers ${$util.plural(returnLines.length, "item")} worth ${money(refundTotal)}. Drop the parcel at any Meridian point within 14 days.`
 
-returnLabel = Grid([
+const returnLabel = Grid([
   SuccessState("Return label ready", { description: labelBlurb, icon: "tag", actions: [Button("Print label", { variant: "primary", icon: "print", onClick: () => $toast.success("Label sent to your printer queue") }), Button("Start another return", { variant: "ghost", icon: "arrow-rotate-left", onClick: resetReturn })] }),
   Card([Column([
     QRCode(`https://returns.haldenrowe.example/${rma}`, { size: 132, label: `Return QR code for ${rma}` }),
@@ -283,16 +283,16 @@ returnLabel = Grid([
   ], { gap: "sm", align: "center" })])
 ], { columns: { base: 1, md: 2 }, gap: "lg", alignItems: "center" })
 
-returnsClosed = EmptyState("Return window closed", { description: "Faulty goods are still covered by the two-year warranty — file a support case and we take it from there.", icon: "calendar-xmark", action: Button("Open a warranty case", { variant: "secondary", icon: "shield-halved", onClick: () => { $reportOpen = true } }) })
+const returnsClosed = EmptyState("Return window closed", { description: "Faulty goods are still covered by the two-year warranty — file a support case and we take it from there.", icon: "calendar-xmark", action: Button("Open a warranty case", { variant: "secondary", icon: "shield-halved", onClick: () => { $reportOpen = true } }) })
 
-returnsSubtitle = returnsOpen ? `Pick what goes back — ${daysLeft} days of the 30-day window left` : `The 30-day window closed on ${order.returnsBy}`
+const returnsSubtitle = returnsOpen ? `Pick what goes back — ${daysLeft} days of the 30-day window left` : `The 30-day window closed on ${order.returnsBy}`
 
-returns = Card([
+const returns = Card([
   SectionHeader("Return or exchange", { eyebrow: "AFTER-SALES", subtitle: returnsSubtitle, status: Badge(returnsOpen ? "Window open" : "Window closed", { tone: returnsOpen ? "success" : "warning" }) }),
   Show(returnsOpen, { children: Show($returnDone, { children: returnLabel, fallback: returnPicker }), fallback: returnsClosed })
 ])
 
-history = Card([
+const history = Card([
   SectionHeader("Order history", { eyebrow: "ACCOUNT", subtitle: "Select an order to load it into this page" }),
   List(shop.orders.map(o => ListItem(`${o.id} — ${o.placed}`, {
     description: `${$util.plural(o.items.length, "item")} · ${money(totalOf(o))} · ${o.courier}`,
@@ -303,14 +303,14 @@ history = Card([
   })), { divided: true })
 ])
 
-recommendations = [
+const recommendations = [
   { title: "Fjell Merino Beanie", price: 42, compareAt: 52, rating: 4.7, reviews: 218, seed: "halden-merino-beanie", badge: "Pairs well" },
   { title: "Kettle Ridge Glove Liner", price: 38, compareAt: 0, rating: 4.5, reviews: 96, seed: "halden-glove-liner", badge: "" },
   { title: "Anvil Waxed Duffel 40L", price: 189, compareAt: 219, rating: 4.8, reviews: 341, seed: "halden-waxed-duffel", badge: "Sale" },
   { title: "Tidewater Vacuum Flask", price: 46, compareAt: 0, rating: 4.6, reviews: 154, seed: "halden-vacuum-flask", badge: "" }
 ]
 
-alsoLike = Card([
+const alsoLike = Card([
   SectionHeader("You might also like", { eyebrow: "FOR YOU", subtitle: `Chosen from what shipped in ${order.id}` }),
   Grid(recommendations.map(p => ProductCard(p.title, {
     image: img(p.seed, 480, 360), price: p.price, compareAt: p.compareAt > 0 ? p.compareAt : null,

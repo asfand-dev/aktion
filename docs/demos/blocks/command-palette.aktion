@@ -3,7 +3,7 @@
 // readout. Opens via button or the keyboard shortcut.
 $app(Container([Column([header, hint, palette, recent], { gap: "lg" })], { size: "md" }))
 
-commands = [
+const commands = [
   { id: "new-doc", label: "New document", group: "Create", icon: "file", shortcut: "N" },
   { id: "new-folder", label: "New folder", group: "Create", icon: "folder-plus", shortcut: "F" },
   { id: "search", label: "Search everything", group: "Navigate", icon: "magnifying-glass", shortcut: "/" },
@@ -14,13 +14,13 @@ commands = [
   { id: "logout", label: "Sign out", group: "Account", icon: "right-from-bracket", shortcut: "Q" }
 ]
 
-$open = false
-$q = ""
-$last = null
-$recent = []
+let $open = false
+let $q = ""
+let $last = null
+let $recent = []
 
-filtered = commands.filter(c => $q == "" || c.label.toLowerCase().includes($q.toLowerCase()) || c.group.toLowerCase().includes($q.toLowerCase()))
-groups = $util.unique(filtered.map(c => c.group))
+const filtered = commands.filter(c => $q == "" || c.label.toLowerCase().includes($q.toLowerCase()) || c.group.toLowerCase().includes($q.toLowerCase()))
+const groups = $util.unique(filtered.map(c => c.group))
 
 function run(c) {
   $last = c.label
@@ -39,9 +39,9 @@ $effect(() => {
   cleanup(() => document.removeEventListener("keydown", onKey))
 }, ["mount"])
 
-header = PageHeader("Command palette", { subtitle: "Press Cmd/Ctrl + K anywhere to open", breadcrumbs: false, actions: [Button("Open palette", { variant: "primary", icon: "terminal", onClick: () => { $open = true } })] })
+const header = PageHeader("Command palette", { subtitle: "Press Cmd/Ctrl + K anywhere to open", breadcrumbs: false, actions: [Button("Open palette", { variant: "primary", icon: "terminal", onClick: () => { $open = true } })] })
 
-hint = Card([Row([
+const hint = Card([Row([
   Icon("keyboard", { size: "lg", color: "var(--rui-color-primary)" }),
   StackItem(Column([
     Text($last ? `Last command: ${$last}` : "No command run yet", { variant: "body-heavy" }),
@@ -59,7 +59,7 @@ function commandRow(c) {
   { onClick: () => run(c) })
 }
 
-palette = Modal("", {
+const palette = Modal("", {
   open: $open, closeOnBackdrop: true, onClose: () => { $open = false },
   children: [Column([
     SearchBar("q", { placeholder: "Type a command or search…", value: $q, shortcut: "Esc" }),
@@ -73,7 +73,7 @@ palette = Modal("", {
   ], { gap: "md" })]
 })
 
-recent = Show($recent.length > 0, {
+const recent = Show($recent.length > 0, {
   children: Card([Column([
     SectionHeader("Recent commands", { eyebrow: "HISTORY" }),
     Column($recent.map(id => commands.find(c => c.id == id)).map(c => Row([Icon(c.icon, { size: "sm" }), Text(c.label, { variant: "small" }), Spacer(), Button("Run again", { variant: "ghost", size: "xs", icon: "rotate-right", onClick: () => run(c) })], { align: "center", gap: "sm" })), { gap: "xs" })

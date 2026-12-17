@@ -3,7 +3,7 @@
 // Uses: $store({ persist }), Transition results reveal, Confetti for the winner, QRCode share, sx.
 $app(Column([header, body], { gap: "lg", padding: "md" }))
 
-poll = $store({
+const poll = $store({
   persist: "poll.current",
   question: "Where should the team offsite be?",
   options: [
@@ -19,14 +19,14 @@ poll = $store({
   setQuestion: (s, q) => { s.question = q }
 })
 
-$editing = false
-$draftQ = ""
-$draftOpts = ""
+let $editing = false
+let $draftQ = ""
+let $draftOpts = ""
 
-totalVotes = $util.sum(poll.options.map(o => o.votes))
-maxVotes = poll.options.length > 0 ? Math.max(...poll.options.map(o => o.votes)) : 0
-pctOf = o => totalVotes > 0 ? Math.round((o.votes / totalVotes) * 100) : 0
-winners = poll.options.filter(o => o.votes == maxVotes && maxVotes > 0)
+const totalVotes = $util.sum(poll.options.map(o => o.votes))
+const maxVotes = poll.options.length > 0 ? Math.max(...poll.options.map(o => o.votes)) : 0
+const pctOf = o => totalVotes > 0 ? Math.round((o.votes / totalVotes) * 100) : 0
+const winners = poll.options.filter(o => o.votes == maxVotes && maxVotes > 0)
 
 function startEdit() {
   $draftQ = poll.question
@@ -41,7 +41,7 @@ function saveEdit() {
   $editing = false
 }
 
-header = PageHeader("Quick Poll", {
+const header = PageHeader("Quick Poll", {
   subtitle: `${totalVotes} votes so far · stored locally`,
   badge: Badge(poll.voted ? "You voted" : "Vote open", { tone: poll.voted ? "success" : "primary", icon: "check-to-slot" }),
   actions: [
@@ -50,7 +50,7 @@ header = PageHeader("Quick Poll", {
   ]
 })
 
-voteButton = o => Button(o.label, {
+const voteButton = o => Button(o.label, {
   variant: "secondary",
   size: "lg",
   fullWidth: true,
@@ -58,7 +58,7 @@ voteButton = o => Button(o.label, {
   onClick: () => poll.vote(o.id)
 })
 
-resultRow = o => Column([
+const resultRow = o => Column([
   Row([
     StackItem(Text(o.label, { variant: "body-heavy" }), { grow: 1 }),
     Show(winners.some(w => w.id == o.id), { children: Badge("Leading", { tone: "success", size: "xs", icon: "crown" }) }),
@@ -67,7 +67,7 @@ resultRow = o => Column([
   Progress(pctOf(o), { max: 100, tone: winners.some(w => w.id == o.id) ? "success" : "primary" })
 ], { gap: "xs", key: o.id })
 
-voteCard = Card([
+const voteCard = Card([
   SectionHeader(poll.question, { eyebrow: "CAST YOUR VOTE" }),
   Show(!poll.voted, {
     fallback: Column([
@@ -80,7 +80,7 @@ voteCard = Card([
   })
 ], { animate: "fade-up" })
 
-shareCard = Card([
+const shareCard = Card([
   SectionHeader("Share", { eyebrow: "GET MORE VOTES" }),
   Center([Column([
     QRCode(`https://example.com/poll?q=${encodeURIComponent(poll.question)}`, { size: 150 }),
@@ -88,7 +88,7 @@ shareCard = Card([
   ], { gap: "sm", align: "center" })])
 ], { animate: { preset: "fade-up", delay: 80 } })
 
-editCard = Card([
+const editCard = Card([
   SectionHeader("New poll", { eyebrow: "EDIT" }),
   FormControl("Question", { field: Input("draftQ", { value: $draftQ, placeholder: "Ask anything…" }) }),
   FormControl("Options (one per line, min 2)", { field: TextArea("draftOpts", { rows: 5, value: $draftOpts }) }),
@@ -98,6 +98,6 @@ editCard = Card([
   ], { gap: "sm", justify: "end" })
 ])
 
-body = $editing
+const body = $editing
   ? editCard
   : Grid([voteCard, shareCard], { columns: { base: 1, md: 2 }, gap: "lg", alignItems: "start" })

@@ -6,7 +6,7 @@
 // Uses: SplitView, Timeline, Tabs + JsonTree + CodeBlock, charts, $store, $effect "every(N)" replay.
 $app(Column([header, controls, kpis, workspace, charts, toolCard, issueCard, toolDrawer, editorSheet], { gap: "lg", padding: "md" }))
 
-db = $store({
+const db = $store({
   persist: "agent-inspector.v2",
   runId: "run_8f21c4",
   pinned: ["run_8f21c4"],
@@ -14,24 +14,24 @@ db = $store({
   togglePin: (s, id) => { s.pinned = s.pinned.includes(id) ? s.pinned.filter(p => p != id) : [...s.pinned, id] }
 })
 
-$search = ""
-$statusFilter = "all"
-$cursor = 0
-$playing = false
-$loading = false
-$rerunning = false
-$onlyTools = false
-$tab = "input"
-$promptOpen = false
-$toolOpen = null
-$editorOpen = false
-$patch = "{\n  \"tool\": \"erp.match_invoice\",\n  \"batch_size\": 10,\n  \"retry\": { \"attempts\": 3, \"backoff_ms\": 800 }\n}"
-$replays = []
+let $search = ""
+let $statusFilter = "all"
+let $cursor = 0
+let $playing = false
+let $loading = false
+let $rerunning = false
+let $onlyTools = false
+let $tab = "input"
+let $promptOpen = false
+let $toolOpen = null
+let $editorOpen = false
+let $patch = "{\n  \"tool\": \"erp.match_invoice\",\n  \"batch_size\": 10,\n  \"retry\": { \"attempts\": 3, \"backoff_ms\": 800 }\n}"
+let $replays = []
 
-prices = { "helix-4-turbo": { in: 3, out: 15 }, "helix-3-mini": { in: 0.35, out: 1.4 } }
-systemPrompt = "You are Atlas, an operations agent with read-only ledger access.\nAlways call a tool before asserting a number.\nStop and escalate when a batch exceeds the tool's window or the token guard fires.\nReturn JSON matching the declared output schema."
+const prices = { "helix-4-turbo": { in: 3, out: 15 }, "helix-3-mini": { in: 0.35, out: 1.4 } }
+const systemPrompt = "You are Atlas, an operations agent with read-only ledger access.\nAlways call a tool before asserting a number.\nStop and escalate when a batch exceeds the tool's window or the token guard fires.\nReturn JSON matching the declared output schema."
 
-runs = [
+const runs = [
   { id: "run_8f21c4", agent: "Atlas Ops Agent", model: "helix-4-turbo", task: "Reconcile 42 unmatched June invoices", status: "failed", started: "14:02:11", steps: [
     { id: "s1", kind: "plan", title: "Draft the reconciliation plan", ms: 1840, tin: 1180, tout: 412, tone: "primary", at: "14:02:11", rationale: "Read the task, loaded three memory hits from earlier June closes and committed to a four-phase plan that never writes before a human confirms.", input: { goal: "Reconcile 42 unmatched June invoices", constraints: ["read-only until confirmed", "max 8 tool calls"], memory_hits: 3 }, output: { plan: ["pull unmatched", "match in ERP", "flag residuals", "write summary"], confidence: 0.82 } },
     { id: "s2", kind: "tool", tool: "ledger.search", title: "ledger.search — unmatched invoices", ms: 312, tin: 96, tout: 0, tone: "success", at: "14:02:13", rationale: "Queried the ledger for June invoices carrying no matching ERP document id.", input: { period: "2026-06", status: "unmatched", limit: 100 }, output: { rows: 42, aggregate_eur: 318204, sample: [{ invoice: "INV-2026-06-0184", amount: 4820.5, vendor: "Northwind Logistics" }] } },
@@ -63,29 +63,29 @@ runs = [
   ] }
 ]
 
-fmtMs = ms => ms >= 1000 ? `${$util.round(ms / 1000, 2)}s` : `${ms}ms`
-usd = v => `$${$util.round(v, 4)}`
-tokensIn = r => $util.sum(r.steps.map(s => s.tin))
-tokensOut = r => $util.sum(r.steps.map(s => s.tout))
-runMs = r => $util.sum(r.steps.map(s => s.ms))
-costOf = (model, tin, tout) => tin / 1000000 * prices[model].in + tout / 1000000 * prices[model].out
-runCost = r => costOf(r.model, tokensIn(r), tokensOut(r))
-stepCost = (r, s) => costOf(r.model, s.tin, s.tout)
-runTone = s => s == "succeeded" ? "success" : s == "failed" ? "danger" : "info"
-runIcon = s => s == "succeeded" ? "circle-check" : s == "failed" ? "circle-xmark" : "spinner"
-kindIcon = k => k == "plan" ? "list-check" : k == "tool" ? "screwdriver-wrench" : k == "observation" ? "eye" : k == "reflection" ? "lightbulb" : "flag-checkered"
-kindTone = k => k == "tool" ? "info" : k == "answer" ? "primary" : "neutral"
+const fmtMs = ms => ms >= 1000 ? `${$util.round(ms / 1000, 2)}s` : `${ms}ms`
+const usd = v => `$${$util.round(v, 4)}`
+const tokensIn = r => $util.sum(r.steps.map(s => s.tin))
+const tokensOut = r => $util.sum(r.steps.map(s => s.tout))
+const runMs = r => $util.sum(r.steps.map(s => s.ms))
+const costOf = (model, tin, tout) => tin / 1000000 * prices[model].in + tout / 1000000 * prices[model].out
+const runCost = r => costOf(r.model, tokensIn(r), tokensOut(r))
+const stepCost = (r, s) => costOf(r.model, s.tin, s.tout)
+const runTone = s => s == "succeeded" ? "success" : s == "failed" ? "danger" : "info"
+const runIcon = s => s == "succeeded" ? "circle-check" : s == "failed" ? "circle-xmark" : "spinner"
+const kindIcon = k => k == "plan" ? "list-check" : k == "tool" ? "screwdriver-wrench" : k == "observation" ? "eye" : k == "reflection" ? "lightbulb" : "flag-checkered"
+const kindTone = k => k == "tool" ? "info" : k == "answer" ? "primary" : "neutral"
 
-allSpans = $util.flatten(runs.map(r => r.steps.map(s => ({ run: r, step: s }))))
-toolSpans = allSpans.filter(x => x.step.kind == "tool")
-toolNames = $util.unique(toolSpans.map(x => x.step.tool))
-currentRun = runs.find(r => r.id == db.runId) ?? runs[0]
-stepCount = currentRun.steps.length
-cursorIndex = $util.clamp($cursor, 0, stepCount - 1)
-currentStep = currentRun.steps[cursorIndex]
-toolCalls = currentRun.steps.filter(s => s.kind == "tool").length
-failedCalls = currentRun.steps.filter(s => s.kind == "tool" && s.tone == "danger").length
-retries = currentRun.steps.filter(s => s.retry).length
+const allSpans = $util.flatten(runs.map(r => r.steps.map(s => ({ run: r, step: s }))))
+const toolSpans = allSpans.filter(x => x.step.kind == "tool")
+const toolNames = $util.unique(toolSpans.map(x => x.step.tool))
+const currentRun = runs.find(r => r.id == db.runId) ?? runs[0]
+const stepCount = currentRun.steps.length
+const cursorIndex = $util.clamp($cursor, 0, stepCount - 1)
+const currentStep = currentRun.steps[cursorIndex]
+const toolCalls = currentRun.steps.filter(s => s.kind == "tool").length
+const failedCalls = currentRun.steps.filter(s => s.kind == "tool" && s.tone == "danger").length
+const retries = currentRun.steps.filter(s => s.retry).length
 
 // Selecting a run swaps the trace after a visible pending beat — the timeout always clears it.
 function selectRun(id) {
@@ -136,10 +136,10 @@ function logsFor(r, s) {
 }
 
 // ---- Runs rail --------------------------------------------------------------
-statuses = ["all", "succeeded", "failed", "running"]
-countFor = s => s == "all" ? runs.length : runs.filter(r => r.status == s).length
-matches = r => $search == "" || (r.id + r.task + r.agent).toLowerCase().includes($search.toLowerCase())
-visibleRuns = runs.filter(r => ($statusFilter == "all" || r.status == $statusFilter) && matches(r))
+const statuses = ["all", "succeeded", "failed", "running"]
+const countFor = s => s == "all" ? runs.length : runs.filter(r => r.status == s).length
+const matches = r => $search == "" || (r.id + r.task + r.agent).toLowerCase().includes($search.toLowerCase())
+const visibleRuns = runs.filter(r => ($statusFilter == "all" || r.status == $statusFilter) && matches(r))
 function runRow(r) {
   const active = r.id == db.runId
   return OnClick(Box([Column([
@@ -149,7 +149,7 @@ function runRow(r) {
   ], { gap: "2xs" })], { key: r.id, padding: "sm", radius: "md", border: active ? "default" : "subtle", background: active ? "muted" : "surface" }), { onClick: () => selectRun(r.id) })
 }
 
-rail = Column([
+const rail = Column([
   SectionHeader("Runs", { eyebrow: "LAST 24 HOURS", status: Pill(`${visibleRuns.length} shown`, { tone: "neutral" }) }),
   SearchBar("run-search", { placeholder: "Search run id, task or agent…", value: $search, ariaLabel: "Search agent runs" }),
   Row(statuses.map(s => FilterPill($util.capitalize(s), { active: $statusFilter == s, count: countFor(s), onToggle: () => { $statusFilter = s }, key: s })), { gap: "2xs", wrap: true }),
@@ -168,9 +168,9 @@ function traceRow(s, i) {
   return TimelineItem(s.title, { key: s.id, time: `${s.at} · ${fmtMs(s.ms)}`, description: s.rationale, icon: kindIcon(s.kind), tone: s.tone, onClick: () => selectStep(i), content: [chips] })
 }
 
-shownSteps = currentRun.steps.map((s, i) => ({ s, i })).filter(x => !$onlyTools || x.s.kind == "tool")
+const shownSteps = currentRun.steps.map((s, i) => ({ s, i })).filter(x => !$onlyTools || x.s.kind == "tool")
 
-tracePane = Card([
+const tracePane = Card([
   SectionHeader("Trace", { eyebrow: currentRun.id, subtitle: `${stepCount} spans · ${currentRun.model} · started ${currentRun.started}`, actions: [Switch("only-tools", { label: "Tool calls only", value: $onlyTools })] }),
   Progress(cursorIndex + 1, { max: stepCount, label: `Replay position — span ${cursorIndex + 1} of ${stepCount}`, tone: "primary", showValue: false }),
   $loading
@@ -178,7 +178,7 @@ tracePane = Card([
     : Timeline(shownSteps.map(x => traceRow(x.s, x.i)))
 ])
 
-detailPane = Card([
+const detailPane = Card([
   SectionHeader(currentStep.title, { eyebrow: `SPAN ${cursorIndex + 1} OF ${stepCount} · ${currentStep.id}`, status: Badge(currentStep.kind, { tone: kindTone(currentStep.kind), icon: kindIcon(currentStep.kind) }) }),
   currentStep.error ? Callout("Span failed", { tone: "danger", description: currentStep.error, icon: "triangle-exclamation" }) : null,
   DescriptionList([
@@ -205,12 +205,12 @@ detailPane = Card([
   ], { value: $tab })
 ])
 
-workspace = SplitView([rail], [Column([tracePane, detailPane], { gap: "lg" })], { primaryWidth: "300px" })
+const workspace = SplitView([rail], [Column([tracePane, detailPane], { gap: "lg" })], { primaryWidth: "300px" })
 
 // ---- Header, controls, KPIs -------------------------------------------------
-pinned = db.pinned.includes(currentRun.id)
+const pinned = db.pinned.includes(currentRun.id)
 
-header = PageHeader(currentRun.id, {
+const header = PageHeader(currentRun.id, {
   subtitle: `${currentRun.agent} · ${currentRun.model} · ${currentRun.task}`,
   breadcrumbs: ["Observability", "Agent runs", currentRun.id],
   status: Badge(currentRun.status, { tone: runTone(currentRun.status), icon: runIcon(currentRun.status) }),
@@ -221,7 +221,7 @@ header = PageHeader(currentRun.id, {
   ]
 })
 
-controls = Toolbar({
+const controls = Toolbar({
   left: [
     Text("Replay", { variant: "small-heavy", tone: "muted" }),
     IconButton("backward-step", { label: "Previous span", onClick: stepPrev, disabled: cursorIndex == 0 }),
@@ -232,7 +232,7 @@ controls = Toolbar({
   right: [Pill("1 span / 1.1s", { tone: "neutral", icon: "gauge-high" }), Button("Jump to first failure", { variant: "secondary", size: "sm", icon: "bug", onClick: jumpToFailure })]
 })
 
-kpis = Stats([
+const kpis = Stats([
   { label: "Duration", value: fmtMs(runMs(currentRun)), hint: `${stepCount} spans` },
   { label: "Tool calls", value: String(toolCalls), hint: `${failedCalls} failed`, tone: failedCalls > 0 ? "warning" : "success" },
   { label: "Tokens in", value: $util.format(tokensIn(currentRun), "compact"), hint: `$${prices[currentRun.model].in}/M` },
@@ -242,9 +242,9 @@ kpis = Stats([
 ], { layout: "strip" })
 
 // ---- Charts -----------------------------------------------------------------
-kinds = ["plan", "tool", "observation", "reflection", "answer"]
-tokensByKind = kinds.map(k => $util.sum(currentRun.steps.filter(s => s.kind == k).map(s => s.tin + s.tout)))
-charts = Grid([
+const kinds = ["plan", "tool", "observation", "reflection", "answer"]
+const tokensByKind = kinds.map(k => $util.sum(currentRun.steps.filter(s => s.kind == k).map(s => s.tin + s.tout)))
+const charts = Grid([
   Card([
     SectionHeader("Latency by span", { eyebrow: "MILLISECONDS", subtitle: "Click a bar to open that span" }),
     BarChart(currentRun.steps.map((s, i) => `S${i + 1}`), { series: [Series("Latency", { values: currentRun.steps.map(s => s.ms) })], height: 220, yAxisLabel: "ms", ariaLabel: `Latency per span for ${currentRun.id}`, onBarClick: label => selectStep(Number(label.substring(1)) - 1) })
@@ -255,10 +255,10 @@ charts = Grid([
   ])
 ], { columns: { base: 1, lg: 2 }, gap: "lg" })
 
-callsOf = name => toolSpans.filter(x => x.step.tool == name)
-toolRows = toolNames.map(n => ({ name: n, calls: callsOf(n).length, rate: callsOf(n).filter(x => x.step.tone == "danger").length / callsOf(n).length, avg: $util.round($util.avg(callsOf(n).map(x => x.step.ms)), 0) }))
+const callsOf = name => toolSpans.filter(x => x.step.tool == name)
+const toolRows = toolNames.map(n => ({ name: n, calls: callsOf(n).length, rate: callsOf(n).filter(x => x.step.tone == "danger").length / callsOf(n).length, avg: $util.round($util.avg(callsOf(n).map(x => x.step.ms)), 0) }))
 
-toolCard = Card([
+const toolCard = Card([
   SectionHeader("Tool inventory", { eyebrow: "ACROSS ALL RUNS", subtitle: "Select a row to inspect that tool's last calls", status: Pill(`${toolSpans.length} calls`, { tone: "neutral" }) }),
   Table([
     Col("Tool", { values: toolRows.map(t => Row([Icon("screwdriver-wrench", { size: "xs" }), Text(t.name, { variant: "body-heavy" })], { gap: "2xs", align: "center" })) }),
@@ -269,10 +269,10 @@ toolCard = Card([
   ], { striped: true, density: "compact", ariaLabel: "Tool inventory", onRowClick: i => { $toolOpen = toolRows[i].name } })
 ])
 
-openCalls = $toolOpen != null ? toolSpans.filter(x => x.step.tool == $toolOpen) : []
-lastPayload = openCalls.length > 0 ? $util.last(openCalls).step.output : { note: "No calls recorded" }
+const openCalls = $toolOpen != null ? toolSpans.filter(x => x.step.tool == $toolOpen) : []
+const lastPayload = openCalls.length > 0 ? $util.last(openCalls).step.output : { note: "No calls recorded" }
 
-toolDrawer = Drawer($toolOpen ?? "Tool", {
+const toolDrawer = Drawer($toolOpen ?? "Tool", {
   open: $toolOpen != null, side: "right", width: "560px", onClose: () => { $toolOpen = null },
   children: [Column([
     Text("Every recorded call to this tool, newest last.", { variant: "small", tone: "muted" }),
@@ -287,8 +287,8 @@ toolDrawer = Drawer($toolOpen ?? "Tool", {
   ], { gap: "md" })]
 })
 
-issueSpans = allSpans.filter(x => x.step.tone == "danger" || x.step.retry)
-issues = issueSpans.map(x => ({
+const issueSpans = allSpans.filter(x => x.step.tone == "danger" || x.step.retry)
+const issues = issueSpans.map(x => ({
   actor: x.run.agent,
   title: `${x.step.title} · ${x.run.id}`,
   description: x.step.error ?? "Recovered by retrying with a smaller batch and a backoff.",
@@ -306,12 +306,12 @@ function openEditor(i) {
 
 function stagePatch() { $editorOpen = false; $toast.success("Patch staged locally — nothing was written to the run store") }
 
-issueCard = Card([
+const issueCard = Card([
   SectionHeader("Errors and retries", { eyebrow: "ALL RUNS", subtitle: "Select an entry to open its tool policy in the editor", status: Badge(String(issues.length), { tone: issues.length > 0 ? "warning" : "success", icon: "triangle-exclamation" }) }),
   ActivityLog([...$replays, ...issues], { variant: "audit", emptyLabel: "No failures or retries recorded", onItemClick: i => { if (i >= $replays.length) { openEditor(i - $replays.length) } } })
 ])
 
-editorSheet = Sheet([Column([
+const editorSheet = Sheet([Column([
   Callout("Staged edit", { tone: "info", description: "This console is read-only — the patch is kept in memory for the demo and never sent anywhere.", compact: true }),
   CodeEditor("patch", { value: $patch, language: "json", filename: "tool-policy.json", minHeight: "200px", copyable: true, onSave: stagePatch, label: "Tool policy patch", hint: "Ctrl/Cmd+S stages the patch" })
 ], { gap: "md" })], {

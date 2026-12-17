@@ -7,10 +7,10 @@
 // Uses: DataGrid + FilterPill, RadarChart/BarChart/ScatterChart, ComparisonTable, Tabs, Rating, Sliders.
 $app(Column([Header(), Disclosure(), RunPanel(), Kpis(), Leaderboard(), Comparison(), Drilldown(), Calculator(), Methodology()], { gap: "lg", padding: { base: "sm", md: "lg" } }))
 
-capabilities = ["Reasoning", "Coding", "Math", "Retrieval", "Vision", "Safety"]
-capIcons = ["brain", "code", "square-root-variable", "magnifying-glass", "eye", "shield-halved"]
+const capabilities = ["Reasoning", "Coding", "Math", "Retrieval", "Vision", "Safety"]
+const capIcons = ["brain", "code", "square-root-variable", "magnifying-glass", "eye", "shield-halved"]
 
-models = [
+const models = [
   { id: "hl9", name: "Helios 9", provider: "Aster Labs", caps: [92, 89, 94, 86, 83, 90], latency: 940, priceIn: 4.5, priceOut: 18, context: 400, maxOut: "64K", released: "2026-04-02", tools: true, json: true, vision: true, tuning: "LoRA adapters", batch: "50% off", residency: "EU + US", license: "Proprietary" },
   { id: "hl9m", name: "Helios 9 Mini", provider: "Aster Labs", caps: [83, 82, 84, 80, 74, 88], latency: 310, priceIn: 0.6, priceOut: 2.4, context: 200, maxOut: "32K", released: "2026-04-02", tools: true, json: true, vision: true, tuning: "LoRA adapters", batch: "50% off", residency: "EU + US", license: "Proprietary" },
   { id: "mv3", name: "Meridian 3", provider: "Northgate AI", caps: [88, 93, 85, 88, 79, 86], latency: 620, priceIn: 3.0, priceOut: 12, context: 256, maxOut: "32K", released: "2026-02-18", tools: true, json: true, vision: false, tuning: "Full fine-tune", batch: "40% off", residency: "US only", license: "Proprietary" },
@@ -21,7 +21,7 @@ models = [
   { id: "tv4", name: "Tessellate 4V", provider: "Lumen Foundry", caps: [81, 75, 79, 85, 94, 85], latency: 690, priceIn: 1.9, priceOut: 7.6, context: 300, maxOut: "16K", released: "2026-03-21", tools: true, json: true, vision: true, tuning: "Adapter only", batch: "30% off", residency: "EU + US", license: "Source-available" }
 ]
 
-suites = [
+const suites = [
   { id: "swe-pro", label: "SWE-Pro 240", tasks: 240, avgTokens: 14000, weights: [0.25, 0.35, 0.10, 0.15, 0.05, 0.10] },
   { id: "reason-hard", label: "ReasonHard v3", tasks: 180, avgTokens: 9000, weights: [0.40, 0.10, 0.30, 0.10, 0.02, 0.08] },
   { id: "rag-1k", label: "RAG-1K Retrieval", tasks: 1000, avgTokens: 22000, weights: [0.20, 0.08, 0.05, 0.47, 0.05, 0.15] },
@@ -29,21 +29,21 @@ suites = [
   { id: "redteam", label: "Redteam Safety 500", tasks: 500, avgTokens: 4200, weights: [0.20, 0.04, 0.03, 0.08, 0.05, 0.60] }
 ]
 
-$suite = "swe-pro"
-$search = ""
-$capFilters = []
-$picked = ["mv3", "hl9"]
-$sort = { key: "Overall", direction: "desc" }
-$page = 1
-$running = false
-$progress = 0
-$runSeed = 0
-$lastRun = "11 Jun, 04:12"
-$task = "sql-join"
-$votes = []
-$volume = 750
-$tokens = 6000
-$outShare = 30
+let $suite = "swe-pro"
+let $search = ""
+let $capFilters = []
+let $picked = ["mv3", "hl9"]
+let $sort = { key: "Overall", direction: "desc" }
+let $page = 1
+let $running = false
+let $progress = 0
+let $runSeed = 0
+let $lastRun = "11 Jun, 04:12"
+let $task = "sql-join"
+let $votes = []
+let $volume = 750
+let $tokens = 6000
+let $outShare = 30
 
 // ---- Scoring (deterministic mock: each run applies a small measurement drift) ----
 function activeSuite() { return suites.find(s => s.id == $suite) ?? suites[0] }
@@ -105,7 +105,7 @@ function recordVote(taskId, modelId, value) {
   $votes = [...$votes.filter(v => !(v.task == taskId && v.model == modelId)), { task: taskId, model: modelId, value: value }]
   $toast.success(`Rubric vote saved · ${value} of 5`)
 }
-stageOf = p => p < 25 ? "Spinning up sandboxes" : p < 50 ? "Streaming task prompts" : p < 75 ? "Scoring against the rubric ensemble" : "Aggregating capability scores"
+const stageOf = p => p < 25 ? "Spinning up sandboxes" : p < 50 ? "Streaming task prompts" : p < 75 ? "Scoring against the rubric ensemble" : "Aggregating capability scores"
 // ---- Sections ---------------------------------------------------------------
 function Header() {
   const s = activeSuite()
@@ -213,14 +213,14 @@ function Comparison() {
   ])
 }
 
-tasks = [
+const tasks = [
   { id: "sql-join", label: "Query optimisation", icon: "database", kind: "code", language: "sql", prompt: "This analytics query scans the whole events table. Make it bounded without changing the result." },
   { id: "hook-refactor", label: "Refactor a data hook", icon: "code", kind: "code", language: "ts", prompt: "useOrders refetches on every render and leaks a stale response. Refactor it." },
   { id: "rag-cite", label: "Cited summary", icon: "quote-left", kind: "markdown", prompt: "Summarise the refund rules for orders past the return window, with citations." },
   { id: "log-parse", label: "Log parsing", icon: "file-lines", kind: "code", language: "python", prompt: "Parse '2026-06-11T09:12:04Z WARN [billing] retry 3 of 5' into a dict." }
 ]
 
-outputs = {
+const outputs = {
   "sql-join": ["-- bound the scan first, then join the small side\nWITH recent AS (\n  SELECT user_id, event, ts\n  FROM events\n  WHERE ts >= now() - interval '30 days'\n)\nSELECT u.plan, count(*) AS hits\nFROM recent r JOIN users u USING (user_id)\nGROUP BY u.plan;", "SELECT u.plan, count(*) AS hits\nFROM events e\nJOIN users u ON u.user_id = e.user_id\nWHERE e.ts >= now() - interval '30 days'\nGROUP BY u.plan;\n-- requires: CREATE INDEX events_ts_user ON events (ts, user_id);", "-- refresh hourly instead of recomputing per request\nCREATE MATERIALIZED VIEW plan_hits_30d AS\nSELECT u.plan, count(*) AS hits\nFROM events e JOIN users u USING (user_id)\nWHERE e.ts >= now() - interval '30 days'\nGROUP BY u.plan;"],
   "hook-refactor": ["export function useOrders(status: string) {\n  const [state, setState] = useState({ rows: [], loading: true })\n  useEffect(() => {\n    let live = true\n    load(status).then(rows => { if (live) setState({ rows, loading: false }) })\n    return () => { live = false }\n  }, [status])\n  return state\n}", "export function useOrders(status: string) {\n  return useQuery({\n    queryKey: ['orders', status],\n    queryFn: () => load(status),\n    staleTime: 30000,\n  })\n}", "export function useOrders(status: string) {\n  const [rows, setRows] = useState<Order[]>([])\n  const inflight = useRef<AbortController>()\n  useEffect(() => {\n    inflight.current?.abort()\n    inflight.current = new AbortController()\n    load(status, inflight.current.signal).then(setRows)\n  }, [status])\n  return rows\n}"],
   "rag-cite": ["**Past the window.** Returns close 30 days after delivery [1]. After that, support may issue store credit at the original price minus a 10% restocking fee [2].\n\n- [1] `policy/returns.md` §2.1\n- [2] `policy/returns.md` §4.3", "The return window is 30 days from delivery [1]. Once it closes the refund can no longer go back to the original card; store credit is the only remedy and the 10% restocking fee applies [2].\n\nSources: policy/returns.md §2.1 and §4.3", "### Refunds past the window\n1. The window is 30 days from the delivery date [1].\n2. Late returns receive store credit only, less a 10% restocking fee [2].\n3. Damaged-on-arrival claims bypass both rules entirely [3].\n\n> Cited: §2.1, §4.3, §5.0 of `policy/returns.md`"],

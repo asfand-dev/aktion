@@ -441,6 +441,13 @@ export interface ComponentDeclaration {
   /** Names of the declared slots (from props object convention). */
   slots: ReadonlyArray<string>;
   body: BlockExpr;
+  /**
+   * Written `async function`. The runtime ignores it (bodies run synchronously and
+   * `await` never suspends); it is kept so the printer writes the keyword back and
+   * the `await-outside-async` lint can tell an `await` in an `async` function from one
+   * in a plain function.
+   */
+  async?: boolean;
   /** True when prefixed with `export` (multi-file modules). */
   exported?: boolean;
   /**
@@ -549,6 +556,8 @@ export interface ActionDeclaration {
   name: string;
   params: ReadonlyArray<DeclParam>;
   body: BlockExpr;
+  /** Written `async function`; see `ComponentDeclaration.async`. */
+  async?: boolean;
   /** True when prefixed with `export` (multi-file modules). */
   exported?: boolean;
   loc?: SourceLocation;

@@ -5,7 +5,7 @@
 $app(Column([header, SplitView([treePane], [mainPane], { primaryWidth: "260px" })], { gap: "md", padding: "md" }))
 
 // ---- folder hierarchy ------------------------------------------------------
-tree = [
+const tree = [
   { id: "root", name: "My Drive", icon: "house", children: [
     { id: "docs", name: "Documents", icon: "folder", children: [
       { id: "contracts", name: "Contracts", icon: "folder", children: [] },
@@ -18,7 +18,7 @@ tree = [
   ]}
 ]
 
-files = {
+const files = {
   root: [{ name: "Welcome.pdf", type: "pdf", size: 184320, modified: "2026-06-10" }, { name: "todo.txt", type: "text", size: 1240, modified: "2026-06-12" }],
   docs: [{ name: "Handbook.docx", type: "doc", size: 482000, modified: "2026-05-30" }, { name: "Roadmap.md", type: "text", size: 8200, modified: "2026-06-09" }],
   contracts: [{ name: "MSA-Northwind.pdf", type: "pdf", size: 920000, modified: "2026-04-21" }, { name: "NDA-Acme.pdf", type: "pdf", size: 311000, modified: "2026-03-15" }],
@@ -28,7 +28,7 @@ files = {
   media: [{ name: "hero.jpg", type: "image", size: 2400000, modified: "2026-05-12" }, { name: "demo.mp4", type: "video", size: 18400000, modified: "2026-05-20" }, { name: "cover.png", type: "image", size: 640000, modified: "2026-05-22" }]
 }
 
-nav = $store({
+const nav = $store({
   folder: "root",
   selected: null,
   view: "grid",
@@ -36,7 +36,7 @@ nav = $store({
   open: (s, id) => { s.folder = id; s.selected = null },
   pick: (s, name) => { s.selected = name }
 })
-$search = ""
+let $search = ""
 
 // Pure recursive search for the ancestor path of a folder id — returns
 // [{ id, label }] from the root down to the target (no mutable lookup maps,
@@ -55,20 +55,20 @@ function labelFor(id) {
   return p ? p[p.length - 1].label : id
 }
 
-typeMeta = {
+const typeMeta = {
   pdf: { icon: "file-pdf", tone: "danger" }, doc: { icon: "file-word", tone: "info" },
   sheet: { icon: "file-csv", tone: "success" }, text: { icon: "file-lines", tone: "neutral" },
   code: { icon: "file-code", tone: "primary" }, image: { icon: "file-image", tone: "warning" },
   video: { icon: "file-video", tone: "primary" }
 }
-metaFor = t => typeMeta[t] ?? { icon: "file", tone: "neutral" }
+const metaFor = t => typeMeta[t] ?? { icon: "file", tone: "neutral" }
 
-currentFiles = (files[nav.folder] ?? [])
+const currentFiles = (files[nav.folder] ?? [])
   .filter(f => $search == "" ? true : f.name.toLowerCase().includes($search.toLowerCase()))
-selectedFile = currentFiles.find(f => f.name == nav.selected)
-sorted = nav.sort == "size" ? $util.sort(currentFiles, "size", "desc") : nav.sort == "modified" ? $util.sort(currentFiles, "modified", "desc") : $util.sort(currentFiles, "name", "asc")
+const selectedFile = currentFiles.find(f => f.name == nav.selected)
+const sorted = nav.sort == "size" ? $util.sort(currentFiles, "size", "desc") : nav.sort == "modified" ? $util.sort(currentFiles, "modified", "desc") : $util.sort(currentFiles, "name", "asc")
 
-header = PageHeader("File Manager", {
+const header = PageHeader("File Manager", {
   subtitle: `${(files[nav.folder] ?? []).length} ${$util.plural((files[nav.folder] ?? []).length, "file")} in ${labelFor(nav.folder)}`,
   badge: Badge("My Drive", { tone: "primary", icon: "hard-drive" }),
   actions: [Button("Upload", { variant: "primary", icon: "upload", size: "sm" })]
@@ -85,18 +85,18 @@ function folderNode(n) {
   })
 }
 
-treePane = Column([
+const treePane = Column([
   SectionHeader("Folders"),
   Tree(tree.map(n => folderNode(n)))
 ], { gap: "sm" })
 
-crumbs = pathTo(tree, nav.folder, []) ?? [{ id: "root", label: "My Drive" }]
-breadcrumb = Row(crumbs.flatMap((c, i) => i < crumbs.length - 1
+const crumbs = pathTo(tree, nav.folder, []) ?? [{ id: "root", label: "My Drive" }]
+const breadcrumb = Row(crumbs.flatMap((c, i) => i < crumbs.length - 1
   ? [Button(c.label, { variant: "ghost", size: "sm", icon: "folder", onClick: () => nav.open(c.id) }), Text("/", { tone: "muted" })]
   : [Text(c.label, { variant: "body-heavy" })]
 ), { gap: "2xs", align: "center", wrap: true })
 
-toolbar = Toolbar({
+const toolbar = Toolbar({
   left: [breadcrumb],
   right: [
     Select("sort", { items: [SelectItem("name", { label: "Name" }), SelectItem("size", { label: "Size" }), SelectItem("modified", { label: "Modified" })], value: nav.sort, onChange: (v) => { nav.sort = v } }),
@@ -119,7 +119,7 @@ function fileTile(f) {
   }), { onClick: () => nav.pick(f.name) })
 }
 
-filesView = currentFiles.length == 0
+const filesView = currentFiles.length == 0
   ? EmptyState("This folder is empty", { icon: "folder-open", description: $search ? "No files match your search." : "Upload a file or pick another folder." })
   : nav.view == "grid"
     ? Grid(sorted.map(f => fileTile(f)), { columns: { base: 2, sm: 3, md: 4 }, gap: "md" })
@@ -130,7 +130,7 @@ filesView = currentFiles.length == 0
         Col("Modified", sorted.map(f => $util.formatDate(f.modified, "date")))
       ], { striped: true })
 
-detailsPanel = Show(selectedFile != null, {
+const detailsPanel = Show(selectedFile != null, {
   children: selectedFile ? Card([
     SectionHeader(selectedFile.name, { eyebrow: "DETAILS", actions: [IconButton("xmark", { label: "Close", variant: "ghost", size: "sm", onClick: () => { nav.selected = null } })] }),
     DescriptionList([
@@ -143,4 +143,4 @@ detailsPanel = Show(selectedFile != null, {
   ]) : null
 })
 
-mainPane = Column([toolbar, Card([filesView]), detailsPanel], { gap: "md" })
+const mainPane = Column([toolbar, Card([filesView]), detailsPanel], { gap: "md" })

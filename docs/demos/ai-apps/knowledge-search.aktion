@@ -6,11 +6,11 @@
 $app(Column([Header(), SearchPanel(), SplitView([Rail()], [Workspace()], { primaryWidth: "300px" }), IndexHealth(), SourceDrawer()], { gap: "lg", padding: "md" }))
 
 // ---- Mocked corpus ---------------------------------------------------------
-sourceIcon = { docs: "file-lines", tickets: "ticket", wiki: "book-open", code: "code" }
-sourceTone = { docs: "info", tickets: "warning", wiki: "primary", code: "success" }
-sourceName = { docs: "Handbook", tickets: "Tickets", wiki: "Wiki", code: "Code" }
+const sourceIcon = { docs: "file-lines", tickets: "ticket", wiki: "book-open", code: "code" }
+const sourceTone = { docs: "info", tickets: "warning", wiki: "primary", code: "success" }
+const sourceName = { docs: "Handbook", tickets: "Tickets", wiki: "Wiki", code: "Code" }
 
-library = [
+const library = [
   { id: "d1", title: "Runbook — rotating the ingest service API key", source: "docs", owner: "Priya Raman", team: "Platform", updated: "2026-07-28", path: "handbook/platform/ingest-key-rotation.md", chunks: 24, version: 7, access: "Engineering", next: "What happens if an ingest key is revoked early?", related: ["d4", "d3"], keywords: ["api", "api key", "keys", "rotate", "rotation", "ingest", "secret", "secrets", "credential", "helixctl", "expiry"],
     snippet: "Ingest API keys expire 90 days after issue. Mint the replacement with helixctl, keep both keys live for 30 minutes, then revoke the old one.",
     claim: "Rotate with `helixctl secrets rotate --service ingest`: it mints the replacement **before** revoking the previous key, and both stay valid for a 30-minute overlap window.",
@@ -50,7 +50,7 @@ library = [
     body: ["Connectors tag every document with the residency class of its owning tenant. EU-class documents are routed to the in-region embedding worker and stored in the eu-central-1 collection only.", "A cross-region answer may quote an EU passage but must link to the region-local citation URL, which is what the rewrite step in the answer assembler does."] }
 ]
 
-leads = [
+const leads = [
   { keys: ["rotat", "secret", "creden", "api key"], text: "**Ingest API keys rotate on a 90-day cycle, replacement first.** `helixctl` mints the successor, publishes it to the edge, holds a 30-minute overlap and only then revokes the predecessor — which is also why a rotation can look like a partial outage for about five minutes if the edge cache is not warmed." },
   { keys: ["embed", "vector", "index", "refresh", "sync", "chunk"], text: "**Atlas keeps the index warm with a 15-minute incremental loop and a nightly full rebuild at 02:15 UTC.** A full re-embed is only needed when the embedding model version changes; ordinary document edits are picked up on the incremental pass." },
   { keys: ["escal", "on-call", "oncall", "incident", "page ", "duty"], text: "**Page the platform on-call first, then escalate on a 15/30-minute clock.** The service owner is pulled in after 15 minutes without an acknowledgement, and the duty director after 30." },
@@ -59,31 +59,31 @@ leads = [
   { keys: ["scope", "token", "permis", "read-only"], text: "**Scoped tokens shipped in June behind the `scoped-tokens` flag.** A `read:ingest` scope now covers analytics jobs so they stop carrying write-capable ingest keys." }
 ]
 
-corpus = [{ label: "Handbook", indexed: 5128, coverage: 98, embedded: 98 }, { label: "Tickets", indexed: 9642, coverage: 94, embedded: 90 }, { label: "Wiki", indexed: 2317, coverage: 87, embedded: 74 }, { label: "Code", indexed: 1489, coverage: 71, embedded: 63 }]
-stopWords = ["the", "and", "for", "are", "how", "what", "when", "does", "did", "our", "was", "were", "can", "with", "from", "that", "this", "who", "why", "use", "using", "into", "about", "should", "must", "you", "get", "any", "all"]
-windowDays = { any: 100000, y2: 730, y1: 365, q1: 90 }
-windowLabel = { any: "Any time", y2: "Last 24 months", y1: "Last 12 months", q1: "Last 90 days" }
-windowItems = [{ value: "any", label: "Any time" }, { value: "y2", label: "Last 24 months" }, { value: "y1", label: "Last 12 months" }, { value: "q1", label: "Last 90 days" }]
-scopeItems = [{ value: "docs", label: "Handbook", icon: "file-lines" }, { value: "tickets", label: "Tickets", icon: "ticket" }, { value: "wiki", label: "Wiki", icon: "book-open" }, { value: "code", label: "Code", icon: "code" }]
-ownerItems = $util.unique(library.map(d => d.owner)).map(o => ({ value: o, label: o }))
-confTone = { high: "success", medium: "info", low: "warning", none: "neutral" }
+const corpus = [{ label: "Handbook", indexed: 5128, coverage: 98, embedded: 98 }, { label: "Tickets", indexed: 9642, coverage: 94, embedded: 90 }, { label: "Wiki", indexed: 2317, coverage: 87, embedded: 74 }, { label: "Code", indexed: 1489, coverage: 71, embedded: 63 }]
+const stopWords = ["the", "and", "for", "are", "how", "what", "when", "does", "did", "our", "was", "were", "can", "with", "from", "that", "this", "who", "why", "use", "using", "into", "about", "should", "must", "you", "get", "any", "all"]
+const windowDays = { any: 100000, y2: 730, y1: 365, q1: 90 }
+const windowLabel = { any: "Any time", y2: "Last 24 months", y1: "Last 12 months", q1: "Last 90 days" }
+const windowItems = [{ value: "any", label: "Any time" }, { value: "y2", label: "Last 24 months" }, { value: "y1", label: "Last 12 months" }, { value: "q1", label: "Last 90 days" }]
+const scopeItems = [{ value: "docs", label: "Handbook", icon: "file-lines" }, { value: "tickets", label: "Tickets", icon: "ticket" }, { value: "wiki", label: "Wiki", icon: "book-open" }, { value: "code", label: "Code", icon: "code" }]
+const ownerItems = $util.unique(library.map(d => d.owner)).map(o => ({ value: o, label: o }))
+const confTone = { high: "success", medium: "info", low: "warning", none: "neutral" }
 
 // ---- State -----------------------------------------------------------------
-$q = "How do we rotate the ingest API keys?"
-$draft = "How do we rotate the ingest API keys?"
-$sources = []
-$owners = []
-$window = "any"
-$pending = false
-$latency = 940
-$focus = null
-$openDoc = null
-$comment = ""
-$stars = 4
-$syncing = false
-$lastSync = "12 minutes ago"
+let $q = "How do we rotate the ingest API keys?"
+let $draft = "How do we rotate the ingest API keys?"
+let $sources = []
+let $owners = []
+let $window = "any"
+let $pending = false
+let $latency = 940
+let $focus = null
+let $openDoc = null
+let $comment = ""
+let $stars = 4
+let $syncing = false
+let $lastSync = "12 minutes ago"
 
-memory = $store({
+const memory = $store({
   persist: "atlas.knowledge.search",
   recent: ["How do we rotate the ingest API keys?", "When does the vector index refresh?", "What is the on-call escalation clock?"],
   saved: [],
@@ -96,15 +96,15 @@ memory = $store({
 })
 
 // ---- Retrieval — the model is mocked, the filtering and ranking are real ----
-stem = t => t.length >= 6 ? t.slice(0, 5) : t
-ageDays = iso => Math.max(0, $util.diffDays(iso, $util.today()))
-inScope = d => ($sources.length == 0 || $sources.includes(d.source)) && ($owners.length == 0 || $owners.includes(d.owner)) && ageDays(d.updated) <= windowDays[$window]
-contextTokens = list => Math.round($util.sum(list.map(h => (h.doc.body.join(" ").length + h.doc.snippet.length + h.doc.title.length) / 4)))
-answerTokens = segs => Math.round($util.sum(segs.map(s => s.text.length / 4)))
-costOf = (ctx, out) => (ctx / 1000000) * 0.55 + (out / 1000000) * 2.2
-confidenceOf = list => list.length == 0 ? "none" : list[0].relevance >= 76 ? "high" : list[0].relevance >= 58 ? "medium" : "low"
-leadFor = list => (leads.find(l => l.keys.some(k => $util.lowercase($q).includes(k))) ?? { text: `**${list.length} documents** in the index speak to “${$q}”. The strongest claim from each ranked passage is consolidated below.` }).text
-answerOf = list => list.length == 0 ? [] : [{ text: leadFor(list), cites: list.slice(0, 2).map(h => h.doc.id) }, ...list.map(h => ({ text: h.doc.claim, cites: [h.doc.id] }))]
+const stem = t => t.length >= 6 ? t.slice(0, 5) : t
+const ageDays = iso => Math.max(0, $util.diffDays(iso, $util.today()))
+const inScope = d => ($sources.length == 0 || $sources.includes(d.source)) && ($owners.length == 0 || $owners.includes(d.owner)) && ageDays(d.updated) <= windowDays[$window]
+const contextTokens = list => Math.round($util.sum(list.map(h => (h.doc.body.join(" ").length + h.doc.snippet.length + h.doc.title.length) / 4)))
+const answerTokens = segs => Math.round($util.sum(segs.map(s => s.text.length / 4)))
+const costOf = (ctx, out) => (ctx / 1000000) * 0.55 + (out / 1000000) * 2.2
+const confidenceOf = list => list.length == 0 ? "none" : list[0].relevance >= 76 ? "high" : list[0].relevance >= 58 ? "medium" : "low"
+const leadFor = list => (leads.find(l => l.keys.some(k => $util.lowercase($q).includes(k))) ?? { text: `**${list.length} documents** in the index speak to “${$q}”. The strongest claim from each ranked passage is consolidated below.` }).text
+const answerOf = list => list.length == 0 ? [] : [{ text: leadFor(list), cites: list.slice(0, 2).map(h => h.doc.id) }, ...list.map(h => ({ text: h.doc.claim, cites: [h.doc.id] }))]
 
 function queryTerms() {
   const flat = $util.replace($util.replace($util.replace($util.lowercase($q), "?", " "), ",", " "), ".", " ")
@@ -162,8 +162,8 @@ function removeChip(value) {
   rerun(340)
 }
 
-activeChips = () => [...$sources.map(s => ({ label: sourceName[s], value: "src:" + s })), ...$owners.map(o => ({ label: o, value: "own:" + o })), ...($window == "any" ? [] : [{ label: windowLabel[$window], value: "window" }])]
-focusSource = id => { $focus = $focus == id ? null : id }
+const activeChips = () => [...$sources.map(s => ({ label: sourceName[s], value: "src:" + s })), ...$owners.map(o => ({ label: o, value: "own:" + o })), ...($window == "any" ? [] : [{ label: windowLabel[$window], value: "window" }])]
+const focusSource = id => { $focus = $focus == id ? null : id }
 
 function saveAnswer() {
   const list = hits()
@@ -258,7 +258,7 @@ function AnswerBody(list, conf) {
   ], { gap: "md" })
 }
 
-Segment = (seg, list) => Column([Markdown(seg.text), Row(seg.cites.map(id => CiteChip(id, list)), { gap: "2xs", wrap: true, align: "center" })], { gap: "3xs" })
+const Segment = (seg, list) => Column([Markdown(seg.text), Row(seg.cites.map(id => CiteChip(id, list)), { gap: "2xs", wrap: true, align: "center" })], { gap: "3xs" })
 
 function CiteChip(id, list) {
   const index = list.findIndex(h => h.doc.id == id)

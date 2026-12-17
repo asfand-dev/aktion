@@ -22,7 +22,10 @@
  * without `let` / `const` (`export B = 1`, a first `y = 4`); pass
  * `--no-bare-declarations` to leave it out of the report. So is
  * `imported-state-write`, the warning for a write to a `$` atom the file imports
- * (`$open = true`); pass `--no-imported-state-writes` to leave it out.
+ * (`$open = true`); pass `--no-imported-state-writes` to leave it out. The
+ * valid-JavaScript warnings W201-W207 (top-level `return`, a stray `break`, a name
+ * declared twice, `await` outside `async`, `delete x`, `010`, `a?.b = 1`) are
+ * printed with their code; `--no-valid-javascript` leaves them out.
  *
  * Reads the built DOM-free surface (`dist/language.js`), which bundles the
  * parser, the schema validator, AND the lint pass in a single `getDiagnostics`
@@ -79,10 +82,11 @@ function diagnoseCompiled(frontend, source, file, lintOptions) {
 const argv = process.argv.slice(2);
 const bareDeclarations = !argv.includes("--no-bare-declarations");
 const importedStateWrites = !argv.includes("--no-imported-state-writes");
-const args = argv.filter((arg) => arg !== "--no-bare-declarations" && arg !== "--no-imported-state-writes");
-const lintOptions = { bareDeclarations, importedStateWrites };
+const validJavaScript = !argv.includes("--no-valid-javascript");
+const args = argv.filter((arg) => !["--no-bare-declarations", "--no-imported-state-writes", "--no-valid-javascript"].includes(arg));
+const lintOptions = { bareDeclarations, importedStateWrites, validJavaScript };
 if (args.length === 0) {
-  console.error("usage: node tools/validate-aktion.mjs [--no-bare-declarations] [--no-imported-state-writes] <file.aktion> [...]  (or - for stdin)");
+  console.error("usage: node tools/validate-aktion.mjs [--no-bare-declarations] [--no-imported-state-writes] [--no-valid-javascript] <file.aktion> [...]  (or - for stdin)");
   process.exit(2);
 }
 
@@ -116,7 +120,7 @@ for (const file of args) {
     const label = d.severity === "warning" ? "warning" : "error";
     if (d.severity === "warning") warningCount += 1;
     else errorCount += 1;
-    console.log(`${file}: L${d.line}: ${label}: ${d.message}`);
+    console.log(`${file}: L${d.line}: ${label}: ${d.code && d.severity === "warning" ? `${d.code} ` : ""}${d.message}`);
   }
 }
 

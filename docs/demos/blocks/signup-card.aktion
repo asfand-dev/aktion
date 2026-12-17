@@ -2,16 +2,16 @@
 // matching-password check, terms gate and a success confirmation state.
 $app(Center([Container([card], { size: "sm" })], { minHeight: "80vh" }))
 
-$name = ""
-$email = ""
-$password = ""
-$confirm = ""
-$agree = false
-$done = false
+let $name = ""
+let $email = ""
+let $password = ""
+let $confirm = ""
+let $agree = false
+let $done = false
 
-emailValid = $email.includes("@") && $email.includes(".")
+const emailValid = $email.includes("@") && $email.includes(".")
 
-scorePassword = pw => {
+const scorePassword = pw => {
   let s = 0
   if (pw.length >= 8) s += 1
   if (pw.length >= 12) s += 1
@@ -21,25 +21,25 @@ scorePassword = pw => {
   return Math.min(s, 4)
 }
 
-strength = scorePassword($password)
-strengthLabel = ["Too weak", "Weak", "Fair", "Good", "Strong"][strength]
-strengthTone = strength <= 1 ? "danger" : strength == 2 ? "warning" : strength == 3 ? "info" : "success"
-matches = $confirm.length > 0 && $password === $confirm
-canSubmit = $name.length > 1 && emailValid && strength >= 2 && matches && $agree
+const strength = scorePassword($password)
+const strengthLabel = ["Too weak", "Weak", "Fair", "Good", "Strong"][strength]
+const strengthTone = strength <= 1 ? "danger" : strength == 2 ? "warning" : strength == 3 ? "info" : "success"
+const matches = $confirm.length > 0 && $password === $confirm
+const canSubmit = $name.length > 1 && emailValid && strength >= 2 && matches && $agree
 
 function createAccount() {
   if (!canSubmit) return
   $done = true
 }
 
-successView = Card([Center([Column([
+const successView = Card([Center([Column([
   Icon("circle-check", { size: "lg", color: "var(--rui-color-success)" }),
   SectionHeader("Account created", { subtitle: `Welcome aboard, ${$name}!` }),
   Text(`A confirmation link was sent to ${$email}.`, { variant: "small", tone: "muted" }),
   Button("Go to dashboard", { variant: "primary", icon: "gauge" })
 ], { gap: "md", align: "center" })], { minHeight: "220px" })])
 
-form = Card([Column([
+const form = Card([Column([
   Center([Column([
     Text("Create your account", { variant: "title" }),
     Text("Start your 14-day free trial — no card required.", { variant: "small", tone: "muted" })
@@ -64,4 +64,4 @@ form = Card([Column([
   Center([Row([Text("Already have an account?", { variant: "small", tone: "muted" }), Link("Sign in", { href: "#" })], { gap: "xs", align: "center" })])
 ], { gap: "md" })])
 
-card = Show($done, { fallback: form, children: successView })
+const card = Show($done, { fallback: form, children: successView })

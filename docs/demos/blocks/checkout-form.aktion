@@ -3,50 +3,50 @@
 // the order swaps in a confirmation state.
 $app(Container([Column([header, body], { gap: "lg" })], { size: "lg" }))
 
-$email = ""
-$name = ""
-$address = ""
-$city = ""
-$zip = ""
-$delivery = "standard"
-$card = ""
-$exp = ""
-$cvc = ""
-$placed = false
+let $email = ""
+let $name = ""
+let $address = ""
+let $city = ""
+let $zip = ""
+let $delivery = "standard"
+let $card = ""
+let $exp = ""
+let $cvc = ""
+let $placed = false
 
-cart = [
+const cart = [
   { name: "Aurora Hoodie", price: 78, qty: 1 },
   { name: "Voyager Mug", price: 24, qty: 2 }
 ]
-deliveryOptions = {
+const deliveryOptions = {
   standard: { label: "Standard (5-7 days)", price: 0 },
   express: { label: "Express (2-3 days)", price: 12 },
   overnight: { label: "Overnight", price: 28 }
 }
-money = n => $util.format(n, "currency", "USD")
+const money = n => $util.format(n, "currency", "USD")
 
-subtotal = $util.sum(cart.map(i => i.price * i.qty))
-ship = deliveryOptions[$delivery].price
-tax = Math.round(subtotal * 0.08)
-total = subtotal + ship + tax
+const subtotal = $util.sum(cart.map(i => i.price * i.qty))
+const ship = deliveryOptions[$delivery].price
+const tax = Math.round(subtotal * 0.08)
+const total = subtotal + ship + tax
 
-emailValid = $email.includes("@") && $email.includes(".")
-cardDigits = $card.split(" ").join("").length
-canPlace = emailValid && $name.length > 1 && $address.length > 3 && $city.length > 1 && $zip.length >= 4 && cardDigits >= 15 && $exp.length >= 4 && $cvc.length >= 3
+const emailValid = $email.includes("@") && $email.includes(".")
+const cardDigits = $card.split(" ").join("").length
+const canPlace = emailValid && $name.length > 1 && $address.length > 3 && $city.length > 1 && $zip.length >= 4 && cardDigits >= 15 && $exp.length >= 4 && $cvc.length >= 3
 
 function placeOrder() {
   if (!canPlace) return
   $placed = true
 }
 
-header = PageHeader("Checkout", { subtitle: "Secure payment · 256-bit encryption", breadcrumbs: false })
+const header = PageHeader("Checkout", { subtitle: "Secure payment · 256-bit encryption", breadcrumbs: false })
 
-contactCard = Card([Column([
+const contactCard = Card([Column([
   SectionHeader("Contact", { eyebrow: "1" }),
   FormControl("Email", { field: Input("email", { type: "email", value: $email, placeholder: "you@example.com" }), hint: $email.length > 0 && !emailValid ? "Enter a valid email." : null })
 ], { gap: "md" })])
 
-shippingCard = Card([Column([
+const shippingCard = Card([Column([
   SectionHeader("Shipping address", { eyebrow: "2" }),
   FormControl("Full name", { field: Input("name", { value: $name, placeholder: "Ada Lovelace" }) }),
   FormControl("Street address", { field: Input("address", { value: $address, placeholder: "123 Maple Street" }) }),
@@ -56,7 +56,7 @@ shippingCard = Card([Column([
   ], { columns: 2, gap: "md" })
 ], { gap: "md" })])
 
-deliveryCard = Card([Column([
+const deliveryCard = Card([Column([
   SectionHeader("Delivery method", { eyebrow: "3" }),
   Column(Object.keys(deliveryOptions).map(k => OnClick(
     Box([Row([
@@ -68,7 +68,7 @@ deliveryCard = Card([Column([
   )), { gap: "sm" })
 ], { gap: "md" })])
 
-paymentCard = Card([Column([
+const paymentCard = Card([Column([
   SectionHeader("Payment", { eyebrow: "4" }),
   FormControl("Card number", { field: Input("card", { value: $card, placeholder: "4242 4242 4242 4242" }) }),
   Grid([
@@ -78,9 +78,9 @@ paymentCard = Card([Column([
   Row([Icon("lock", { size: "sm" }), Text("Your payment details are encrypted.", { variant: "small", tone: "muted" })], { gap: "xs", align: "center" })
 ], { gap: "md" })])
 
-formCol = Column([contactCard, shippingCard, deliveryCard, paymentCard], { gap: "lg" })
+const formCol = Column([contactCard, shippingCard, deliveryCard, paymentCard], { gap: "lg" })
 
-summaryCol = Sticky(Card([Column([
+const summaryCol = Sticky(Card([Column([
   SectionHeader("Order summary"),
   Column(cart.map(i => Row([Text(`${i.qty} × ${i.name}`), Spacer(), Text(money(i.price * i.qty))], { align: "center" })), { gap: "xs" }),
   Separator("horizontal"),
@@ -92,9 +92,9 @@ summaryCol = Sticky(Card([Column([
   Button("Place order", { variant: "primary", icon: "lock", fullWidth: true, disabled: !canPlace, onClick: placeOrder })
 ], { gap: "sm" })]), { offset: "16px" })
 
-checkoutView = Grid([GridItem(formCol, { span: "2/3" }), GridItem(summaryCol, { span: "1/3" })], { gap: "lg", alignItems: "start" })
+const checkoutView = Grid([GridItem(formCol, { span: "2/3" }), GridItem(summaryCol, { span: "1/3" })], { gap: "lg", alignItems: "start" })
 
-confirmView = Card([Center([Column([
+const confirmView = Card([Center([Column([
   Icon("circle-check", { size: "lg", color: "var(--rui-color-success)" }),
   SectionHeader("Order confirmed!", { subtitle: `Thanks, ${$name}. A receipt is on its way to ${$email}.` }),
   DescriptionList([
@@ -105,4 +105,4 @@ confirmView = Card([Center([Column([
   Button("Track your order", { variant: "primary", icon: "map-location-dot" })
 ], { gap: "md", align: "center" })], { minHeight: "260px" })])
 
-body = Show($placed, { fallback: checkoutView, children: confirmView })
+const body = Show($placed, { fallback: checkoutView, children: confirmView })

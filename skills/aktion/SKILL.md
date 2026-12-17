@@ -108,10 +108,9 @@ Only the hand-off changes with what you can reach.
 
    From a repo checkout the same check is `node tools/validate-aktion.mjs
    app.aktion` (add `-app` to the script name for multi-module apps), run from
-   the repo root. Add `--no-bare-declarations`: that checker warns about a
-   top-level binding written without `let` / `const`, and this skill teaches
-   `$x = 0` without one, so every program written from it would carry warnings
-   that are not mistakes. Such a warning does not change the exit code.
+   the repo root. That checker also warns about a top-level binding written
+   without `let` / `const`; write the keyword and it stays quiet. Such a warning
+   does not change the exit code.
 
    With no shell — claude.ai, Claude Desktop — this step cannot run. Re-read
    every component call against its group reference instead, and say in your
@@ -294,10 +293,10 @@ $app(Column([
   table,
 ], { gap: "lg" }))
 
-$orders = $http({ url: "https://api.example.com/orders" })
-$search = ""
+let $orders = $http({ url: "https://api.example.com/orders" })
+let $search = ""
 
-summary = Stats([
+const summary = Stats([
   StatCard("Revenue", { value: "$48k", trend: "up", delta: "+12%" }),
   StatCard("Orders", { value: "1,204", trend: "up", delta: "+3%" }),
   StatCard("Refunds", { value: "18", trend: "down", delta: "-2%", tone: "warning" }),
@@ -305,7 +304,7 @@ summary = Stats([
 
 function refresh() { $orders.refetch() }
 
-table = Card([
+const table = Card([
   SectionHeader("All orders", { actions: [Button("Refresh", { icon: "rotate", action: refresh })] }),
   Toolbar({ searchable: true, searchValue: $search }),
   Async($orders, {

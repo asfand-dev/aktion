@@ -3,10 +3,10 @@
 // Uses: $store({ persist, history }), $form, BarChart weekly volume, Metric countUp PRs.
 $app(Column([header, kpis, body, logCard], { gap: "lg", padding: "md" }))
 
-exercises = ["Squat", "Bench press", "Deadlift", "Overhead press", "Row"]
-days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const exercises = ["Squat", "Bench press", "Deadlift", "Overhead press", "Row"]
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
-gym = $store({
+const gym = $store({
   persist: "workout.log",
   history: 30,
   sets: [
@@ -22,9 +22,9 @@ gym = $store({
   remove: (s, id) => { s.sets = s.sets.filter(x => x.id != id) }
 })
 
-todayIdx = (new Date().getDay() + 6) % 7
+const todayIdx = (new Date().getDay() + 6) % 7
 
-addForm = $form({
+const addForm = $form({
   values: { exercise: "Squat", weight: 60, reps: 5 },
   rules: {
     weight: [$util.rules.min(1, "Add some weight")],
@@ -35,16 +35,16 @@ addForm = $form({
   }
 })
 
-volume = s => s.weight * s.reps
-volumeByDay = days.map((d, i) => Math.round($util.sum(gym.sets.filter(s => s.day == i).map(s => volume(s)))))
-totalVolume = $util.sum(volumeByDay)
-prFor = e => {
+const volume = s => s.weight * s.reps
+const volumeByDay = days.map((d, i) => Math.round($util.sum(gym.sets.filter(s => s.day == i).map(s => volume(s)))))
+const totalVolume = $util.sum(volumeByDay)
+const prFor = e => {
   const lifts = gym.sets.filter(s => s.exercise == e)
   return lifts.length > 0 ? Math.max(...lifts.map(s => s.weight)) : 0
 }
-trainedDays = days.filter((d, i) => gym.sets.some(s => s.day == i)).length
+const trainedDays = days.filter((d, i) => gym.sets.some(s => s.day == i)).length
 
-header = PageHeader("Workout Log", {
+const header = PageHeader("Workout Log", {
   subtitle: "This week's training — sets persist in your browser",
   badge: Badge(`${gym.sets.length} sets`, { tone: "primary", icon: "dumbbell" }),
   actions: [
@@ -53,23 +53,23 @@ header = PageHeader("Workout Log", {
   ]
 })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("Weekly volume", { value: `${$util.format(totalVolume, "number")} kg`, icon: "weight-hanging", tone: "primary" }),
   StatCard("Days trained", { value: `${trainedDays}/7`, icon: "calendar-check", tone: "success" }),
   StatCard("Sets logged", { value: String(gym.sets.length), icon: "list-ol", tone: "info" })
 ])
 
-chartCard = Card([
+const chartCard = Card([
   SectionHeader("Volume by day", { eyebrow: "KG × REPS" }),
   BarChart(days, { series: [Series("Volume (kg)", { values: volumeByDay })] })
 ], { animate: "fade-up" })
 
-prCard = Card([
+const prCard = Card([
   SectionHeader("Personal records", { eyebrow: "TOP SINGLE-SET WEIGHT" }),
   MetricStrip(exercises.filter(e => prFor(e) > 0).map(e => Metric(`${prFor(e)}`, { label: e, countUp: true })), { columns: 3 })
 ], { animate: { preset: "fade-up", delay: 80 } })
 
-addCard = Card([
+const addCard = Card([
   SectionHeader(`Log a set — ${days[todayIdx]}`, { eyebrow: "TODAY" }),
   FormControl("Exercise", { field: Select("exercise", { items: exercises.map(e => SelectItem(e, { label: e })), value: addForm.values.exercise }) }),
   Grid([
@@ -79,10 +79,10 @@ addCard = Card([
   Button("Log set", { variant: "primary", icon: "plus", fullWidth: true, onClick: () => addForm.submit() })
 ], { animate: { preset: "fade-up", delay: 160 } })
 
-body = Grid([chartCard, prCard, addCard], { columns: { base: 1, lg: 3 }, gap: "lg", alignItems: "start" })
+const body = Grid([chartCard, prCard, addCard], { columns: { base: 1, lg: 3 }, gap: "lg", alignItems: "start" })
 
-setsToday = gym.sets.filter(s => s.day == todayIdx)
-logCard = Card([
+const setsToday = gym.sets.filter(s => s.day == todayIdx)
+const logCard = Card([
   SectionHeader(`Today's sets (${days[todayIdx]})`, { eyebrow: "SESSION" }),
   Show(setsToday.length > 0, {
     fallback: EmptyState("Rest day so far", { description: "Log your first set above — undo has your back.", icon: "couch" }),

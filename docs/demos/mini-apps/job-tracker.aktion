@@ -3,10 +3,10 @@
 // Uses: DataGrid (sort + filter + CSV export), $store({ persist }), $form, $util.url.setQuery, RelativeTime.
 $app(Column([header, kpis, funnel, gridCard, addModal], { gap: "lg", padding: "md" }))
 
-stages = ["Applied", "Screen", "Interview", "Offer", "Rejected"]
-stageTone = s => s == "Offer" ? "success" : s == "Rejected" ? "danger" : s == "Interview" ? "warning" : s == "Screen" ? "info" : "neutral"
+const stages = ["Applied", "Screen", "Interview", "Offer", "Rejected"]
+const stageTone = s => s == "Offer" ? "success" : s == "Rejected" ? "danger" : s == "Interview" ? "warning" : s == "Screen" ? "info" : "neutral"
 
-jobs = $store({
+const jobs = $store({
   persist: "jobs.pipeline",
   apps: [
     { id: "j1", company: "Linear",   role: "Frontend Engineer",  stage: "Interview", salary: 145, applied: 1749000000000 },
@@ -28,15 +28,15 @@ jobs = $store({
   add:    (s, a) => { s.apps = [a, ...s.apps] }
 })
 
-$addOpen = false
+let $addOpen = false
 
 // stage filter lives in the URL (?stage=Interview) so a filtered view is shareable
-activeStage = $util.url.query.stage ?? "all"
+const activeStage = $util.url.query.stage ?? "all"
 function setStage(s) {
   $util.url.setQuery("stage", s == "all" ? null : s)
 }
 
-addForm = $form({
+const addForm = $form({
   values: { company: "", role: "", salary: 120 },
   rules: {
     company: [$util.rules.required("Which company?")],
@@ -49,24 +49,24 @@ addForm = $form({
   }
 })
 
-visible = jobs.apps.filter(a => activeStage == "all" || a.stage == activeStage)
-active = jobs.apps.filter(a => a.stage != "Rejected")
-countIn = s => jobs.apps.filter(a => a.stage == s).length
+const visible = jobs.apps.filter(a => activeStage == "all" || a.stage == activeStage)
+const active = jobs.apps.filter(a => a.stage != "Rejected")
+const countIn = s => jobs.apps.filter(a => a.stage == s).length
 
-header = PageHeader("Job Tracker", {
+const header = PageHeader("Job Tracker", {
   subtitle: `${active.length} active applications · saved locally`,
   badge: Badge(`${countIn("Offer")} offer${countIn("Offer") == 1 ? "" : "s"}`, { tone: countIn("Offer") > 0 ? "success" : "neutral", icon: "briefcase" }),
   actions: [Button("Log application", { variant: "primary", icon: "plus", onClick: () => { addForm.reset(); $addOpen = true } })]
 })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("In pipeline", { value: String(active.length), icon: "list-check", tone: "primary" }),
   StatCard("Interviews", { value: String(countIn("Interview")), icon: "comments", tone: "warning" }),
   StatCard("Offers", { value: String(countIn("Offer")), icon: "trophy", tone: "success" }),
   StatCard("Median target", { value: `$${$util.median(jobs.apps.map(a => a.salary))}k`, icon: "money-check-dollar" })
 ])
 
-funnel = Card([
+const funnel = Card([
   SectionHeader("Pipeline", { eyebrow: "FUNNEL", subtitle: "Click a stage to filter the table — the filter lives in the URL" }),
   Row([
     Button(`All (${jobs.apps.length})`, { variant: activeStage == "all" ? "primary" : "secondary", size: "sm", onClick: () => setStage("all") }),
@@ -74,7 +74,7 @@ funnel = Card([
   ], { gap: "sm", wrap: true })
 ])
 
-gridCard = Card([
+const gridCard = Card([
   SectionHeader(activeStage == "all" ? "All applications" : `${activeStage} stage`, { eyebrow: "APPLICATIONS" }),
   Show(visible.length > 0, {
     fallback: EmptyState("Nothing in this stage", { icon: "inbox", description: "Move an application here or log a new one." }),
@@ -100,7 +100,7 @@ gridCard = Card([
   })
 ])
 
-addModal = Modal("Log an application", {
+const addModal = Modal("Log an application", {
   open: $addOpen,
   closeOnBackdrop: true,
   onClose: () => { $addOpen = false },

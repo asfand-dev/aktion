@@ -7,46 +7,46 @@
 $app(Container([Column([header, statusBanner, kpis, planCard, usageCard, trendCard, invoicesCard, paymentCard, detailsCard, planModal, cancelModal, cancelConfirm, removeConfirm, invoiceDrawer], { gap: "lg" })], { size: "lg" }))
 
 // ---------- Catalogue, subscription state and money maths ----------
-money = n => $util.currency(n, "EUR")
-pct = (used, quota) => quota > 0 ? $util.clamp(Math.round(used / quota * 100), 0, 999) : 0
-meterTone = p => p >= 90 ? "danger" : p >= 80 ? "warning" : "primary"
+const money = n => $util.currency(n, "EUR")
+const pct = (used, quota) => quota > 0 ? $util.clamp(Math.round(used / quota * 100), 0, 999) : 0
+const meterTone = p => p >= 90 ? "danger" : p >= 80 ? "warning" : "primary"
 
-plans = [
+const plans = [
   { id: "starter", name: "Starter", seat: 9,  icon: "seedling",         apiQuota: 100000,  storageQuota: 50,   blurb: "For small teams putting their first workflows live.", features: ["Up to 10 seats", "100k API calls / month", "50 GB object storage", "Community support"] },
   { id: "growth",  name: "Growth",  seat: 19, icon: "chart-line",       apiQuota: 500000,  storageQuota: 250,  blurb: "For teams shipping automations every week.",          features: ["Unlimited seats", "500k API calls / month", "250 GB object storage", "Priority email support", "SAML single sign-on"] },
   { id: "scale",   name: "Scale",   seat: 39, icon: "building-columns", apiQuota: 2500000, storageQuota: 1000, blurb: "For regulated organisations at full throughput.",     features: ["Unlimited seats", "2.5M API calls / month", "1 TB object storage", "24/7 support, 1h SLA", "Audit log export", "Dedicated success manager"] }
 ]
-planById = id => plans.find(p => p.id == id) ?? plans[1]
+const planById = id => plans.find(p => p.id == id) ?? plans[1]
 
-sub = $store({
+const sub = $store({
   plan: "growth", cycle: "monthly", seats: 24, seatsUsed: 21, apiCalls: 431200, storageGb: 118, status: "active", reason: "",
   apply: (s, plan, cycle, seats) => { s.plan = plan; s.cycle = cycle; s.seats = seats; s.status = "active" },
   cancel: (s, reason) => { s.status = "cancelling"; s.reason = reason },
   reactivate: (s) => { s.status = "active"; s.reason = "" }
 })
 
-daysLeft = 25
-daysInPeriod = 31
-renewalLabel = $util.formatDate($util.addDays($util.today(), daysLeft), "MMM D, YYYY")
-periodLabel = `${$util.formatDate($util.addDays($util.today(), daysLeft - daysInPeriod), "MMM D")} – ${renewalLabel}`
-cycleDays = c => c == "annual" ? 365 : daysInPeriod
-cycleWord = c => c == "annual" ? "year" : "month"
-seatRate = (p, c) => c == "annual" ? p.seat * 10 : p.seat
-periodCharge = (p, c, seats) => seatRate(p, c) * seats
+const daysLeft = 25
+const daysInPeriod = 31
+const renewalLabel = $util.formatDate($util.addDays($util.today(), daysLeft), "MMM D, YYYY")
+const periodLabel = `${$util.formatDate($util.addDays($util.today(), daysLeft - daysInPeriod), "MMM D")} – ${renewalLabel}`
+const cycleDays = c => c == "annual" ? 365 : daysInPeriod
+const cycleWord = c => c == "annual" ? "year" : "month"
+const seatRate = (p, c) => c == "annual" ? p.seat * 10 : p.seat
+const periodCharge = (p, c, seats) => seatRate(p, c) * seats
 
-currentPlan = planById(sub.plan)
-currentCharge = periodCharge(currentPlan, sub.cycle, sub.seats)
-cancelling = sub.status == "cancelling"
-seatPct = pct(sub.seatsUsed, sub.seats)
-apiPct = pct(sub.apiCalls, currentPlan.apiQuota)
-storagePct = pct(sub.storageGb, currentPlan.storageQuota)
-overages = [seatPct, apiPct, storagePct].filter(p => p >= 80).length
-usageTotals = [288, 344, 401, 466, 512, 431]
-quotaK = currentPlan.apiQuota / 1000
+const currentPlan = planById(sub.plan)
+const currentCharge = periodCharge(currentPlan, sub.cycle, sub.seats)
+const cancelling = sub.status == "cancelling"
+const seatPct = pct(sub.seatsUsed, sub.seats)
+const apiPct = pct(sub.apiCalls, currentPlan.apiQuota)
+const storagePct = pct(sub.storageGb, currentPlan.storageQuota)
+const overages = [seatPct, apiPct, storagePct].filter(p => p >= 80).length
+const usageTotals = [288, 344, 401, 466, 512, 431]
+const quotaK = currentPlan.apiQuota / 1000
 
 // ---------- Invoices ----------
-vatRate = 0.22
-invoices = [
+const vatRate = 0.22
+const invoices = [
   { id: "INV-2048", issued: "2026-08-01", period: "1 Aug – 1 Sep", plan: "Growth",  seats: 24, rate: 19, addon: 49, status: "open" },
   { id: "INV-2031", issued: "2026-07-01", period: "1 Jul – 1 Aug", plan: "Growth",  seats: 24, rate: 19, addon: 49, status: "paid" },
   { id: "INV-2014", issued: "2026-06-01", period: "1 Jun – 1 Jul", plan: "Growth",  seats: 22, rate: 19, addon: 49, status: "paid" },
@@ -57,58 +57,58 @@ invoices = [
   { id: "INV-1922", issued: "2026-01-01", period: "1 Jan – 1 Feb", plan: "Starter", seats: 14, rate: 9,  addon: 0,  status: "paid" },
   { id: "INV-1903", issued: "2025-12-01", period: "1 Dec – 1 Jan", plan: "Starter", seats: 12, rate: 9,  addon: 0,  status: "paid" }
 ]
-seatLine = inv => ({ label: `${inv.plan} plan · ${inv.seats} seats`, amount: inv.seats * inv.rate })
-lineItems = inv => inv.addon > 0 ? [seatLine(inv), { label: "Priority support add-on", amount: inv.addon }] : [seatLine(inv)]
-invSubtotal = inv => $util.sum(lineItems(inv).map(l => l.amount))
-invVat = inv => $util.round(invSubtotal(inv) * vatRate, 2)
-invTotal = inv => $util.round(invSubtotal(inv) + invVat(inv), 2)
-lifetimeBilled = $util.sum(invoices.filter(i => i.status != "refunded").map(i => invTotal(i)))
-statusMeta = { paid: { label: "Paid", tone: "success", icon: "circle-check" }, open: { label: "Open", tone: "activating", icon: "hourglass-half" }, past_due: { label: "Past due", tone: "critical", icon: "triangle-exclamation" }, refunded: { label: "Refunded", tone: "neutral", icon: "rotate-left" } }
-filters = ["all", "paid", "open", "past_due", "refunded"]
-filterLabel = id => id == "all" ? "All invoices" : statusMeta[id].label
-filterIcon = id => id == "all" ? "receipt" : statusMeta[id].icon
-filterCount = id => id == "all" ? invoices.length : invoices.filter(i => i.status == id).length
-cancelReasons = [{ value: "too-expensive", label: "Too expensive for the value we get" }, { value: "missing-feature", label: "Missing a feature we need" }, { value: "switching", label: "Switching to another tool" }, { value: "project-ended", label: "The project ended" }, { value: "other", label: "Something else" }]
-reasonLabel = id => (cancelReasons.find(r => r.value == id) ?? { label: "not given" }).label
+const seatLine = inv => ({ label: `${inv.plan} plan · ${inv.seats} seats`, amount: inv.seats * inv.rate })
+const lineItems = inv => inv.addon > 0 ? [seatLine(inv), { label: "Priority support add-on", amount: inv.addon }] : [seatLine(inv)]
+const invSubtotal = inv => $util.sum(lineItems(inv).map(l => l.amount))
+const invVat = inv => $util.round(invSubtotal(inv) * vatRate, 2)
+const invTotal = inv => $util.round(invSubtotal(inv) + invVat(inv), 2)
+const lifetimeBilled = $util.sum(invoices.filter(i => i.status != "refunded").map(i => invTotal(i)))
+const statusMeta = { paid: { label: "Paid", tone: "success", icon: "circle-check" }, open: { label: "Open", tone: "activating", icon: "hourglass-half" }, past_due: { label: "Past due", tone: "critical", icon: "triangle-exclamation" }, refunded: { label: "Refunded", tone: "neutral", icon: "rotate-left" } }
+const filters = ["all", "paid", "open", "past_due", "refunded"]
+const filterLabel = id => id == "all" ? "All invoices" : statusMeta[id].label
+const filterIcon = id => id == "all" ? "receipt" : statusMeta[id].icon
+const filterCount = id => id == "all" ? invoices.length : invoices.filter(i => i.status == id).length
+const cancelReasons = [{ value: "too-expensive", label: "Too expensive for the value we get" }, { value: "missing-feature", label: "Missing a feature we need" }, { value: "switching", label: "Switching to another tool" }, { value: "project-ended", label: "The project ended" }, { value: "other", label: "Something else" }]
+const reasonLabel = id => (cancelReasons.find(r => r.value == id) ?? { label: "not given" }).label
 
 // ---------- Interactive state ----------
-$invoiceFilter = "all"
-$invoiceSort = { key: "Issued", direction: "desc" }
-$invoicePage = 1
-$openInvoice = ""
-$planOpen = false
-$draftPlan = "growth"
-$draftCycle = "monthly"
-$draftSeats = 24
-$cancelOpen = false
-$cancelConfirmOpen = false
-$cancelReason = ""
-$cancelNote = ""
-$defaultCard = "pm-visa"
-$removeCard = ""
-$newNumber = ""
-$newExpiry = ""
-$newCvc = ""
-$newHolder = ""
-$cards = [{ id: "pm-visa", brand: "Visa", last4: "4242", exp: "07/29", holder: "Marta Ilves" }, { id: "pm-mc", brand: "Mastercard", last4: "8117", exp: "11/27", holder: "Northwind Labs OÜ" }]
+let $invoiceFilter = "all"
+let $invoiceSort = { key: "Issued", direction: "desc" }
+let $invoicePage = 1
+let $openInvoice = ""
+let $planOpen = false
+let $draftPlan = "growth"
+let $draftCycle = "monthly"
+let $draftSeats = 24
+let $cancelOpen = false
+let $cancelConfirmOpen = false
+let $cancelReason = ""
+let $cancelNote = ""
+let $defaultCard = "pm-visa"
+let $removeCard = ""
+let $newNumber = ""
+let $newExpiry = ""
+let $newCvc = ""
+let $newHolder = ""
+let $cards = [{ id: "pm-visa", brand: "Visa", last4: "4242", exp: "07/29", holder: "Marta Ilves" }, { id: "pm-mc", brand: "Mastercard", last4: "8117", exp: "11/27", holder: "Northwind Labs OÜ" }]
 
-visibleInvoices = $invoiceFilter == "all" ? invoices : invoices.filter(i => i.status == $invoiceFilter)
-activeInvoice = invoices.find(i => i.id == $openInvoice)
-walletDefault = $cards.find(c => c.id == $defaultCard)
-walletLabel = walletDefault ? `${walletDefault.brand} ···· ${walletDefault.last4}` : "no default card"
-draftPlanObj = planById($draftPlan)
-safeSeats = Math.max(1, Math.min(500, Number($draftSeats) || 1))
-draftCharge = periodCharge(draftPlanObj, $draftCycle, safeSeats)
-unusedCredit = $util.round(currentCharge * daysLeft / cycleDays(sub.cycle), 2)
-proratedNew = $util.round(draftCharge * daysLeft / cycleDays($draftCycle), 2)
-dueToday = Math.max(0, $util.round(proratedNew - unusedCredit, 2))
-carryCredit = Math.max(0, $util.round(unusedCredit - proratedNew, 2))
-planChanged = $draftPlan != sub.plan || $draftCycle != sub.cycle || safeSeats != sub.seats
-newDigits = $util.replace($newNumber, " ", "")
-cardNumberError = $newNumber.length > 0 && newDigits.length < 16 ? "Enter all 16 digits" : null
-expiryError = $newExpiry.length > 0 && $newExpiry.length < 5 ? "Use MM/YY" : null
-cvcError = $newCvc.length > 0 && $newCvc.length < 3 ? "3 digits, from the back of the card" : null
-canAddCard = newDigits.length == 16 && $newExpiry.length == 5 && $newCvc.length == 3 && $newHolder.length > 2
+const visibleInvoices = $invoiceFilter == "all" ? invoices : invoices.filter(i => i.status == $invoiceFilter)
+const activeInvoice = invoices.find(i => i.id == $openInvoice)
+const walletDefault = $cards.find(c => c.id == $defaultCard)
+const walletLabel = walletDefault ? `${walletDefault.brand} ···· ${walletDefault.last4}` : "no default card"
+const draftPlanObj = planById($draftPlan)
+const safeSeats = Math.max(1, Math.min(500, Number($draftSeats) || 1))
+const draftCharge = periodCharge(draftPlanObj, $draftCycle, safeSeats)
+const unusedCredit = $util.round(currentCharge * daysLeft / cycleDays(sub.cycle), 2)
+const proratedNew = $util.round(draftCharge * daysLeft / cycleDays($draftCycle), 2)
+const dueToday = Math.max(0, $util.round(proratedNew - unusedCredit, 2))
+const carryCredit = Math.max(0, $util.round(unusedCredit - proratedNew, 2))
+const planChanged = $draftPlan != sub.plan || $draftCycle != sub.cycle || safeSeats != sub.seats
+const newDigits = $util.replace($newNumber, " ", "")
+const cardNumberError = $newNumber.length > 0 && newDigits.length < 16 ? "Enter all 16 digits" : null
+const expiryError = $newExpiry.length > 0 && $newExpiry.length < 5 ? "Use MM/YY" : null
+const cvcError = $newCvc.length > 0 && $newCvc.length < 3 ? "3 digits, from the back of the card" : null
+const canAddCard = newDigits.length == 16 && $newExpiry.length == 5 && $newCvc.length == 3 && $newHolder.length > 2
 
 // ---------- Actions ----------
 function syncDraft(extra) { $draftPlan = sub.plan; $draftCycle = sub.cycle; $draftSeats = sub.seats + extra; $planOpen = true }
@@ -143,7 +143,7 @@ function removeCard() {
   $toast.info("Payment method removed")
 }
 
-details = $form({
+const details = $form({
   values: { company: "Northwind Labs OÜ", vat: "EE101938472", line1: "Pärnu mnt 141", city: "Tallinn", zip: "11314", email: "ap@northwindlabs.ee" },
   rules: {
     company: [$util.rules.required("A legal entity name is required")], line1: [$util.rules.required("Street address is required")], city: [$util.rules.required("City is required")],
@@ -185,23 +185,23 @@ function BillingField(id, label, key, hint) {
 }
 
 // ---------- Page ----------
-header = PageHeader("Billing", {
+const header = PageHeader("Billing", {
   subtitle: `${currentPlan.name} · ${sub.seats} seats · next invoice ${money(currentCharge)} on ${renewalLabel}`,
   breadcrumbs: ["Workspace", "Settings", "Billing"],
   status: cancelling ? Badge("Cancelling", { tone: "warning", icon: "clock-rotate-left" }) : Badge(`${currentPlan.name} plan`, { tone: "primary", icon: "bolt" }),
   actions: [Button("Contact billing", { variant: "ghost", size: "sm", icon: "headset", onClick: () => $toast.info("Billing support replies within one business day") }), Button("Change plan", { variant: "primary", size: "sm", icon: "arrow-right-arrow-left", onClick: openPlanModal })]
 })
 
-statusBanner = Show(cancelling, { children: Banner(`Your subscription ends on ${renewalLabel}`, { message: `Reason given: ${sub.reason}. Reactivate before then and nothing about your billing changes.`, tone: "warning", icon: "triangle-exclamation", action: Button("Reactivate plan", { variant: "primary", icon: "rotate-right", onClick: reactivate }) }) })
+const statusBanner = Show(cancelling, { children: Banner(`Your subscription ends on ${renewalLabel}`, { message: `Reason given: ${sub.reason}. Reactivate before then and nothing about your billing changes.`, tone: "warning", icon: "triangle-exclamation", action: Button("Reactivate plan", { variant: "primary", icon: "rotate-right", onClick: reactivate }) }) })
 
-kpis = Stats([
+const kpis = Stats([
   { label: "Next invoice", value: money(currentCharge), hint: renewalLabel, tone: cancelling ? "warning" : "default" },
   { label: "Seats assigned", value: `${sub.seatsUsed} / ${sub.seats}`, hint: `${seatPct}% of purchased seats` },
   { label: "API calls this period", value: $util.format(sub.apiCalls, "compact"), hint: `${apiPct}% of the ${currentPlan.name} allowance`, tone: apiPct >= 80 ? "warning" : "default" },
   { label: "Billed to date", value: money(lifetimeBilled), hint: `${invoices.length} invoices since Dec 2025` }
 ], { layout: "strip" })
 
-planCard = Card([
+const planCard = Card([
   SectionHeader(`${currentPlan.name} plan`, {
     eyebrow: "CURRENT SUBSCRIPTION",
     subtitle: `Billed ${sub.cycle == "annual" ? "annually" : "monthly"} at ${money(seatRate(currentPlan, sub.cycle))} per seat per ${cycleWord(sub.cycle)}`,
@@ -218,7 +218,7 @@ planCard = Card([
   ], { columns: 2 })
 ])
 
-usageCard = Card([
+const usageCard = Card([
   SectionHeader("Usage this period", { eyebrow: "METERED", subtitle: `${periodLabel} · meters reset in ${daysLeft} days`, status: overages > 0 ? Pill(`${overages} meter${overages == 1 ? "" : "s"} above 80%`, { tone: "warning" }) : Pill("All meters healthy", { tone: "success" }) }),
   Grid([
     Center([ProgressRing(seatPct, { max: 100, label: `${sub.seatsUsed}/${sub.seats}`, caption: "Seats assigned", tone: meterTone(seatPct), size: "lg" })]),
@@ -227,12 +227,12 @@ usageCard = Card([
   overages > 0 ? Callout("warning", { title: "You are close to your plan limits", description: `At the current rate you will pass the ${currentPlan.name} allowance before ${renewalLabel}. Overage is billed at €0.90 per 1,000 API calls and €0.15 per GB — storage sits at ${storagePct}%.`, icon: "gauge-high", actions: [Button("Upgrade plan", { variant: "primary", size: "sm", icon: "arrow-up", onClick: openPlanModal })] }) : Callout("success", { title: "Comfortably inside your plan", description: "No overage is forecast for this period.", icon: "circle-check", compact: true })
 ])
 
-trendCard = Card([
+const trendCard = Card([
   SectionHeader("Usage over time", { eyebrow: "LAST SIX PERIODS", subtitle: `API calls in thousands, split into the ${$util.format(currentPlan.apiQuota, "compact")} allowance and billable overage`, actions: [Button("Export CSV", { variant: "ghost", size: "sm", icon: "download", onClick: () => $toast.success("usage-last-6-periods.csv exported") })] }),
   BarChart(["Mar", "Apr", "May", "Jun", "Jul", "Aug"], [Series("Included calls (k)", usageTotals.map(v => Math.min(v, quotaK))), Series("Overage calls (k)", usageTotals.map(v => Math.max(0, v - quotaK)))], { stacked: true, height: 260, yAxisLabel: "Thousands of calls", ariaLabel: "API call volume for the last six billing periods" })
 ])
 
-invoicesCard = Card([
+const invoicesCard = Card([
   SectionHeader("Invoices", { eyebrow: "HISTORY", subtitle: `Showing ${visibleInvoices.length} of ${invoices.length} invoices · every amount includes ${Math.round(vatRate * 100)}% Estonian VAT`, actions: [Button("Download all", { variant: "ghost", size: "sm", icon: "file-zipper", onClick: () => $toast.success(`${visibleInvoices.length} PDFs queued for download`) })] }),
   Row(filters.map(f => FilterPill(filterLabel(f), { active: $invoiceFilter == f, count: filterCount(f), icon: filterIcon(f), onToggle: () => pickFilter(f) })), { gap: "2xs", wrap: true }),
   Show(visibleInvoices.length > 0, {
@@ -248,7 +248,7 @@ invoicesCard = Card([
   })
 ])
 
-paymentCard = Card([
+const paymentCard = Card([
   SectionHeader("Payment methods", { eyebrow: "WALLET", subtitle: `${walletLabel} is charged on the renewal date`, status: Pill($cards.length > 0 ? `${$cards.length} on file` : "None on file", { tone: $cards.length > 0 ? "neutral" : "critical" }) }),
   Show($cards.length > 0, {
     fallback: EmptyState("No payment method on file", { description: "Add a card below so your next invoice does not fail.", icon: "credit-card" }),
@@ -267,7 +267,7 @@ paymentCard = Card([
   Row([Icon("lock", { size: "sm" }), StackItem(Text("Card details are tokenised by our payment provider — the full number never reaches us.", { variant: "small", tone: "muted" }), { grow: 1 }), Button("Add card", { variant: "primary", icon: "plus", disabled: !canAddCard, onClick: addCard })], { gap: "sm", align: "center", wrap: true })
 ])
 
-detailsCard = Card([
+const detailsCard = Card([
   SectionHeader("Billing details", { eyebrow: "INVOICE FOOTER", subtitle: "These appear on every invoice and credit note", actions: [Button("Discard changes", { variant: "ghost", size: "sm", icon: "rotate-left", disabled: !details.dirty, onClick: () => details.reset() })] }),
   ValidationSummary(details.errors, { count: true }),
   FormSection("Company", [BillingField("bd-company", "Legal entity", "company", null), BillingField("bd-vat", "VAT identification number", "vat", "Reverse charge applies to valid EU VAT ids registered outside Estonia.")], { helper: "Shown in the invoice header for tax purposes." }),
@@ -276,7 +276,7 @@ detailsCard = Card([
 ])
 
 // ---------- Overlays ----------
-planModal = Modal("Change your plan", {
+const planModal = Modal("Change your plan", {
   open: $planOpen, size: "lg", onClose: () => { $planOpen = false },
   children: [Column([
     Callout("info", { title: "Changes take effect straight away", description: `You pay a prorated amount for the ${daysLeft} days left in this period, then the new rate from ${renewalLabel}.`, icon: "circle-info", compact: true }),
@@ -302,7 +302,7 @@ planModal = Modal("Change your plan", {
   footer: [Button("Keep current plan", { variant: "ghost", onClick: () => { $planOpen = false } }), Button(`Confirm — pay ${money(dueToday)} now`, { variant: "primary", icon: "circle-check", disabled: !planChanged, onClick: confirmPlan })]
 })
 
-cancelModal = Modal("Cancel your subscription", {
+const cancelModal = Modal("Cancel your subscription", {
   open: $cancelOpen, onClose: () => { $cancelOpen = false },
   children: [Column([
     Callout("warning", { title: `You keep full access until ${renewalLabel}`, description: "After that, workspaces become read-only and API keys stop accepting calls. Exports stay available for 30 days.", icon: "triangle-exclamation" }),
@@ -312,17 +312,17 @@ cancelModal = Modal("Cancel your subscription", {
   footer: [Button("Keep my plan", { variant: "ghost", onClick: () => { $cancelOpen = false } }), Button("Continue", { variant: "danger", icon: "arrow-right", disabled: $cancelReason == "", onClick: continueCancel })]
 })
 
-cancelConfirm = ConfirmDialog("Cancel at the end of this period?", {
+const cancelConfirm = ConfirmDialog("Cancel at the end of this period?", {
   open: $cancelConfirmOpen, tone: "danger", icon: "ban", confirmLabel: "Cancel subscription", cancelLabel: "Go back", confirmDisabled: $cancelReason == "", onConfirm: confirmCancel, onCancel: () => { $cancelConfirmOpen = false },
   message: `${currentPlan.name} with ${sub.seats} seats stays active until ${renewalLabel}, then billing stops. Reason: ${reasonLabel($cancelReason)}.`
 })
 
-removeConfirm = ConfirmDialog("Remove this payment method?", {
+const removeConfirm = ConfirmDialog("Remove this payment method?", {
   open: $removeCard != "", tone: "danger", icon: "trash", confirmLabel: "Remove card", onConfirm: removeCard, onCancel: () => { $removeCard = "" },
   message: "Future invoices fall back to the remaining default card. Add a replacement before the next renewal to avoid a failed payment."
 })
 
-invoiceDrawer = Drawer(activeInvoice ? `Invoice ${activeInvoice.id}` : "Invoice", $openInvoice != "", [
+const invoiceDrawer = Drawer(activeInvoice ? `Invoice ${activeInvoice.id}` : "Invoice", $openInvoice != "", [
   activeInvoice ? Column([
     Row([
       StackItem(Column([Text(`${activeInvoice.plan} plan · ${activeInvoice.period}`, { variant: "body-heavy" }), Text(`Issued ${$util.formatDate(activeInvoice.issued, "MMM D, YYYY")} · ${details.values.company} · ${details.values.vat}`, { variant: "small", tone: "muted" })], { gap: "3xs" }), { grow: 1 }),

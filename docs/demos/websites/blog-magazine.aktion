@@ -13,20 +13,20 @@ $theme({
 })
 
 // ---------- state ----------
-$q = ""
-$cat = "All"
-$page = 1
-$readerOpen = false
-$openId = "a1"
-$toc = "#summary"
-$rating = 0
-$applause = 214
-$saved = []
-$longRead = true
-$subscribed = false
+let $q = ""
+let $cat = "All"
+let $page = 1
+let $readerOpen = false
+let $openId = "a1"
+let $toc = "#summary"
+let $rating = 0
+let $applause = 214
+let $saved = []
+let $longRead = true
+let $subscribed = false
 
 // ---------- data ----------
-desks = [
+const desks = [
   { label: "Infrastructure", icon: "server", tone: "primary", blurb: "Cables, datacentres, power — the plumbing nobody photographs." },
   { label: "Hardware", icon: "microchip", tone: "info", blurb: "Silicon, supply chains and the machines under the desk." },
   { label: "Engineering", icon: "code-branch", tone: "success", blurb: "How working systems actually get built, and kept alive." },
@@ -35,7 +35,7 @@ desks = [
   { label: "Culture", icon: "users", tone: "default", blurb: "Teams, hiring, burnout and the humans behind the commits." }
 ]
 
-articles = [
+const articles = [
   { id: "a1", title: "Inside the datacentre that runs on the tide", deck: "Orkney's tidal racks have held 99.98% uptime for two years. We spent a week watching the water do the work.", author: "Priya Raghunathan", role: "Infrastructure correspondent", category: "Infrastructure", date: "2026-08-03", minutes: 16, reads: 84200, tags: ["Energy", "Datacenters", "Scotland"], seed: "frontier-tide", lede: "The Fall of Warness moves fast enough to knock a diver off her feet twice a day, on a schedule published two centuries in advance. That predictability is the entire pitch.", detail: "Wind farms need batteries because wind is a rumour. Tides are arithmetic: the operators size their racks against a lunar calendar and shed batch jobs into the slack-water windows.", pull: "We do not forecast our power. We look it up." },
   { id: "a2", title: "The quiet death of the standalone GPU", deck: "Unified memory is eating discrete graphics from the bottom up, one thin laptop at a time.", author: "Mira Chandrasekar", role: "Hardware editor", category: "Hardware", date: "2026-07-28", minutes: 11, reads: 61800, tags: ["Silicon", "GPUs", "Laptops"], seed: "frontier-gpu", lede: "Three years ago a discrete GPU was the difference between a machine that could edit video and one that could not. On this month's bench it is the difference between 40 and 46 minutes.", detail: "The interesting number is not throughput, it is the PCIe round trip that unified memory deletes. Shops shipping inference on device are quietly rewriting their kernels around it.", pull: "The bus was always the bottleneck. We just kept buying wider cards instead." },
   { id: "a3", title: "We rebuilt our search index on a $40 mini PC", deck: "A weekend experiment that has now served 4.2 million queries from a shelf in a spare room.", author: "Dev Okonkwo", role: "Senior writer", category: "Engineering", date: "2026-07-22", minutes: 8, reads: 57400, tags: ["Search", "Self-hosting", "Cost"], seed: "frontier-index", lede: "The whole corpus is 3.1 GB. It fits in RAM on a machine that costs less than one month of the managed cluster it replaced, and the p99 went down rather than up.", detail: "We are not arguing that everyone should unplug from their provider. We are arguing that almost nobody measures the real working-set size before paying for elasticity they never use.", pull: "Elastic infrastructure is wonderful, right up until your data stops growing." },
@@ -49,22 +49,22 @@ articles = [
 ]
 
 // ---------- derived ----------
-cover = (a, w, h) => `https://picsum.photos/seed/${a.seed}/${w}/${h}`
-face = name => `https://picsum.photos/seed/frontier-${$util.slugify(name)}/96/96`
-byId = id => articles.find(a => a.id == id) || articles[0]
-haystack = a => `${a.title} ${a.deck} ${a.author} ${a.category} ${a.tags.join(" ")}`.toLowerCase()
-matches = a => ($cat == "All" || a.category == $cat) && ($q.trim() == "" || haystack(a).includes($q.trim().toLowerCase()))
+const cover = (a, w, h) => `https://picsum.photos/seed/${a.seed}/${w}/${h}`
+const face = name => `https://picsum.photos/seed/frontier-${$util.slugify(name)}/96/96`
+const byId = id => articles.find(a => a.id == id) || articles[0]
+const haystack = a => `${a.title} ${a.deck} ${a.author} ${a.category} ${a.tags.join(" ")}`.toLowerCase()
+const matches = a => ($cat == "All" || a.category == $cat) && ($q.trim() == "" || haystack(a).includes($q.trim().toLowerCase()))
 
-featured = articles[0]
-current = byId($openId)
-categories = ["All"].concat(desks.map(d => d.label))
-popularTags = $util.unique(articles.map(a => a.tags).flat()).slice(0, 12)
-mostRead = articles.slice().sort((a, b) => b.reads - a.reads).slice(0, 5)
-filtered = articles.filter(matches)
-perPage = 4
-totalPages = Math.max(1, Math.ceil(filtered.length / perPage))
-page = Math.min($page, totalPages)
-pageItems = filtered.slice((page - 1) * perPage, page * perPage)
+const featured = articles[0]
+const current = byId($openId)
+const categories = ["All"].concat(desks.map(d => d.label))
+const popularTags = $util.unique(articles.map(a => a.tags).flat()).slice(0, 12)
+const mostRead = articles.slice().sort((a, b) => b.reads - a.reads).slice(0, 5)
+const filtered = articles.filter(matches)
+const perPage = 4
+const totalPages = Math.max(1, Math.ceil(filtered.length / perPage))
+const page = Math.min($page, totalPages)
+const pageItems = filtered.slice((page - 1) * perPage, page * perPage)
 
 function setDesk(label) { $cat = label; $page = 1 }
 function search(v) { $q = v; $page = 1 }
@@ -81,7 +81,7 @@ function toggleSave(id) {
 }
 
 // ---------- masthead + featured story ----------
-nav = NavBar({
+const nav = NavBar({
   brand: Brand("The Frontier", { href: "#top", version: "Est. 2019" }),
   links: [Link("Latest", { href: "#latest" }), Link("Sections", { href: "#topics" }), Link("Newsletter", { href: "#newsletter" })],
   actions: [
@@ -93,7 +93,7 @@ nav = NavBar({
   blur: true
 })
 
-hero = Section([
+const hero = Section([
   Reveal(
     Column([
       Hero(featured.title, {
@@ -120,7 +120,7 @@ hero = Section([
   )
 ], { background: "base", width: "xl", padding: "lg", id: "top" })
 
-trust = Section([
+const trust = Section([
   MetricStrip([
     Metric("1.2M", { label: "Monthly readers" }),
     Metric("41208", { label: "Newsletter subscribers", countUp: true }),
@@ -129,7 +129,7 @@ trust = Section([
   ], { columns: 4 })
 ], { background: "brand", width: "lg", padding: "md", align: "center" })
 
-topics = Section([
+const topics = Section([
   Reveal(FeatureGrid(desks.map(d => FeatureItem(d.label, { description: d.blurb, icon: d.icon, tone: d.tone, onClick: () => setDesk(d.label) })), { columns: 3 }), { animation: "fade-up" })
 ], { background: "soft", width: "xl", align: "center", id: "topics", eyebrow: "SECTIONS", title: "Six desks, one obsession", subtitle: "Pick a desk — the story list below filters to it straight away." })
 
@@ -149,7 +149,7 @@ function StoryCard(a) {
   })
 }
 
-storyList = Column([
+const storyList = Column([
   Toolbar({
     left: [ScrollArea([ToggleGroup("desk", { items: categories, value: $cat, size: "sm", variant: "ghost", label: "Filter stories by desk", onChange: setDesk })], { direction: "horizontal", maxHeight: "72px" })],
     right: [Text(`${filtered.length} of ${articles.length} stories`, { variant: "small", tone: "muted" })]
@@ -164,7 +164,7 @@ storyList = Column([
   })
 ], { gap: "lg" })
 
-sidebar = Column([
+const sidebar = Column([
   Card([
     SectionHeader("Most read this week", { eyebrow: "READERS" }),
     List(mostRead.map(a => ListItem(a.title, { description: `${a.author} · ${$util.format(a.reads, "compact")} reads`, onClick: () => openArticle(a.id) })), { ordered: true, divided: true })
@@ -199,12 +199,12 @@ sidebar = Column([
   ])
 ], { gap: "lg" })
 
-latest = Section([
+const latest = Section([
   Split(storyList, { right: sidebar, ratio: "2/1", gap: "xl", stackAt: "lg", sticky: "right", stickyOffset: "96px", align: "start" })
 ], { background: "base", width: "xl", id: "latest", eyebrow: "LATEST", title: "Fresh from the desk", subtitle: "Filtered live — the search box and the desk switcher both narrow the list below." })
 
 // ---------- reading view ----------
-readerToc = [{ label: "The short version", href: "#summary" }, { label: "What we found", href: "#found" }, { label: "What it means", href: "#next" }]
+const readerToc = [{ label: "The short version", href: "#summary" }, { label: "What we found", href: "#found" }, { label: "What it means", href: "#next" }]
 
 function ReaderBody(a) {
   return Prose([
@@ -219,7 +219,7 @@ function ReaderBody(a) {
   ], { size: "md" })
 }
 
-reader = Drawer(current.title, {
+const reader = Drawer(current.title, {
   open: $readerOpen,
   width: "860px",
   side: "right",
@@ -255,26 +255,26 @@ reader = Drawer(current.title, {
 })
 
 // ---------- newsletter ----------
-signup = $form({
+const signup = $form({
   values: { email: "" },
   rules: { email: [$util.rules.required("We need somewhere to send it"), $util.rules.email("That address does not look right")] },
   onSubmit: v => { $subscribed = true; $toast.success(`The Frontier Weekly is on its way to ${v.email}`) }
 })
 
-signupForm = Column([
+const signupForm = Column([
   Input("nl-email", { label: "Email address", type: "email", placeholder: "you@studio.dev", autocomplete: "email", value: signup.values.email, error: signup.errors.email, onBlur: () => signup.touch("email") }),
   Switch("nl-long", { label: "Also send the Sunday long read", value: $longRead, description: "One extra essay a week, never more than 2,000 words." }),
   Button("Subscribe free", { variant: "primary", size: "lg", fullWidth: true, icon: "paper-plane", loading: signup.submitting, onClick: () => signup.submit() }),
   Text("One click to unsubscribe. We have never sold the list and never will.", { variant: "small", tone: "muted", align: "center" })
 ], { gap: "md" })
 
-confirmed = SuccessState("You're on the list", {
+const confirmed = SuccessState("You're on the list", {
   description: "Check your inbox for a one-click confirmation. The next issue goes out Thursday morning.",
   icon: "envelope-circle-check",
   actions: [Button("Add another address", { variant: "secondary", icon: "plus", onClick: () => { $subscribed = false; signup.reset() } })]
 })
 
-newsletter = Section([
+const newsletter = Section([
   Reveal(Card([
     Split(
       Column([
@@ -288,7 +288,7 @@ newsletter = Section([
   ]), { animation: "fade-up" })
 ], { background: "soft", width: "lg", id: "newsletter" })
 
-pageFooter = Footer({
+const pageFooter = Footer({
   brand: Brand("The Frontier"),
   tagline: "Independent technology reporting since 2019. No investors, no sponsored posts.",
   columns: [

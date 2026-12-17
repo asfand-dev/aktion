@@ -5,7 +5,7 @@
 import { $apiKey, $model, persistKey } from "../store.aktion"
 import { MODELS } from "../lib/openai.aktion"
 
-modelItems = MODELS.map(m => SelectItem(m.value, { label: m.label }))
+const modelItems = MODELS.map(m => SelectItem(m.value, { label: m.label }))
 
 export function Settings() {
   return Popover(IconButton("gear", { label: "Settings", variant: "ghost" }), {

@@ -2,9 +2,9 @@
 // email capture that validates + confirms, a trust strip and social proof.
 $app(Container([Column([hero, trust], { gap: "lg" })], { size: "lg" }))
 
-$email = ""
-$joined = false
-emailValid = $email.includes("@") && $email.includes(".")
+let $email = ""
+let $joined = false
+const emailValid = $email.includes("@") && $email.includes(".")
 
 function join() {
   if (!emailValid) return
@@ -12,14 +12,14 @@ function join() {
   $toast.success("You're on the early-access list!")
 }
 
-capture = $joined
+const capture = $joined
   ? Callout("You're in!", { description: `We'll reach out at ${$email}.`, icon: "circle-check", variant: "success" })
   : Row([
       StackItem(Input("email", { type: "email", value: $email, placeholder: "you@example.com" }), { grow: 1 }),
       Button("Request access", { variant: "primary", icon: "paper-plane", disabled: !emailValid, onClick: join })
     ], { gap: "sm", align: "end" })
 
-hero = Card([Column([
+const hero = Card([Column([
   Badge("Now in public beta", { tone: "primary", icon: "rocket" }),
   Text("Ship rich, reactive UIs in a single file", { variant: "title" }),
   Text("Aktion turns a compact, streaming-first DSL into polished interfaces — no build step, no template juggling, works in any framework.", { variant: "large", tone: "muted" }),
@@ -31,7 +31,7 @@ hero = Card([Column([
   ], { gap: "lg", wrap: true })
 ], { gap: "md" })])
 
-trust = Card([Column([
+const trust = Card([Column([
   Text("TRUSTED BY TEAMS AT", { variant: "small-heavy", tone: "muted" }),
   Row([
     AvatarGroup({ items: [{ name: "Acme" }, { name: "Globex" }, { name: "Initech" }, { name: "Umbrella" }, { name: "Hooli" }], max: 5 }),

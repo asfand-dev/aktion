@@ -65,6 +65,7 @@ const cliRoots = [];
 let entry = null;
 let bareDeclarations = true;
 let importedStateWrites = true;
+let validJavaScript = true;
 
 for (let i = 0; i < argv.length; i += 1) {
   const arg = argv[i];
@@ -82,16 +83,18 @@ for (let i = 0; i < argv.length; i += 1) {
     bareDeclarations = false;
   } else if (arg === "--no-imported-state-writes") {
     importedStateWrites = false;
+  } else if (arg === "--no-valid-javascript") {
+    validJavaScript = false;
   } else if (entry === null) {
     entry = arg;
   } else {
-    console.error("usage: node tools/validate-aktion-app.mjs [--alias p=dir] [--root dir] [--no-bare-declarations] [--no-imported-state-writes] <entry.aktion>");
+    console.error("usage: node tools/validate-aktion-app.mjs [--alias p=dir] [--root dir] [--no-bare-declarations] [--no-imported-state-writes] [--no-valid-javascript] <entry.aktion>");
     process.exit(2);
   }
 }
 
 if (entry === null) {
-  console.error("usage: node tools/validate-aktion-app.mjs [--alias p=dir] [--root dir] [--no-bare-declarations] [--no-imported-state-writes] <entry.aktion>");
+  console.error("usage: node tools/validate-aktion-app.mjs [--alias p=dir] [--root dir] [--no-bare-declarations] [--no-imported-state-writes] [--no-valid-javascript] <entry.aktion>");
   process.exit(2);
 }
 
@@ -166,8 +169,8 @@ if (result.program) {
   // the file. The linker already read every module, so nothing is re-read.
   for (const module of result.modules ?? []) {
     const where = module.path === entryPath ? "" : `${module.path}: `;
-    for (const w of getLintWarnings(module.aktionSource, defaultLibrary, { bareDeclarations, importedStateWrites })) {
-      report(w.line, "warning", `${where}${w.message}`);
+    for (const w of getLintWarnings(module.aktionSource, defaultLibrary, { bareDeclarations, importedStateWrites, validJavaScript })) {
+      report(w.line, "warning", `${where}${w.code ? `${w.code} ` : ""}${w.message}`);
     }
   }
 }

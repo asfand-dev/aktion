@@ -1,7 +1,7 @@
 // Social — 10 reusable people & social components.
 $app(Column([header, Column(demos, { gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Social & people", { subtitle: "10 reusable social components", badge: Badge("Components", { tone: "primary", icon: "users" }) })
+const header = PageHeader("Social & people", { subtitle: "10 reusable social components", badge: Badge("Components", { tone: "primary", icon: "users" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — avatar with status ring
@@ -61,8 +61,8 @@ function TestimonialCard(quote, { author = "", role = "", rating = 5 } = {}) {
   return Testimonial(quote, { author, role, rating })
 }
 
-people = [{ name: "Ada Lovelace" }, { name: "Linus Torvalds" }, { name: "Grace Hopper" }, { name: "Donald Knuth" }, { name: "Barbara Liskov" }]
-demos = [
+const people = [{ name: "Ada Lovelace" }, { name: "Linus Torvalds" }, { name: "Grace Hopper" }, { name: "Donald Knuth" }, { name: "Barbara Liskov" }]
+const demos = [
   Demo("UserAvatar", "Avatar with status", Row([UserAvatar("Ada Lovelace", { status: "online" }), UserAvatar("Linus Torvalds", { status: "busy" }), UserAvatar("Grace Hopper", { status: "away", size: "lg" })], { gap: "md", align: "center" })),
   Demo("AvatarStack", "Overlapping avatars + N", AvatarStack({ people, max: 3 })),
   Demo("UserChip", "Inline person chip", Row([UserChip("Ada Lovelace", { role: "Engineering Lead", status: "online" }), UserChip("Grace Hopper", { role: "Director" })], { gap: "md", wrap: true })),

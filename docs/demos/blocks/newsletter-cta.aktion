@@ -2,14 +2,14 @@
 // inline validation, a success state and a small social-proof footer.
 $app(Center([Container([card], { size: "sm" })], { minHeight: "70vh" }))
 
-$email = ""
-$frequency = "weekly"
-$topics = { product: true, engineering: false, design: false }
-$subscribed = false
+let $email = ""
+let $frequency = "weekly"
+let $topics = { product: true, engineering: false, design: false }
+let $subscribed = false
 
-emailValid = $email.includes("@") && $email.includes(".")
-chosen = Object.keys($topics).filter(k => $topics[k])
-canSubscribe = emailValid && chosen.length > 0
+const emailValid = $email.includes("@") && $email.includes(".")
+const chosen = Object.keys($topics).filter(k => $topics[k])
+const canSubscribe = emailValid && chosen.length > 0
 
 function toggleTopic(key) { $topics = { ...$topics, [key]: !$topics[key] } }
 function subscribe() {
@@ -21,20 +21,20 @@ function reset() {
   $email = ""
 }
 
-topics = [
+const topics = [
   { key: "product", label: "Product updates", icon: "box" },
   { key: "engineering", label: "Engineering deep-dives", icon: "code" },
   { key: "design", label: "Design & UX", icon: "pen-ruler" }
 ]
 
-successView = Card([Center([Column([
+const successView = Card([Center([Column([
   Icon("envelope-circle-check", { size: "lg", color: "var(--rui-color-success)" }),
   SectionHeader("You're subscribed!", { subtitle: `Confirmation sent to ${$email}` }),
   Text(`You'll get ${$frequency} emails on ${chosen.length} ${$util.plural(chosen.length, "topic")}.`, { variant: "small", tone: "muted" }),
   Button("Manage preferences", { variant: "secondary", icon: "sliders", onClick: reset })
 ], { gap: "md", align: "center" })], { minHeight: "240px" })])
 
-form = Card([Column([
+const form = Card([Column([
   Column([
     Badge("Newsletter", { tone: "primary", icon: "newspaper" }),
     Text("Join 12,000+ builders", { variant: "title" }),
@@ -54,4 +54,4 @@ form = Card([Column([
   Row([Icon("lock", { size: "sm" }), Text("We respect your privacy.", { variant: "small", tone: "muted" })], { gap: "xs", align: "center" })
 ], { gap: "md" })])
 
-card = Show($subscribed, { fallback: form, children: successView })
+const card = Show($subscribed, { fallback: form, children: successView })

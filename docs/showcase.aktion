@@ -36,7 +36,7 @@ $app(Column([
 // ---- Groups -----------------------------------------------------------------
 // One source of truth for the section headers, the hero index and the totals.
 // The test compares every `count` with the library's componentGroups.
-groups = [
+const groups = [
   { id: "layout", name: "Layout", count: 34, blurb: "Containers that arrange everything else: stacks, grids, cards, panels, dialogs and dividers. This page is itself one Section per group around a MasonryGrid of cards." },
   { id: "content", name: "Content", count: 27, blurb: "Text, headings, badges, code, icons and loading placeholders, the everyday building blocks of a page." },
   { id: "forms", name: "Forms", count: 44, blurb: "Inputs, pickers, toggles and buttons for collecting, validating and submitting what people enter." },
@@ -56,7 +56,7 @@ groups = [
   { id: "escape-hatches", name: "Escape hatches", count: 2, blurb: "Last-resort primitives for raw markup and scoped CSS when no component fits." }
 ]
 
-totalComponents = groups.reduce((sum, g) => sum + g.count, 0)
+const totalComponents = groups.reduce((sum, g) => sum + g.count, 0)
 
 function groupById(id) {
   return groups.find(g => g.id === id)
@@ -100,7 +100,7 @@ function Specimen(names, title, body) {
 }
 
 // ---- Shared fictional data --------------------------------------------------
-team = [
+const team = [
   { name: "Priya Raman", role: "Engineering manager", status: "online" },
   { name: "Diego Alvarez", role: "Product designer", status: "busy" },
   { name: "Mei Chen", role: "Product manager", status: "online" },
@@ -110,20 +110,20 @@ team = [
   { name: "Noah Williams", role: "Backend engineer", status: "online" }
 ]
 
-regionItems = [
+const regionItems = [
   SelectItem("eu-central-1", { label: "Frankfurt · eu-central-1" }),
   SelectItem("eu-west-1", { label: "Dublin · eu-west-1" }),
   SelectItem("us-east-1", { label: "N. Virginia · us-east-1" }),
   SelectItem("ap-southeast-2", { label: "Sydney · ap-southeast-2" })
 ]
 
-lastDeployAt = new Date(Date.now() - 3 * 3600000).toISOString()
-launchAt = new Date(Date.now() + ((4 * 24 + 6) * 60 + 30) * 60000).toISOString()
+const lastDeployAt = new Date(Date.now() - 3 * 3600000).toISOString()
+const launchAt = new Date(Date.now() + ((4 * 24 + 6) * 60 + 30) * 60000).toISOString()
 
 // ---- Header -----------------------------------------------------------------
-$captureMode = $util.url.query.capture === "1"
+let $captureMode = $util.url.query.capture === "1"
 
-themeChoices = [
+const themeChoices = [
   { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
   { id: "shadcn", label: "shadcn/ui" },
@@ -137,17 +137,17 @@ themeChoices = [
   { id: "soft", label: "Soft" }
 ]
 
-themeItems = themeChoices.map(t => SelectItem(t.id, { label: t.label }))
+const themeItems = themeChoices.map(t => SelectItem(t.id, { label: t.label }))
 
 // Same rule as the host page: an unknown ?theme= falls back to light.
-$activeTheme = themeChoices.some(t => t.id === $util.url.query.theme) ? $util.url.query.theme : "light"
+let $activeTheme = themeChoices.some(t => t.id === $util.url.query.theme) ? $util.url.query.theme : "light"
 
 function pickTheme(value) {
   $activeTheme = value
   $emit("showcase:theme", { theme: value })
 }
 
-topNav = NavBar({
+const topNav = NavBar({
   brand: Brand("Aktion", { logoSrc: "assets/logo.png", version: "Showcase", href: "index.html" }),
   links: [
     Link("Docs", { href: "get-started.html" }),
@@ -163,7 +163,7 @@ topNav = NavBar({
   blur: true
 })
 
-indexColumns = [
+const indexColumns = [
   { title: "Building blocks", ids: ["layout", "content", "forms", "data", "charts", "media"] },
   { title: "Product surfaces", ids: ["navigation", "chat", "patterns", "overlays", "app-shell", "advanced"] },
   { title: "Behaviour and plumbing", ids: ["routing", "helpers", "wrappers", "interop", "escape-hatches"] }
@@ -174,7 +174,7 @@ function IndexCard(column) {
   return Card([TableOfContents(items, { title: column.title })], { variant: "outlined" })
 }
 
-hero = Box([
+const hero = Box([
   Backdrop({ grid: true, blobs: ["#6366f1", "#ec4899", "#22d3ee"], particles: 40, type: "network", speed: 0.5 }),
   Container([
     Hero("Every component, one page.", {
@@ -198,11 +198,11 @@ hero = Box([
 // =============================================================================
 // 01 · Layout
 // =============================================================================
-$modalOpen = false
-$drawerOpen = false
-$drawerStatus = "failed"
+let $modalOpen = false
+let $drawerOpen = false
+let $drawerStatus = "failed"
 
-logLines = [
+const logLines = [
   "14:02:11  build started for commit 8f2a1c9",
   "14:02:40  412 unit tests passed",
   "14:03:02  bundled 38 assets (1.2 MB)",
@@ -213,7 +213,7 @@ logLines = [
   "14:05:09  release v3.2.1 is live"
 ]
 
-layoutGroup = Group("layout", [
+const layoutGroup = Group("layout", [
   Wall([
     Specimen(["Card", "CardHeader", "CardSection", "CardFooter"], "Service card", [
       Card([
@@ -358,7 +358,7 @@ layoutGroup = Group("layout", [
 // =============================================================================
 // 02 · Content
 // =============================================================================
-contentGroup = Group("content", [
+const contentGroup = Group("content", [
   Wall([
     Specimen(["Display", "GradientText", "Eyebrow", "Heading", "Text", "TextContent"], "Type scale", [
       Eyebrow("Release notes · October"),
@@ -423,39 +423,39 @@ contentGroup = Group("content", [
 // =============================================================================
 // 03 · Forms
 // =============================================================================
-$projectName = "atlas-search"
-$projectRegion = "eu-central-1"
-$projectDescription = "Full-text search for the docs and the dashboard."
-$password = "Correct-horse-9"
-$phone = "4155550134"
-$otp = "4821"
-$agreed = true
-$alertPrefs = { deploys: true, budget: true, digest: false }
-$cycle = "yearly"
-$autoscale = true
-$owner = "mei"
-$runtimes = ["node", "bun"]
-$labels = ["edge", "search", "q4"]
-$reviewNote = "Looks good to me. @priya can you approve the deploy?"
-$launchDate = "2026-10-20"
-$reportFrom = "2026-09-01"
-$reportTo = "2026-09-30"
-$standup = "09:30"
-$freezeAt = "2026-10-16T18:00"
-$cpuCap = 8
-$replicas = 3
-$seats = 12
-$brandColor = "#4f46e5"
-$view = "board"
-$granularity = "Daily"
-$docsQuery = ""
-$size = "M"
-$colorway = "indigo"
-$wizStep = 1
-$wizPlan = "team"
-$escalate = "15"
-$wsChecked = false
-$reactions = [
+let $projectName = "atlas-search"
+let $projectRegion = "eu-central-1"
+let $projectDescription = "Full-text search for the docs and the dashboard."
+let $password = "Correct-horse-9"
+let $phone = "4155550134"
+let $otp = "4821"
+let $agreed = true
+let $alertPrefs = { deploys: true, budget: true, digest: false }
+let $cycle = "yearly"
+let $autoscale = true
+let $owner = "mei"
+let $runtimes = ["node", "bun"]
+let $labels = ["edge", "search", "q4"]
+let $reviewNote = "Looks good to me. @priya can you approve the deploy?"
+let $launchDate = "2026-10-20"
+let $reportFrom = "2026-09-01"
+let $reportTo = "2026-09-30"
+let $standup = "09:30"
+let $freezeAt = "2026-10-16T18:00"
+let $cpuCap = 8
+let $replicas = 3
+let $seats = 12
+let $brandColor = "#4f46e5"
+let $view = "board"
+let $granularity = "Daily"
+let $docsQuery = ""
+let $size = "M"
+let $colorway = "indigo"
+let $wizStep = 1
+let $wizPlan = "team"
+let $escalate = "15"
+let $wsChecked = false
+let $reactions = [
   { emoji: "👍", count: 12, active: true },
   { emoji: "🎉", count: 7 },
   { emoji: "🚀", count: 5 },
@@ -471,32 +471,32 @@ function passwordRules(value) {
   ]
 }
 
-workspaceErrors = [
+const workspaceErrors = [
   { label: "Workspace URL", message: "acme is already taken.", field: "ws-url" },
   { label: "Billing email", message: "Enter a valid email address.", field: "ws-email" }
 ]
 
-teamItems = [
+const teamItems = [
   SelectItem("priya", { label: "Priya Raman" }),
   SelectItem("mei", { label: "Mei Chen" }),
   SelectItem("diego", { label: "Diego Alvarez" }),
   SelectItem("amara", { label: "Amara Okafor" })
 ]
 
-runtimeItems = [
+const runtimeItems = [
   SelectItem("node", { label: "Node.js 24" }),
   SelectItem("bun", { label: "Bun 1.3" }),
   SelectItem("deno", { label: "Deno 2" }),
   SelectItem("python", { label: "Python 3.13" })
 ]
 
-mentionPeople = [
+const mentionPeople = [
   { name: "Priya Raman", handle: "priya", role: "Engineering manager" },
   { name: "Lukas Becker", handle: "lukas", role: "Frontend engineer" },
   { name: "Sofia Rossi", handle: "sofia", role: "Data scientist" }
 ]
 
-formsGroup = Group("forms", [
+const formsGroup = Group("forms", [
   Wall([
     Specimen(["Form", "FormControl", "Input", "TextArea", "Select", "SelectItem", "Buttons", "Button"], "Create a project", [
       Form("create-project", {
@@ -609,19 +609,19 @@ formsGroup = Group("forms", [
 // =============================================================================
 // 04 · Data
 // =============================================================================
-$deployPage = 1
-$accountSort = { key: "MRR", direction: "desc" }
-$selectedAccounts = ["acc-2"]
-$accountPage = 1
-$calendarDay = "2026-10-14"
-$pickedDay = "2026-10-20"
-$feedCount = 4
-$cart = [
+let $deployPage = 1
+let $accountSort = { key: "MRR", direction: "desc" }
+let $selectedAccounts = ["acc-2"]
+let $accountPage = 1
+let $calendarDay = "2026-10-14"
+let $pickedDay = "2026-10-20"
+let $feedCount = 4
+let $cart = [
   { id: "headphones", name: "Studio headphones", price: 199, qty: 1 },
   { id: "mug", name: "Everyday mug", price: 18, qty: 2 }
 ]
 
-deploys = [
+const deploys = [
   { id: "#482", service: "atlas-api", author: "Priya Raman", status: "Live", tone: "success", duration: "2m 58s", cost: 0.42, finished: "2026-10-02" },
   { id: "#481", service: "billing-service", author: "Noah Williams", status: "Rolled back", tone: "danger", duration: "4m 12s", cost: 0.61, finished: "2026-10-01" },
   { id: "#480", service: "dashboard", author: "Lukas Becker", status: "Live", tone: "success", duration: "1m 47s", cost: 0.28, finished: "2026-10-01" },
@@ -629,7 +629,7 @@ deploys = [
   { id: "#478", service: "atlas-api", author: "Amara Okafor", status: "Live", tone: "success", duration: "2m 41s", cost: 0.40, finished: "2026-09-29" }
 ]
 
-accounts = [
+const accounts = [
   { id: "acc-1", name: "Fernhill Labs", plan: "Business", seats: 84, mrr: 6960, renews: "2027-01-14", health: "Healthy", healthTone: "success" },
   { id: "acc-2", name: "Looplog", plan: "Team", seats: 26, mrr: 1274, renews: "2026-11-02", health: "At risk", healthTone: "warning" },
   { id: "acc-3", name: "Northstar Bank", plan: "Business", seats: 212, mrr: 18440, renews: "2027-03-30", health: "Healthy", healthTone: "success" },
@@ -638,7 +638,7 @@ accounts = [
   { id: "acc-6", name: "Heliotrope Health", plan: "Business", seats: 120, mrr: 9800, renews: "2027-02-21", health: "Healthy", healthTone: "success" }
 ]
 
-releaseEvents = [
+const releaseEvents = [
   { date: "2026-10-06", title: "Sprint planning", time: "10:00", tone: "info" },
   { date: "2026-10-08", title: "v3.2.2 hotfix", time: "16:00", tone: "warning" },
   { date: "2026-10-14", title: "v3.3 release", time: "14:00", tone: "success" },
@@ -647,7 +647,7 @@ releaseEvents = [
   { date: "2026-10-27", title: "Retro", time: "15:30", tone: "info" }
 ]
 
-feedItems = [
+const feedItems = [
   ListItem("Priya approved deploy #482", { description: "atlas-api · 2 minutes ago", icon: "circle-check", tone: "success" }),
   ListItem("Budget alert at 80%", { description: "Data pipeline · 1 hour ago", icon: "wallet", tone: "warning" }),
   ListItem("Lukas merged PR #1342", { description: "Edge cache purge UI · 3 hours ago", icon: "code-merge", tone: "primary" }),
@@ -657,9 +657,9 @@ feedItems = [
   ListItem("Noah opened incident #77", { description: "Billing webhooks · 3 days ago", icon: "triangle-exclamation", tone: "danger" })
 ]
 
-assetIcons = ["rocket", "server", "database", "cloud", "shield-halved", "bolt", "globe", "gauge-high", "code-branch", "box", "key", "bell", "chart-line", "users", "wallet", "lock", "network-wired", "microchip", "terminal", "cube"]
+const assetIcons = ["rocket", "server", "database", "cloud", "shield-halved", "bolt", "globe", "gauge-high", "code-branch", "box", "key", "bell", "chart-line", "users", "wallet", "lock", "network-wired", "microchip", "terminal", "cube"]
 
-dataGroup = Group("data", [
+const dataGroup = Group("data", [
   Specimen(["Stats", "StatCard", "Sparkline"], "Key metrics", [
     Stats([
       StatCard("Monthly revenue", { value: "$84.2k", trend: "up", delta: "+12.4%", spark: [52, 58, 61, 66, 70, 78, 84], hint: "vs. September" }),
@@ -773,9 +773,9 @@ dataGroup = Group("data", [
 // =============================================================================
 // 05 · Charts
 // =============================================================================
-responseTimes = [42, 48, 51, 55, 57, 61, 63, 64, 66, 68, 70, 71, 73, 74, 75, 77, 78, 80, 82, 83, 85, 88, 90, 93, 97, 101, 108, 116, 128, 141, 163, 190, 240]
+const responseTimes = [42, 48, 51, 55, 57, 61, 63, 64, 66, 68, 70, 71, 73, 74, 75, 77, 78, 80, 82, 83, 85, 88, 90, 93, 97, 101, 108, 116, 128, 141, 163, 190, 240]
 
-chartsGroup = Group("charts", [
+const chartsGroup = Group("charts", [
   Wall([
     Specimen(["LineChart", "Series"], "Weekly traffic", [
       LineChart(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], { series: [Series("Visits", { values: [4200, 4800, 5100, 4900, 6200, 3900, 3600] }), Series("Signups", { values: [820, 910, 1040, 980, 1260, 640, 590] })], filled: true, height: 220, yAxisLabel: "Sessions" })
@@ -814,22 +814,22 @@ chartsGroup = Group("charts", [
 // =============================================================================
 // 06 · Feedback & Media
 // =============================================================================
-$popFailed = true
-$myRating = 4
-$lightboxOpen = false
-$lightboxIndex = 0
-$celebrate = false
+let $popFailed = true
+let $myRating = 4
+let $lightboxOpen = false
+let $lightboxIndex = 0
+let $celebrate = false
 
-galleryPhotos = [
+const galleryPhotos = [
   { src: "https://picsum.photos/seed/acme-berlin/320/320", full: "https://picsum.photos/seed/acme-berlin/1200/1200", alt: "Berlin office", caption: "Berlin office" },
   { src: "https://picsum.photos/seed/acme-launch/320/320", full: "https://picsum.photos/seed/acme-launch/1200/1200", alt: "Launch day", caption: "Launch day" },
   { src: "https://picsum.photos/seed/acme-offsite/320/320", full: "https://picsum.photos/seed/acme-offsite/1200/1200", alt: "Team offsite", caption: "Team offsite" },
   { src: "https://picsum.photos/seed/acme-summit/320/320", full: "https://picsum.photos/seed/acme-summit/1200/1200", alt: "Customer summit", caption: "Customer summit" }
 ]
 
-avatarSizes = ["xs", "sm", "md", "lg", "xl"]
+const avatarSizes = ["xs", "sm", "md", "lg", "xl"]
 
-mediaGroup = Group("media", [
+const mediaGroup = Group("media", [
   Wall([
     Specimen(["Avatar", "AvatarGroup", "PersonChip", "PresenceAvatars"], "People", [
       Row(team.slice(0, 5).map((p, i) => Avatar(p.name, { size: avatarSizes[i], status: p.status, fallback: "initials" })), { gap: "sm", align: "end" }),
@@ -905,10 +905,10 @@ mediaGroup = Group("media", [
 // =============================================================================
 // 07 · Navigation
 // =============================================================================
-$menuOpen = $captureMode
-$mobileTab = "deploys"
+let $menuOpen = $captureMode
+let $mobileTab = "deploys"
 
-navigationGroup = Group("navigation", [
+const navigationGroup = Group("navigation", [
   Specimen(["Navbar", "NavbarItem"], "Product navbar", [
     Navbar("Atlas", {
       items: [
@@ -981,7 +981,7 @@ navigationGroup = Group("navigation", [
 // =============================================================================
 // 08 · Chat
 // =============================================================================
-chatGroup = Group("chat", [
+const chatGroup = Group("chat", [
   Grid([
     Specimen(["ChatBubble", "SectionBlock", "ListBlock", "ActionLink"], "Assistant reply", [
       ChatBubble("Mei Chen", { body: "Why did yesterday's billing-service deploy fail?", time: "09:12", from: "me", status: "read" }),
@@ -1005,13 +1005,13 @@ chatGroup = Group("chat", [
 // =============================================================================
 // 09 · Patterns
 // =============================================================================
-$tourStep = 0
-$tourOpen = false
-$spotlightOpen = false
+let $tourStep = 0
+let $tourOpen = false
+let $spotlightOpen = false
 
-counterSource = "$count = 0\n\n$app(Card([\n  CardHeader(\"Deploy counter\"),\n  Text(\"Deploys today: \" + $count),\n  Button(\"Ship one\", {\n    variant: \"primary\",\n    onClick: () => { $count += 1 }\n  })\n]))"
+const counterSource = "$count = 0\n\n$app(Card([\n  CardHeader(\"Deploy counter\"),\n  Text(\"Deploys today: \" + $count),\n  Button(\"Ship one\", {\n    variant: \"primary\",\n    onClick: () => { $count += 1 }\n  })\n]))"
 
-patternsGroup = Group("patterns", [
+const patternsGroup = Group("patterns", [
   Specimen(["TopBar", "PageHeader", "Toolbar"], "Page chrome", [
     TopBar("Atlas", { subtitle: "Production · eu-central-1", left: [Badge("v3.2.1", { tone: "info" })], center: [SearchBar("topbar-search", { placeholder: "Search deploys, logs and people…", shortcut: "Cmd+K" })], right: [IconButton("bell", { label: "Notifications", variant: "ghost" }), Button("Deploy", { variant: "primary", size: "sm", icon: "rocket" })] }),
     PageHeader("Deploys", { subtitle: "318 this month · 2 failed", breadcrumbs: ["Acme Cloud", "Atlas"], status: Badge("Healthy", { tone: "success" }), actions: [Button("Export CSV", { variant: "secondary", icon: "download" }), Button("New deploy", { variant: "primary", icon: "plus" })] }),
@@ -1165,16 +1165,16 @@ patternsGroup = Group("patterns", [
 // =============================================================================
 // 10 · Editors & overlays
 // =============================================================================
-$sheetOpen = false
-$bottomSheetOpen = false
-$confirmOpen = false
-$fabLast = "Nothing yet"
+let $sheetOpen = false
+let $bottomSheetOpen = false
+let $confirmOpen = false
+let $fabLast = "Nothing yet"
 
-releaseNotesHtml = "<h3>Atlas 3.2.1</h3><p>Edge rendering is now <b>generally available</b> in all 34 regions.</p><ul><li>41% lower p95 latency</li><li>Canary deploys on every plan</li></ul>"
+const releaseNotesHtml = "<h3>Atlas 3.2.1</h3><p>Edge rendering is now <b>generally available</b> in all 34 regions.</p><ul><li>41% lower p95 latency</li><li>Canary deploys on every plan</li></ul>"
 
-handlerSource = "export async function handler(request: Request) {\n  const region = request.headers.get(\"x-atlas-region\") ?? \"eu-central-1\"\n  const started = performance.now()\n  const page = await render(request.url, { region })\n  return new Response(page, {\n    headers: { \"server-timing\": `render;dur=${performance.now() - started}` }\n  })\n}\n"
+const handlerSource = "export async function handler(request: Request) {\n  const region = request.headers.get(\"x-atlas-region\") ?? \"eu-central-1\"\n  const started = performance.now()\n  const page = await render(request.url, { region })\n  return new Response(page, {\n    headers: { \"server-timing\": `render;dur=${performance.now() - started}` }\n  })\n}\n"
 
-overlaysGroup = Group("overlays", [
+const overlaysGroup = Group("overlays", [
   Rows([
     Specimen(["RichTextEditor"], "Rich text", [
       RichTextEditor("release-notes", { value: releaseNotesHtml, label: "Release notes", minHeight: "150px" })
@@ -1224,7 +1224,7 @@ overlaysGroup = Group("overlays", [
 // =============================================================================
 // 11 · App shell
 // =============================================================================
-shellGroup = Group("app-shell", [
+const shellGroup = Group("app-shell", [
   Specimen(["AppShell", "Sidebar", "SidebarSection", "SidebarItem", "SplitView"], "Application shell", [
     BrowserFrame(AppShell(
       Sidebar([
@@ -1262,18 +1262,18 @@ shellGroup = Group("app-shell", [
 // =============================================================================
 // 12 · Advanced UI
 // =============================================================================
-$filterChips = ["status:failed", "service:billing", "region:eu-central-1"]
-$failedOnly = true
-$mineOnly = false
-$queryRules = [{ field: "service", op: "contains", value: "atlas" }, { field: "duration", op: "gt", value: "120" }]
-$paletteOpen = false
-$envVars = [{ key: "ATLAS_REGION", value: "eu-central-1" }, { key: "CACHE_TTL", value: "300" }]
-$docTitle = "Q4 launch plan"
-$panelShown = true
-$priorities = ["Latency", "Cost", "Reliability", "Security"]
-$releaseOrder = ["Freeze the release branch", "Run the canary", "Promote to 100%", "Announce in #releases"]
-$dropped = ""
-$gesture = "none yet"
+let $filterChips = ["status:failed", "service:billing", "region:eu-central-1"]
+let $failedOnly = true
+let $mineOnly = false
+let $queryRules = [{ field: "service", op: "contains", value: "atlas" }, { field: "duration", op: "gt", value: "120" }]
+let $paletteOpen = false
+let $envVars = [{ key: "ATLAS_REGION", value: "eu-central-1" }, { key: "CACHE_TTL", value: "300" }]
+let $docTitle = "Q4 launch plan"
+let $panelShown = true
+let $priorities = ["Latency", "Cost", "Reliability", "Security"]
+let $releaseOrder = ["Freeze the release branch", "Run the canary", "Promote to 100%", "Announce in #releases"]
+let $dropped = ""
+let $gesture = "none yet"
 
 function moveRelease(from, to) {
   const next = [...$releaseOrder]
@@ -1282,7 +1282,7 @@ function moveRelease(from, to) {
   $releaseOrder = next
 }
 
-paletteItems = [
+const paletteItems = [
   { label: "New deploy", value: "deploy", group: "Actions", shortcut: "Cmd+D" },
   { label: "Invite a teammate", value: "invite", group: "Actions" },
   { label: "Open the billing page", value: "billing", group: "Navigation" },
@@ -1290,23 +1290,23 @@ paletteItems = [
   { label: "Toggle the theme", value: "theme", group: "Settings" }
 ]
 
-bellItems = [
+const bellItems = [
   { title: "Deploy #482 is live", message: "atlas-api · eu-central-1", time: "2m ago", unread: true },
   { title: "Budget at 80%", message: "Data pipeline", time: "1h ago", unread: true },
   { title: "Weekly digest", time: "Monday" }
 ]
 
-logRows = $util.range(0, 400).map(i => ({
+const logRows = $util.range(0, 400).map(i => ({
   time: `14:${String(Math.floor(i / 60) % 60).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}`,
   level: i % 17 === 0 ? "ERROR" : (i % 5 === 0 ? "WARN" : "INFO"),
   tone: i % 17 === 0 ? "danger" : (i % 5 === 0 ? "warning" : "neutral"),
   message: i % 17 === 0 ? `upstream timeout on /v1/usage (request ${1000 + i})` : `GET /v1/projects/${i % 9} 200 in ${18 + (i * 7) % 90} ms`
 }))
 
-oldConfig = "[deploy]\nregion = \"eu-central-1\"\nstrategy = \"rolling\"\nreplicas = 3\n\n[cache]\nttl = 60\n"
-newConfig = "[deploy]\nregion = \"eu-central-1\"\nstrategy = \"canary\"\ncanary_steps = [5, 25, 100]\nreplicas = 3\n\n[cache]\nttl = 300\n"
+const oldConfig = "[deploy]\nregion = \"eu-central-1\"\nstrategy = \"rolling\"\nreplicas = 3\n\n[cache]\nttl = 60\n"
+const newConfig = "[deploy]\nregion = \"eu-central-1\"\nstrategy = \"canary\"\ncanary_steps = [5, 25, 100]\nreplicas = 3\n\n[cache]\nttl = 300\n"
 
-advancedGroup = Group("advanced", [
+const advancedGroup = Group("advanced", [
   Wall([
     Specimen(["FilterPill", "FilterChips", "QueryBuilder"], "Filtering", [
       Row([FilterPill("Failed", { active: $failedOnly, count: 2, icon: "circle-xmark", onToggle: () => { $failedOnly = !$failedOnly } }), FilterPill("Mine", { active: $mineOnly, count: 7, onToggle: () => { $mineOnly = !$mineOnly } }), FilterPill("Archived", { count: 0, disabled: true })], { gap: "xs", wrap: true }),
@@ -1397,7 +1397,7 @@ function RouterDemo() {
   ], { gap: "md" })
 }
 
-routingGroup = Group("routing", [
+const routingGroup = Group("routing", [
   Grid([
     Specimen(["NavLink", "RouteView"], "Client-side routes", [RouterDemo()]),
     Specimen(["Redirect"], "Redirects", [
@@ -1410,11 +1410,11 @@ routingGroup = Group("routing", [
 // =============================================================================
 // 14 · Helpers
 // =============================================================================
-$showAdvanced = true
-$saveStatus = "No changes yet"
-$trapFocus = false
+let $showAdvanced = true
+let $saveStatus = "No changes yet"
+let $trapFocus = false
 
-helpersGroup = Group("helpers", [
+const helpersGroup = Group("helpers", [
   Rows([
     Specimen(["Async"], "Every async state", [
       Text("One Async per resource state: loading, error, empty and loaded.", { variant: "small", tone: "muted" }),
@@ -1445,14 +1445,14 @@ helpersGroup = Group("helpers", [
 // =============================================================================
 // 15 · Behaviour wrappers
 // =============================================================================
-$clicks = 0
-$hovering = false
-$lastKey = ""
-$focused = false
-$seen = false
-$mountedAt = ""
+let $clicks = 0
+let $hovering = false
+let $lastKey = ""
+let $focused = false
+let $seen = false
+let $mountedAt = ""
 
-wrappersGroup = Group("wrappers", [
+const wrappersGroup = Group("wrappers", [
   Grid([
     Specimen(["OnClick", "OnMouse", "OnKeyboard", "OnFocus"], "Event wrappers", [
       OnClick(Box([Text(`Clicked ${$clicks} times. Click me.`, { variant: "body-heavy" })], { padding: "sm", border: "subtle", radius: "md" }), { onClick: () => { $clicks += 1 } }),
@@ -1472,8 +1472,8 @@ wrappersGroup = Group("wrappers", [
 // =============================================================================
 // 16 · Interop
 // =============================================================================
-weeklyDeploys = [14, 22, 18, 27, 31, 12, 9]
-weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const weeklyDeploys = [14, 22, 18, 27, 31, 12, 9]
+const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 // Imperative drawing, the kind of code a third-party chart library runs.
 // Colours come from the theme tokens, so it repaints correctly per theme.
@@ -1508,12 +1508,12 @@ function drawDeploys(canvas, values) {
   })
 }
 
-nestedProgram = `$app(Card([
+const nestedProgram = `$app(Card([
   CardHeader("A nested <aktion-app>", { subtitle: "Its own program, state and theme" }),
   Row([Badge("theme: dark", { tone: "info" }), Badge("isolated", { tone: "success" })], { gap: "xs" })
 ]))`
 
-interopGroup = Group("interop", [
+const interopGroup = Group("interop", [
   Grid([
     Specimen(["Mount"], "Imperative widget", [
       Text("A canvas drawn by plain DOM code that Aktion never re-renders.", { variant: "small", tone: "muted" }),
@@ -1529,7 +1529,7 @@ interopGroup = Group("interop", [
 // =============================================================================
 // 17 · Escape hatches
 // =============================================================================
-ticketStyles = `
+const ticketStyles = `
   .showcase-ticket {
     display: grid;
     grid-template-columns: auto 1fr auto;
@@ -1544,7 +1544,7 @@ ticketStyles = `
   .showcase-ticket code { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--rui-color-surface-muted); }
 `
 
-escapeGroup = Group("escape-hatches", [
+const escapeGroup = Group("escape-hatches", [
   Specimen(["Styles", "HTMLTag"], "Scoped CSS and raw markup", [
     Styles(ticketStyles),
     HTMLTag("div", { attributes: { class: "showcase-ticket", role: "group", "aria-label": "Support ticket" }, children: [
@@ -1561,7 +1561,7 @@ escapeGroup = Group("escape-hatches", [
 // =============================================================================
 // Footer — its OnMount tells the host page the whole tree is in the DOM.
 // =============================================================================
-footer = OnMount(Footer({
+const footer = OnMount(Footer({
   brand: Brand("Aktion", { logoSrc: "assets/logo.png" }),
   tagline: `One custom element, ${totalComponents} components, any framework.`,
   columns: [

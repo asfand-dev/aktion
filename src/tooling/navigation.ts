@@ -366,6 +366,15 @@ function collectSymbols(tokens: Token[]): SymbolTable {
       }
     }
 
+    // `let $name = …` / `const $name = …` / `export let $name`: the keyword form of the same atom
+    // declaration (the form JavaScript tooling and the `bare-declaration` lint ask for).
+    if (t.type === "Keyword" && (t.value === "let" || t.value === "const" || t.value === "var") && stmtStart && topLevel) {
+      const nameTok = nextMeaningful(tokens, i + 1);
+      if (nameTok && nameTok.type === "StateIdentifier") {
+        add({ name: nameTok.value, kind: "state", sigil: true, range: tokenRange(nameTok), topLevel });
+      }
+    }
+
     // Update statement-start + brace / group depth for the NEXT token.
     if (t.type === "Punctuation" && t.value === "{") {
       depth += 1;

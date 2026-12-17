@@ -1,7 +1,7 @@
 // Utility — 10 small reusable helpers (clocks, counters, copy, etc.).
 $app(Column([header, Column(demos, { gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Utility widgets", { subtitle: "10 reusable utility components", badge: Badge("Components", { tone: "primary", icon: "screwdriver-wrench" }) })
+const header = PageHeader("Utility widgets", { subtitle: "10 reusable utility components", badge: Badge("Components", { tone: "primary", icon: "screwdriver-wrench" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — read-only field with a copy button + confirmation
@@ -58,7 +58,7 @@ function ColorChips({ colors = [] } = {}) {
   return Row(colors.map(c => Tooltip(c, { trigger: Icon("square", { color: c, size: "xl" }) })), { gap: "sm", wrap: true })
 }
 
-demos = [
+const demos = [
   Demo("CopyField", "Copy value to clipboard", CopyField("sample_api_key_value_goes_here")),
   Demo("Countdown", "Live countdown timer", Row([Countdown({ seconds: 45 }), Countdown({ seconds: 10 })], { gap: "xl", wrap: true })),
   Demo("LiveClock", "Ticking clock", LiveClock()),

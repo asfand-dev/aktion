@@ -6,11 +6,11 @@
 $app(Column([header, upgradeBanner, templateGallery, briefRow, resultsSection, compareCard, libraryCard, usageCard, previewDrawer], { gap: "lg", padding: "md" }))
 
 // ---- Inline catalogues (invented models, priced per million tokens) ---------
-modelList = [
+const modelList = [
   { id: "flash", name: "Lumen 3 Flash", inPrice: 0.35, outPrice: 1.1, tps: 210, weight: 1, blurb: "Fast drafts — best for volume" },
   { id: "studio", name: "Lumen 3 Studio", inPrice: 1.25, outPrice: 5, tps: 118, weight: 1.8, blurb: "Balanced quality and speed" },
   { id: "pro", name: "Lumen 3 Pro", inPrice: 4, outPrice: 16, tps: 54, weight: 3, blurb: "Long-form, strongest reasoning" }]
-templates = [
+const templates = [
   { id: "blog", label: "Blog post", icon: "newspaper", description: "900 words, SEO-shaped", credits: 6, audience: "Marketing leaders", tone: "insightful", words: 900, keywords: ["retention", "activation", "lifecycle"] },
   { id: "product", label: "Product description", icon: "tag", description: "PDP copy with feature bullets", credits: 2, audience: "Online shoppers", tone: "confident", words: 180, keywords: ["waterproof", "24h battery"] },
   { id: "ad", label: "Ad copy", icon: "bullhorn", description: "Paid social, three hooks", credits: 2, audience: "Cold traffic", tone: "punchy", words: 80, keywords: ["free trial", "no card"] },
@@ -18,7 +18,7 @@ templates = [
   { id: "social", label: "Social thread", icon: "hashtag", description: "Seven posts with a hook", credits: 3, audience: "Practitioners", tone: "punchy", words: 240, keywords: ["benchmark", "teardown"] }]
 
 // Canned generations — four angles per template so a re-roll always finds a fresh one.
-bank = {
+const bank = {
   blog: [
     { angle: "Data-led explainer", body: "Most lifecycle programmes are measured at signup and forgotten by day 30 — which is where **{topic}** stops being a slogan and becomes a P&L line.\n\n- Instrument the first 72 hours, not the first click\n- Tie every send to one observed behaviour\n- Report activation weekly, beside pipeline\n\nTeams that do this recover 6–9% of first-year revenue without buying a single extra lead." },
     { angle: "Contrarian take", body: "The uncomfortable read on **{topic}**: the funnel is fine, the second week is not.\n\nPaid spend flatters the dashboard for a quarter; the cohort curve tells the truth two quarters later. Across 40 mid-market accounts, the teams that cut acquisition 15% and moved it into onboarding ended the year ahead on net revenue." },
@@ -47,11 +47,11 @@ bank = {
 }
 
 // ---- Stores: brand voice, saved library, credit meter ----------------------
-presets = { northwind: { warmth: 62, boldness: 48 }, launch: { warmth: 70, boldness: 84 }, enterprise: { warmth: 22, boldness: 30 } }
-swaps = { revolutionary: "genuinely new", leverage: "put to work", synergy: "shared upside", "cutting-edge": "current", "world-class": "well-built" }
-openers = { "warm-bold": "Let us skip the throat-clearing.", "warm-measured": "Here is what we keep seeing, plainly put.", "even-bold": "One number reframes this whole conversation.", "even-measured": "A short read, with the caveats left in.", "formal-bold": "The case is stronger than the category admits.", "formal-measured": "This note sets out the evidence and its limits." }
+const presets = { northwind: { warmth: 62, boldness: 48 }, launch: { warmth: 70, boldness: 84 }, enterprise: { warmth: 22, boldness: 30 } }
+const swaps = { revolutionary: "genuinely new", leverage: "put to work", synergy: "shared upside", "cutting-edge": "current", "world-class": "well-built" }
+const openers = { "warm-bold": "Let us skip the throat-clearing.", "warm-measured": "Here is what we keep seeing, plainly put.", "even-bold": "One number reframes this whole conversation.", "even-measured": "A short read, with the caveats left in.", "formal-bold": "The case is stronger than the category admits.", "formal-measured": "This note sets out the evidence and its limits." }
 
-voice = $store({
+const voice = $store({
   persist: "studio.voice",
   warmth: 62, boldness: 48, banned: ["revolutionary", "leverage", "synergy"],
   sample: "We build tools that get out of the way. Short sentences. Real numbers. No adjective doing work a metric could do.",
@@ -60,7 +60,7 @@ voice = $store({
   applyPreset: (s, id) => { const p = presets[id] ?? presets.northwind; s.warmth = p.warmth; s.boldness = p.boldness }
 })
 
-lib = $store({
+const lib = $store({
   persist: "studio.library",
   items: [
     { id: "p1", title: "Activation beats acquisition in 2026", type: "Blog post", status: "published", words: 912, updated: 1754380000000, body: "**A short read, with the caveats left in.**\n\nMost lifecycle programmes are measured at signup and forgotten by day 30." },
@@ -73,7 +73,7 @@ lib = $store({
   remove: (s, id) => { s.items = s.items.filter(i => i.id != id) }
 })
 
-usage = $store({
+const usage = $store({
   persist: "studio.usage",
   limit: 2400,
   byDay: [{ day: "Mon", credits: 214 }, { day: "Tue", credits: 388 }, { day: "Wed", credits: 296 }, { day: "Thu", credits: 451 }, { day: "Fri", credits: 330 }, { day: "Sat", credits: 96 }, { day: "Sun", credits: 172 }],
@@ -81,33 +81,33 @@ usage = $store({
 })
 
 // ---- State + pure helpers ---------------------------------------------------
-$template = "blog"
-$edits = []
-$running = false
-$rerolling = ""
-$editingId = ""
-$editDraft = ""
-$lastCredits = 96
-$lastRunAt = 1754400000000
-$leftId = "v1"
-$rightId = "v2"
-$libQuery = ""
-$libStatus = "all"
-$previewId = ""
+let $template = "blog"
+let $edits = []
+let $running = false
+let $rerolling = ""
+let $editingId = ""
+let $editDraft = ""
+let $lastCredits = 96
+let $lastRunAt = 1754400000000
+let $leftId = "v1"
+let $rightId = "v2"
+let $libQuery = ""
+let $libStatus = "all"
+let $previewId = ""
 
-noise = ["\n", "*", "_", "#", "·", ">", "|"]
-wordCount = text => noise.reduce((a, c) => a.split(c).join(" "), text).split(" ").filter(w => w.length > 0).length
-tokensOf = text => Math.round(wordCount(text) * 1.34)
-money = n => `$${n.toFixed(4)}`
-templateById = id => templates.find(t => t.id == id) ?? templates[0]
-modelById = id => modelList.find(m => m.id == id) ?? modelList[0]
-bankFor = id => bank[id] ?? bank.blog
-editOf = id => { const e = $edits.find(x => x.id == id); return e ? e.body : null }
-voiceKey = () => `${voice.warmth > 60 ? "warm" : voice.warmth > 30 ? "even" : "formal"}-${voice.boldness > 55 ? "bold" : "measured"}`
-openerFor = () => openers[voiceKey()] ?? openers["even-measured"]
-scrub = text => voice.banned.reduce((acc, w) => acc.split(w).join(swaps[w] ?? "—"), text)
-swapHits = text => voice.banned.filter(w => text.includes(w)).length
-statusTone = s => s == "published" ? "success" : s == "approved" ? "info" : "neutral"
+const noise = ["\n", "*", "_", "#", "·", ">", "|"]
+const wordCount = text => noise.reduce((a, c) => a.split(c).join(" "), text).split(" ").filter(w => w.length > 0).length
+const tokensOf = text => Math.round(wordCount(text) * 1.34)
+const money = n => `$${n.toFixed(4)}`
+const templateById = id => templates.find(t => t.id == id) ?? templates[0]
+const modelById = id => modelList.find(m => m.id == id) ?? modelList[0]
+const bankFor = id => bank[id] ?? bank.blog
+const editOf = id => { const e = $edits.find(x => x.id == id); return e ? e.body : null }
+const voiceKey = () => `${voice.warmth > 60 ? "warm" : voice.warmth > 30 ? "even" : "formal"}-${voice.boldness > 55 ? "bold" : "measured"}`
+const openerFor = () => openers[voiceKey()] ?? openers["even-measured"]
+const scrub = text => voice.banned.reduce((acc, w) => acc.split(w).join(swaps[w] ?? "—"), text)
+const swapHits = text => voice.banned.filter(w => text.includes(w)).length
+const statusTone = s => s == "published" ? "success" : s == "approved" ? "info" : "neutral"
 
 function readability(text) {
   const avg = wordCount(text) / Math.max(1, text.split(".").length - 1 + text.split("?").length - 1)
@@ -121,8 +121,8 @@ function compose(v) {
   return `**${openerFor()}**\n\n${v.raw.split("{topic}").join(topic)}${kw}${avoid}`
 }
 
-sourceOf = v => editOf(v.id) ?? compose(v)
-bodyOf = v => scrub(sourceOf(v))
+const sourceOf = v => editOf(v.id) ?? compose(v)
+const bodyOf = v => scrub(sourceOf(v))
 
 function makeVariant(spec, slot, idx) {
   const pick = bankFor(spec.template)[idx % bankFor(spec.template).length]
@@ -130,17 +130,17 @@ function makeVariant(spec, slot, idx) {
   return { id: `v${slot + 1}`, slot: slot, idx: idx, angle: pick.angle, raw: pick.body, spec: spec, model: m, latency: `${(0.4 + spec.words * 1.34 / m.tps).toFixed(1)}s` }
 }
 
-seedSpec = { template: "blog", topic: "Why activation beats acquisition in 2026", audience: "Marketing leaders", tone: "insightful", words: 900, keywords: ["retention", "activation", "lifecycle"], avoid: "hype adjectives, exclamation marks", model: "studio" }
-$variants = [0, 1, 2].map(i => makeVariant(seedSpec, i, i))
+const seedSpec = { template: "blog", topic: "Why activation beats acquisition in 2026", audience: "Marketing leaders", tone: "insightful", words: 900, keywords: ["retention", "activation", "lifecycle"], avoid: "hype adjectives, exclamation marks", model: "studio" }
+let $variants = [0, 1, 2].map(i => makeVariant(seedSpec, i, i))
 
 // ---- The brief form ---------------------------------------------------------
-audiences = ["Marketing leaders", "Online shoppers", "Cold traffic", "Trial users", "Practitioners", "Engineering managers"]
-tones = [{ value: "insightful", label: "Insightful" }, { value: "confident", label: "Confident" }, { value: "punchy", label: "Punchy" }, { value: "helpful", label: "Helpful" }, { value: "playful", label: "Playful" }]
-voiceItems = [{ value: "northwind", label: "Northwind — plain and specific" }, { value: "launch", label: "Launch mode — bold and short" }, { value: "enterprise", label: "Enterprise — measured and precise" }]
-modelItems = modelList.map(m => ({ value: m.id, label: `${m.name} · $${m.inPrice}/$${m.outPrice} per M tokens` }))
-fieldLabels = { topic: "Topic or angle", audience: "Audience" }
+const audiences = ["Marketing leaders", "Online shoppers", "Cold traffic", "Trial users", "Practitioners", "Engineering managers"]
+const tones = [{ value: "insightful", label: "Insightful" }, { value: "confident", label: "Confident" }, { value: "punchy", label: "Punchy" }, { value: "helpful", label: "Helpful" }, { value: "playful", label: "Playful" }]
+const voiceItems = [{ value: "northwind", label: "Northwind — plain and specific" }, { value: "launch", label: "Launch mode — bold and short" }, { value: "enterprise", label: "Enterprise — measured and precise" }]
+const modelItems = modelList.map(m => ({ value: m.id, label: `${m.name} · $${m.inPrice}/$${m.outPrice} per M tokens` }))
+const fieldLabels = { topic: "Topic or angle", audience: "Audience" }
 
-brief = $form({
+const brief = $form({
   values: { topic: seedSpec.topic, audience: "Marketing leaders", tone: "insightful", words: 900, keywords: ["retention", "activation", "lifecycle"], preset: "northwind", model: "studio", avoid: "hype adjectives, exclamation marks" },
   rules: {
     topic: [$util.rules.required("Give the model something to write about"), $util.rules.minLength(8, "Too short to brief a model on")],
@@ -149,14 +149,14 @@ brief = $form({
   onSubmit: v => runGeneration(v)
 })
 
-activeTpl = templateById($template)
-activeModel = modelById(brief.values.model)
-lengthUnits = Math.ceil(brief.values.words / 150)
-estimate = Math.max(3, Math.round((activeTpl.credits + lengthUnits) * activeModel.weight * 3))
-used = $util.sum(usage.byDay.map(d => d.credits))
-pct = Math.min(100, Math.round(used / usage.limit * 100))
-briefErrors = Object.keys(brief.errors ?? {}).filter(k => brief.errors[k]).map(k => ({ label: fieldLabels[k] ?? k, message: brief.errors[k], field: k }))
-promptTokens = 180 + tokensOf(`${brief.values.topic} ${brief.values.audience} ${brief.values.keywords.join(" ")} ${brief.values.avoid}`)
+const activeTpl = templateById($template)
+const activeModel = modelById(brief.values.model)
+const lengthUnits = Math.ceil(brief.values.words / 150)
+const estimate = Math.max(3, Math.round((activeTpl.credits + lengthUnits) * activeModel.weight * 3))
+const used = $util.sum(usage.byDay.map(d => d.credits))
+const pct = Math.min(100, Math.round(used / usage.limit * 100))
+const briefErrors = Object.keys(brief.errors ?? {}).filter(k => brief.errors[k]).map(k => ({ label: fieldLabels[k] ?? k, message: brief.errors[k], field: k }))
+const promptTokens = 180 + tokensOf(`${brief.values.topic} ${brief.values.audience} ${brief.values.keywords.join(" ")} ${brief.values.avoid}`)
 
 // ---- Actions ----------------------------------------------------------------
 function pickTemplate(t) {
@@ -210,14 +210,14 @@ function resetBrief() {
 }
 
 // ---- Header, banner, template gallery --------------------------------------
-header = PageHeader("Content Studio", {
+const header = PageHeader("Content Studio", {
   breadcrumbs: ["Northwind Growth", "Content Studio"],
   subtitle: `${lib.items.length} pieces in the library · mock model, nothing leaves the browser`,
   status: Badge(activeTpl.label, { tone: "primary", icon: activeTpl.icon }),
   actions: [Pill(`${used} / ${usage.limit} credits`, { tone: pct > 80 ? "warning" : "success", icon: "bolt" }), Button("Reset brief", { variant: "ghost", size: "sm", icon: "rotate-left", onClick: resetBrief })]
 })
 
-upgradeBanner = Show(pct > 80, {
+const upgradeBanner = Show(pct > 80, {
   children: Banner(`You have used ${pct}% of this period's credits`, {
     message: `${Math.max(0, usage.limit - used)} left. This brief costs ${estimate} on ${activeModel.name}.`,
     tone: "warning", icon: "gauge-high",
@@ -225,13 +225,13 @@ upgradeBanner = Show(pct > 80, {
   })
 })
 
-templateGallery = Card([
+const templateGallery = Card([
   SectionHeader("Templates", { eyebrow: "START HERE", subtitle: "Picking one rewrites the brief below — audience, tone, length and keywords" }),
   Grid(templates.map(t => Tile(t.label, { icon: t.icon, value: `${t.credits} cr`, description: t.description, tone: t.id == $template ? "primary" : "default", selected: t.id == $template, onClick: () => pickTemplate(t) })), { columns: { base: 1, sm: 2, lg: 5 }, gap: "md" })
 ])
 
 // ---- Brief + brand voice ----------------------------------------------------
-briefCard = Card([
+const briefCard = Card([
   SectionHeader("Brief", { eyebrow: activeTpl.label, subtitle: activeTpl.description, status: Badge(`${estimate} credits`, { tone: "primary", icon: "coins" }) }),
   Show(briefErrors.length > 0, { children: ValidationSummary(briefErrors, { count: true }) }),
   FormSection("What to write", [
@@ -256,7 +256,7 @@ briefCard = Card([
   Buttons([Button("Generate 3 variants", { variant: "primary", icon: "wand-magic-sparkles", loading: $running, onClick: () => brief.submit() }), Button("Clear results", { variant: "ghost", icon: "eraser", disabled: $variants.length == 0, onClick: () => { $variants = []; $edits = [] } })])
 ])
 
-voiceCard = Card([
+const voiceCard = Card([
   SectionHeader("Brand voice", { eyebrow: "GUARDRAILS", subtitle: "Re-applied to every variant as it renders — move a slider and the framing changes", status: Pill(voiceKey(), { tone: "corporate" }) }),
   Slider("warmth", { label: "Warmth", min: 0, max: 100, value: voice.warmth, showValue: true, suffix: "%", hint: "Formal at the low end, conversational at the high end", onChange: v => voice.setWarmth(v) }),
   Slider("boldness", { label: "Boldness", min: 0, max: 100, value: voice.boldness, showValue: true, suffix: "%", hint: "Measured claims at the low end, strong claims at the high end", onChange: v => voice.setBoldness(v) }),
@@ -265,16 +265,16 @@ voiceCard = Card([
   Callout("info", { title: `Current opener: “${openerFor()}”`, description: `Derived from warmth ${voice.warmth}% and boldness ${voice.boldness}%.`, icon: "quote-left", compact: true })
 ])
 
-briefRow = Grid([briefCard, voiceCard], { columns: { base: 1, lg: 2 }, gap: "lg" })
+const briefRow = Grid([briefCard, voiceCard], { columns: { base: 1, lg: 2 }, gap: "lg" })
 
 // ---- Results: pending → three variants -------------------------------------
-pendingCard = Card([
+const pendingCard = Card([
   SectionHeader("Drafting three variants", { eyebrow: activeModel.name, subtitle: `${brief.values.words} words · ${activeTpl.label} · usually back in ${(0.4 + brief.values.words * 1.34 / activeModel.tps).toFixed(1)}s` }),
   Row([LoadingDots("Thinking"), Text("Planning structure, drafting, then checking against your banned words…", { variant: "small", tone: "muted" })], { gap: "sm", align: "center" }),
   Grid([Skeleton({ lines: 5 }), Skeleton({ lines: 5 }), Skeleton({ lines: 5 })], { columns: { base: 1, lg: 3 }, gap: "lg" })
 ])
 
-emptyResults = Card([EmptyState("No variants yet", { icon: "wand-magic-sparkles", description: "Pick a template, tune the brief, and generate three drafts to compare.", actions: [Button("Generate 3 variants", { variant: "primary", icon: "play", onClick: () => brief.submit() })] })])
+const emptyResults = Card([EmptyState("No variants yet", { icon: "wand-magic-sparkles", description: "Pick a template, tune the brief, and generate three drafts to compare.", actions: [Button("Generate 3 variants", { variant: "primary", icon: "play", onClick: () => brief.submit() })] })])
 
 function variantPane(v, busy, editing, body) {
   if (busy) return Column([LoadingDots("Re-rolling this variant"), Skeleton({ lines: 4 })], { gap: "sm" })
@@ -303,9 +303,9 @@ function variantCard(v) {
   ], { key: v.id })
 }
 
-runTotals = { words: $util.sum($variants.map(v => wordCount(bodyOf(v)))), tokens: $util.sum($variants.map(v => tokensOf(bodyOf(v)))), cost: $util.sum($variants.map(v => promptTokens / 1000000 * v.model.inPrice + tokensOf(bodyOf(v)) / 1000000 * v.model.outPrice)) }
+const runTotals = { words: $util.sum($variants.map(v => wordCount(bodyOf(v)))), tokens: $util.sum($variants.map(v => tokensOf(bodyOf(v)))), cost: $util.sum($variants.map(v => promptTokens / 1000000 * v.model.inPrice + tokensOf(bodyOf(v)) / 1000000 * v.model.outPrice)) }
 
-variantsSection = Column([
+const variantsSection = Column([
   Card([
     SectionHeader("Generated variants", { eyebrow: "LAST RUN", subtitle: `${$variants.length} drafts · ${$lastCredits} credits spent`, actions: [Button("Regenerate all", { variant: "secondary", size: "sm", icon: "rotate", loading: $running, onClick: () => brief.submit() })] }),
     Stats([
@@ -316,19 +316,19 @@ variantsSection = Column([
   Grid($variants.map(v => variantCard(v)), { columns: { base: 1, lg: 3 }, gap: "lg" })
 ], { gap: "md" })
 
-resultsSection = $running ? pendingCard : ($variants.length > 0 ? variantsSection : emptyResults)
+const resultsSection = $running ? pendingCard : ($variants.length > 0 ? variantsSection : emptyResults)
 
 // ---- Compare two variants ---------------------------------------------------
-variantOptions = $variants.map(v => ({ value: v.id, label: `${v.id.toUpperCase()} · ${v.angle}` }))
-leftV = $variants.find(v => v.id == $leftId) ?? $variants[0]
-rightV = $variants.find(v => v.id == $rightId) ?? $variants[1]
+const variantOptions = $variants.map(v => ({ value: v.id, label: `${v.id.toUpperCase()} · ${v.angle}` }))
+const leftV = $variants.find(v => v.id == $leftId) ?? $variants[0]
+const rightV = $variants.find(v => v.id == $rightId) ?? $variants[1]
 
 function diffPane() {
   if (!leftV || !rightV) return EmptyState("Pick two different variants", { icon: "code-compare" })
   return DiffViewer({ left: bodyOf(leftV), right: bodyOf(rightV), mode: "split", leftTitle: leftV.angle, rightTitle: rightV.angle, lineNumbers: true, maxHeight: 300 })
 }
 
-compareCard = Card([
+const compareCard = Card([
   SectionHeader("Compare two variants", { eyebrow: "DIFF", subtitle: "Line-level diff, including any edits you have applied", actions: [Button("Swap sides", { variant: "ghost", size: "sm", icon: "right-left", disabled: $variants.length < 2, onClick: () => { const l = $leftId; $leftId = $rightId; $rightId = l } })] }),
   Show($variants.length > 1, {
     fallback: EmptyState("Nothing to compare yet", { icon: "code-compare", description: "Generate a run — the diff picks the drafts up automatically." }),
@@ -337,11 +337,11 @@ compareCard = Card([
 ])
 
 // ---- Library + preview drawer -----------------------------------------------
-statusItems = [{ value: "draft", label: "Draft" }, { value: "approved", label: "Approved" }, { value: "published", label: "Published" }]
-libRows = lib.items.filter(i => ($libStatus == "all" || i.status == $libStatus) && (i.title + " " + i.type).toLowerCase().includes($libQuery.toLowerCase()))
-previewItem = lib.items.find(i => i.id == $previewId)
+const statusItems = [{ value: "draft", label: "Draft" }, { value: "approved", label: "Approved" }, { value: "published", label: "Published" }]
+const libRows = lib.items.filter(i => ($libStatus == "all" || i.status == $libStatus) && (i.title + " " + i.type).toLowerCase().includes($libQuery.toLowerCase()))
+const previewItem = lib.items.find(i => i.id == $previewId)
 
-libraryCard = Card([
+const libraryCard = Card([
   SectionHeader("Library", { eyebrow: "SAVED PIECES", subtitle: `${lib.items.length} saved · ${lib.items.filter(i => i.status == "published").length} published`, status: Badge(`${libRows.length} shown`, { tone: "neutral" }) }),
   Toolbar({
     searchable: true, searchPlaceholder: "Search saved pieces…", searchValue: $libQuery,
@@ -372,10 +372,10 @@ function previewBody() {
   ], { gap: "md" })
 }
 
-previewDrawer = Drawer(previewItem ? previewItem.title : "Preview", { open: $previewId.length > 0, children: [previewBody()], side: "right", width: "560px", onClose: () => { $previewId = "" } })
+const previewDrawer = Drawer(previewItem ? previewItem.title : "Preview", { open: $previewId.length > 0, children: [previewBody()], side: "right", width: "560px", onClose: () => { $previewId = "" } })
 
 // ---- Credit usage -----------------------------------------------------------
-usageCard = Card([
+const usageCard = Card([
   SectionHeader("Credit usage", { eyebrow: "THIS BILLING PERIOD", subtitle: "Every generation and re-roll above spends from this budget", status: Badge(`${pct}% used`, { tone: pct > 80 ? "warning" : "success" }) }),
   Progress(pct, { max: 100, label: `${used} of ${usage.limit} credits`, tone: pct > 80 ? "warning" : "primary", showValue: true }),
   BarChart(usage.byDay.map(d => d.day), { series: [Series("Credits", { values: usage.byDay.map(d => d.credits) })], height: 200, yAxisLabel: "Credits", ariaLabel: "Credits consumed per day over the last seven days" }),
