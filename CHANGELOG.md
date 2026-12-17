@@ -5,6 +5,21 @@ Each entry is dated and summarises what was added, changed, or fixed.
 
 ---
 
+## [0.13.0](https://github.com/asfand-dev/aktion/compare/v0.12.2...v0.13.0) (2026-12-17)
+
+
+### Features
+
+* **compiler:** import text and URL assets from .aktion modules ([#56](https://github.com/asfand-dev/aktion/issues/56)) ([d832831](https://github.com/asfand-dev/aktion/commit/d83283138743b99a4999b0e09dcf0da9d2abe2b3))
+* **eslint:** add withAktion to lint .aktion files with an existing flat config ([#58](https://github.com/asfand-dev/aktion/issues/58)) ([7ae3ad4](https://github.com/asfand-dev/aktion/commit/7ae3ad4485bc0a69f00be48c6099f491ab22cdfa))
+* **lint:** warn about code that parses in Aktion but is not valid JavaScript ([#60](https://github.com/asfand-dev/aktion/issues/60)) ([0a687a6](https://github.com/asfand-dev/aktion/commit/0a687a627db7f2556420a7afb4c32076f3ba0849))
+* **parser:** accept a parenthesised assignment as an arrow body ([#57](https://github.com/asfand-dev/aktion/issues/57)) ([b56c9e2](https://github.com/asfand-dev/aktion/commit/b56c9e20030d7495509e9eb375d4f49a76082bc3))
+
+
+### Bug Fixes
+
+* **parser:** name effects by their ordinal in the module, not their position ([#59](https://github.com/asfand-dev/aktion/issues/59)) ([a3db549](https://github.com/asfand-dev/aktion/commit/a3db5492a7a368df04ca835707ce573ef0cace0a))
+
 ## 2026-12-17
 
 ### Effect Names No Longer Depend On Where They Are Written
