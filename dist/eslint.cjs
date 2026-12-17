@@ -544,7 +544,15 @@ const aktionRecommendedRules = {
   // `unicorn/no-top-level-assignment-in-function` reports every such write
   // (measured: 18 times across `create-aktion/template/todos-app` and
   // `chatbot`'s `store.aktion`).
-  "unicorn/no-top-level-assignment-in-function": "off"
+  "unicorn/no-top-level-assignment-in-function": "off",
+  // GENUINE GRAMMAR INCOMPATIBILITY, found by `tests/eslint-corpus-sweep.test.ts`
+  // once the demo corpus was written with `let` / `const` (a keyword-less
+  // `$joined = false` is not a declaration, so the rule never saw it):
+  // `unicorn/consistent-boolean-name` wants a boolean named `isJoined` and its
+  // autofix renames the binding to `isIs$joined`. A `$` can only start a name
+  // in Aktion (a state atom), so the output does not parse. Measured on the
+  // corpus: it fires on every `let $x = false` atom.
+  "unicorn/consistent-boolean-name": "off"
 };
 const aktionTypeScriptRules = {
   // SWITCHED ON, a style choice rather than a guard: `properties` mode reports

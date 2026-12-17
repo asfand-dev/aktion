@@ -853,7 +853,7 @@ function parseStatementImpl(ctx, _topLevel) {
       case "async": {
         if (ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function") {
           ctx.consume();
-          return parseFunctionDecl(ctx);
+          return markAsync(parseFunctionDecl(ctx));
         }
         break;
       }
@@ -1230,6 +1230,10 @@ function parseEffectDep(ctx, triggers, setRateLimit) {
     line: head.line,
     column: head.column
   };
+}
+function markAsync(declaration) {
+  if (declaration.kind === "ComponentDeclaration" || declaration.kind === "ActionDeclaration") declaration.async = true;
+  return declaration;
 }
 function declarationOf(token) {
   return token.value === "let" || token.value === "const" || token.value === "var" ? { declaration: token.value } : {};
@@ -1663,6 +1667,46 @@ class ParserContext {
   tokenAt(i) {
     return this.tokens[i];
   }
+  /** Opening-parenthesis indices whose parenthesised-assignment attempt already failed. */
+  failedParenAssignments = /* @__PURE__ */ new Set();
+  brackets;
+  /**
+   * For the `(` at absolute token index `open`: whether it is closed, whether an
+   * assignment operator sits directly inside it (not in a nested bracket), and
+   * the token that follows its `)`. Built for the whole stream in one pass the
+   * first time it is asked, so every later question is O(1).
+   */
+  parenSummary(open) {
+    if (!this.brackets) {
+      const { tokens } = this;
+      const close = new Int32Array(tokens.length).fill(-1);
+      const assign = new Uint8Array(tokens.length);
+      const stack = [];
+      for (let i = 0; i < tokens.length; i += 1) {
+        const tok = tokens[i];
+        if (tok.type === "Operator" && isAssignmentOperator(tok.value)) {
+          if (stack.length > 0) assign[stack[stack.length - 1]] = 1;
+        } else if (tok.type === "Punctuation") {
+          if (tok.value === "(" || tok.value === "[" || tok.value === "{") {
+            stack.push(i);
+          } else if (tok.value === ")" || tok.value === "]" || tok.value === "}") {
+            const opener = stack.pop();
+            if (opener !== void 0) close[opener] = i;
+          }
+        }
+      }
+      this.brackets = { close, assign };
+    }
+    const closeAt = this.brackets.close[open];
+    if (closeAt === void 0 || closeAt < 0) return null;
+    return { hasDirectAssignment: this.brackets.assign[open] === 1, after: this.tokens[closeAt + 1] };
+  }
+  /** Absolute index of the next non-newline token at or after the cursor. */
+  nextTokenIndex() {
+    let i = this.index;
+    while (this.tokens[i]?.type === "Newline") i += 1;
+    return i;
+  }
   consume() {
     if (this.skipNewlines) {
       while (this.tokens[this.index]?.type === "Newline") this.index += 1;
@@ -1938,7 +1982,7 @@ function parseExportStatement(ctx) {
     stmt = parseFunctionDecl(ctx);
   } else if (next.type === "Keyword" && next.value === "async" && ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function") {
     ctx.consume();
-    stmt = parseFunctionDecl(ctx);
+    stmt = markAsync(parseFunctionDecl(ctx));
   } else if (next.type === "Keyword" && (next.value === "let" || next.value === "const" || next.value === "var")) {
     stmt = parseVarDecl(ctx);
     const more = ctx.takePending();
@@ -3213,7 +3257,39 @@ function parseLambdaBody(ctx) {
   if (ctx.peek().type === "Punctuation" && ctx.peek().value === "{") {
     return parseBlock(ctx);
   }
-  return parseAssignmentLikeExpression(ctx);
+  return parseParenthesisedAssignment(ctx) ?? parseAssignmentLikeExpression(ctx);
+}
+function parseParenthesisedAssignment(ctx) {
+  if (!(ctx.peek().type === "Punctuation" && ctx.peek().value === "(")) return null;
+  const open = ctx.nextTokenIndex();
+  if (ctx.failedParenAssignments.has(open) || !couldBeParenthesisedAssignment(ctx, open)) return null;
+  const saved = ctx.snapshot();
+  try {
+    ctx.consume();
+    const assignment = ctx.withNewlines(true, () => {
+      const value = parseAssignmentLikeExpression(ctx);
+      const isAssignment = value.kind === "BuiltinCall" && value.name === "__rui_assign__" && isAssignableTarget(value.arguments[0]);
+      if (!isAssignment || !(ctx.peek().type === "Punctuation" && ctx.peek().value === ")")) return null;
+      ctx.consume();
+      return value;
+    });
+    if (assignment) {
+      const after = ctx.peek();
+      const endsBody = after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" || after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}");
+      if (endsBody) return assignment;
+    }
+  } catch {
+  }
+  ctx.failedParenAssignments.add(open);
+  ctx.restore(saved);
+  return null;
+}
+function couldBeParenthesisedAssignment(ctx, open) {
+  const summary = ctx.parenSummary(open);
+  if (!summary?.hasDirectAssignment) return false;
+  const { after } = summary;
+  if (!after) return true;
+  return after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" || after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}");
 }
 function parseAssignmentLikeExpression(ctx) {
   const expression = parseExpression(ctx);
@@ -11008,7 +11084,7 @@ function printStatement(stmt, indent, opts) {
     }
     case "ComponentDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       opts.calls.enclosing.push(stmt.name);
       let body;
       try {
@@ -11034,7 +11110,7 @@ ${padStr}}, ${depsArray})`;
     }
     case "ActionDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       const body = printBlockBody(stmt.body, indent + 1, opts);
       return `${head}
 ${body}

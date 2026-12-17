@@ -3,7 +3,7 @@
 // Uses: Calendar (keyboard nav + event chips), CountdownTimer, $store({ persist }), $form, RelativeTime.
 $app(Column([header, body, upcoming], { gap: "lg", padding: "md" }))
 
-planner = $store({
+const planner = $store({
   persist: "events.planner",
   events: [
     { id: "v1", date: "2026-06-15", label: "Design review",   color: "#6366f1" },
@@ -16,9 +16,9 @@ planner = $store({
   remove: (s, id) => { s.events = s.events.filter(e => e.id != id) }
 })
 
-$selected = $util.formatDate($util.now(), "YYYY-MM-DD")
+let $selected = $util.formatDate($util.now(), "YYYY-MM-DD")
 
-addForm = $form({
+const addForm = $form({
   values: { label: "", color: "#6366f1" },
   rules: { label: [$util.rules.required("Name the event")] },
   onSubmit: (v) => {
@@ -27,17 +27,17 @@ addForm = $form({
   }
 })
 
-sorted = [...planner.events].sort((a, b) => a.date < b.date ? -1 : 1)
-today = $util.formatDate($util.now(), "YYYY-MM-DD")
-nextEvent = sorted.find(e => e.date >= today)
-onSelected = planner.events.filter(e => e.date == $selected)
+const sorted = [...planner.events].sort((a, b) => a.date < b.date ? -1 : 1)
+const today = $util.formatDate($util.now(), "YYYY-MM-DD")
+const nextEvent = sorted.find(e => e.date >= today)
+const onSelected = planner.events.filter(e => e.date == $selected)
 
-header = PageHeader("Event Planner", {
+const header = PageHeader("Event Planner", {
   subtitle: `${planner.events.length} events scheduled · saved locally`,
   badge: Badge(nextEvent ? `Next: ${nextEvent.label}` : "Nothing scheduled", { tone: nextEvent ? "primary" : "neutral", icon: "calendar-day" })
 })
 
-calendarCard = Card([
+const calendarCard = Card([
   SectionHeader("Calendar", { eyebrow: "MONTH VIEW", subtitle: "Click a day to select it — arrow keys work too" }),
   Calendar({
     selected: $selected,
@@ -47,7 +47,7 @@ calendarCard = Card([
   })
 ])
 
-countdownCard = Show(!!nextEvent, {
+const countdownCard = Show(!!nextEvent, {
   children: Card([
     SectionHeader("Counting down", { eyebrow: "NEXT UP" }),
     Center([Column([
@@ -58,7 +58,7 @@ countdownCard = Show(!!nextEvent, {
   ], { animate: "fade-up" })
 })
 
-dayPanel = Card([
+const dayPanel = Card([
   SectionHeader($util.formatDate($selected, "MMM D, YYYY"), { eyebrow: "SELECTED DAY", subtitle: onSelected.length == 0 ? "Free — add something below" : `${onSelected.length} event${onSelected.length == 1 ? "" : "s"}` }),
   Show(onSelected.length > 0, {
     children: Column(onSelected.map(e => Row([
@@ -73,9 +73,9 @@ dayPanel = Card([
   Button("Add to this day", { variant: "primary", icon: "calendar-plus", fullWidth: true, onClick: () => addForm.submit(), disabled: !addForm.values.label })
 ])
 
-body = Grid([calendarCard, Column([countdownCard, dayPanel], { gap: "lg" })], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
+const body = Grid([calendarCard, Column([countdownCard, dayPanel], { gap: "lg" })], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
 
-upcoming = Card([
+const upcoming = Card([
   SectionHeader("Upcoming", { eyebrow: "AGENDA" }),
   Show(sorted.filter(e => e.date >= today).length > 0, {
     fallback: EmptyState("Nothing ahead", { description: "Pick a day on the calendar and add your first event.", icon: "calendar-plus" }),

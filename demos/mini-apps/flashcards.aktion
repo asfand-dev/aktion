@@ -3,7 +3,7 @@
 // Uses: Transition flip, $store({ persist }) deck progress, Metric countUp recap, Confetti.
 $app(Column([header, stage], { gap: "lg", padding: "md" }))
 
-defaultCards = [
+const defaultCards = [
   { id: "c1", front: "HTTP 404", back: "Not Found — the server can't locate the requested resource." },
   { id: "c2", front: "HTTP 301", back: "Moved Permanently — the resource has a new canonical URL." },
   { id: "c3", front: "HTTP 429", back: "Too Many Requests — the client is being rate-limited." },
@@ -12,7 +12,7 @@ defaultCards = [
   { id: "c6", front: "HTTP 418", back: "I'm a teapot — an April Fools' classic from RFC 2324." }
 ]
 
-deck = $store({
+const deck = $store({
   persist: "flashcards.deck",
   mastered: [],
   master: (s, id) => { if (!s.mastered.includes(id)) s.mastered = [...s.mastered, id] },
@@ -20,15 +20,15 @@ deck = $store({
   resetAll: (s) => { s.mastered = [] }
 })
 
-$queue = defaultCards.map(c => c.id)
-$idx = 0
-$flipped = false
-$again = 0
-$got = 0
-$done = false
+let $queue = defaultCards.map(c => c.id)
+let $idx = 0
+let $flipped = false
+let $again = 0
+let $got = 0
+let $done = false
 
-current = defaultCards.find(c => c.id == $queue[$idx])
-progressPct = $queue.length > 0 ? Math.round(($idx / $queue.length) * 100) : 0
+const current = defaultCards.find(c => c.id == $queue[$idx])
+const progressPct = $queue.length > 0 ? Math.round(($idx / $queue.length) * 100) : 0
 
 function flip() { $flipped = !$flipped }
 
@@ -50,19 +50,19 @@ function restart(onlyMissed) {
   $done = false
 }
 
-header = PageHeader("Flashcards", {
+const header = PageHeader("Flashcards", {
   subtitle: "Tap the card to flip it, then grade yourself",
   badge: Badge(`${deck.mastered.length}/${defaultCards.length} mastered`, { tone: deck.mastered.length == defaultCards.length ? "success" : "primary", icon: "graduation-cap" }),
   actions: [Button("Reset mastery", { variant: "ghost", size: "sm", icon: "rotate-left", onClick: () => deck.resetAll() })]
 })
 
-face = (label, body, hint) => Column([
+const face = (label, body, hint) => Column([
   Eyebrow(label),
   Text(body, { variant: "title", align: "center" }),
   Text(hint, { variant: "small", tone: "muted" })
 ], { gap: "md", align: "center" })
 
-cardFace = OnClick(
+const cardFace = OnClick(
   Card([
     Center([
       Show(!$flipped, {
@@ -78,7 +78,7 @@ cardFace = OnClick(
   { onClick: flip }
 )
 
-grading = Show($flipped, {
+const grading = Show($flipped, {
   fallback: Center([Button("Flip card", { variant: "secondary", icon: "rotate", size: "lg", onClick: flip })]),
   children: Row([
     Button("Again", { variant: "danger", icon: "rotate-left", size: "lg", onClick: () => answer(false) }),
@@ -86,7 +86,7 @@ grading = Show($flipped, {
   ], { gap: "md", justify: "center" })
 })
 
-quiz = Column([
+const quiz = Column([
   Row([
     StackItem(Progress(progressPct, { max: 100, tone: "primary" }), { grow: 1 }),
     Badge(`${$idx + 1}/${$queue.length}`, { tone: "neutral" })
@@ -95,9 +95,9 @@ quiz = Column([
   grading
 ], { gap: "lg" })
 
-accuracy = ($got + $again) > 0 ? Math.round(($got / ($got + $again)) * 100) : 0
+const accuracy = ($got + $again) > 0 ? Math.round(($got / ($got + $again)) * 100) : 0
 
-recap = Card([
+const recap = Card([
   Show(accuracy == 100, { children: Confetti({ fire: true, count: 90 }) }),
   SuccessState(accuracy == 100 ? "Perfect round!" : "Session complete", {
     description: `You knew ${$got} of ${$got + $again} cards.`,
@@ -115,4 +115,4 @@ recap = Card([
   ])
 ], { animate: "zoom" })
 
-stage = $done ? recap : quiz
+const stage = $done ? recap : quiz

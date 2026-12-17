@@ -2,7 +2,7 @@
 // sortable columns, row selection with a bulk-action bar, and pagination.
 $app(Column([header, toolbar, bulk, table, footer], { gap: "md", padding: "md" }))
 
-orders = [
+const orders = [
   { id: "ORD-1042", customer: "Ada Lovelace", total: 248, status: "paid", date: "2026-06-01" },
   { id: "ORD-1043", customer: "Linus Torvalds", total: 89, status: "pending", date: "2026-06-02" },
   { id: "ORD-1044", customer: "Grace Hopper", total: 1320, status: "paid", date: "2026-06-02" },
@@ -17,41 +17,41 @@ orders = [
   { id: "ORD-1053", customer: "Vint Cerf", total: 142, status: "pending", date: "2026-06-07" }
 ]
 
-$q = ""
-$status = "all"
-$sortBy = "date"
-$sortDir = "desc"
-$page = 1
-$selected = []
-perPage = 5
+let $q = ""
+let $status = "all"
+let $sortBy = "date"
+let $sortDir = "desc"
+let $page = 1
+let $selected = []
+const perPage = 5
 
-money = n => $util.format(n, "currency", "USD")
-statusTone = s => s == "paid" ? "success" : s == "pending" ? "warning" : "danger"
+const money = n => $util.format(n, "currency", "USD")
+const statusTone = s => s == "paid" ? "success" : s == "pending" ? "warning" : "danger"
 
-filtered = orders.filter(o =>
+const filtered = orders.filter(o =>
   ($status == "all" || o.status == $status) &&
   ($q == "" || o.id.toLowerCase().includes($q.toLowerCase()) || o.customer.toLowerCase().includes($q.toLowerCase()))
 )
-sorted = $util.sort(filtered, $sortBy, $sortDir)
-totalPages = Math.max(1, Math.ceil(sorted.length / perPage))
-pageClamped = Math.min($page, totalPages)
-visible = $util.slice(sorted, (pageClamped - 1) * perPage, pageClamped * perPage)
+const sorted = $util.sort(filtered, $sortBy, $sortDir)
+const totalPages = Math.max(1, Math.ceil(sorted.length / perPage))
+const pageClamped = Math.min($page, totalPages)
+const visible = $util.slice(sorted, (pageClamped - 1) * perPage, pageClamped * perPage)
 
 function sortBy(field) {
   if ($sortBy == field) { $sortDir = $sortDir == "asc" ? "desc" : "asc" }
   else { $sortBy = field; $sortDir = "asc" }
 }
 
-sortIcon = field => $sortBy != field ? "sort" : $sortDir == "asc" ? "sort-up" : "sort-down"
+const sortIcon = field => $sortBy != field ? "sort" : $sortDir == "asc" ? "sort-up" : "sort-down"
 
 function toggleRow(id) {
   $selected = $selected.includes(id) ? $selected.filter(x => x != id) : [...$selected, id]
 }
 function clearSelection() { $selected = [] }
 
-header = PageHeader("Orders", { subtitle: `${orders.length} total · ${filtered.length} matching`, breadcrumbs: false })
+const header = PageHeader("Orders", { subtitle: `${orders.length} total · ${filtered.length} matching`, breadcrumbs: false })
 
-toolbar = Toolbar({
+const toolbar = Toolbar({
   left: [
     SearchBar("q", { placeholder: "Search id or customer…", value: $q }),
     ToggleGroup("status", { items: [
@@ -67,7 +67,7 @@ toolbar = Toolbar({
   ]
 })
 
-bulk = Show($selected.length > 0, {
+const bulk = Show($selected.length > 0, {
   children: Card([Row([
     Icon("check-double", { color: "var(--rui-color-info)" }),
     StackItem(Text(`${$selected.length} selected`, { variant: "body-heavy" }), { grow: 1 }),
@@ -76,7 +76,7 @@ bulk = Show($selected.length > 0, {
   ], { align: "center", gap: "sm" })])
 })
 
-table = Card([Table([
+const table = Card([Table([
   Col("", { values: visible.map(o => Checkbox(`sel-${o.id}`, { value: $selected.includes(o.id), onChange: () => toggleRow(o.id) })) }),
   Col("Order", { values: visible.map(o => Text(o.id, { variant: "body-heavy" })), onClick: (v, i) => $toast.show(`Open ${visible[i].id}`) }),
   Col("Customer", { values: visible.map(o => Row([Avatar(o.customer, { size: "xs" }), Text(o.customer)], { gap: "sm", align: "center" })) }),
@@ -85,7 +85,7 @@ table = Card([Table([
   Col("Total", { align: "right", values: visible.map(o => Text(money(o.total), { variant: "body-heavy" })) })
 ], { striped: true })])
 
-footer = Row([
+const footer = Row([
   Text(`Page ${pageClamped} of ${totalPages}`, { variant: "small", tone: "muted" }),
   Spacer(),
   Pagination($page, { totalPages, total: sorted.length, perPage })

@@ -2,7 +2,7 @@ import { Linter } from 'eslint';
 /**
  * Rule overrides that are properties of the Aktion LANGUAGE ITSELF, not of
  * any one consumer's app — every consumer routing `.aktion` files through
- * `aktionProcessor` (see `processor.ts`) hits the same ten false positives
+ * `aktionProcessor` (see `processor.ts`) hits the same eleven false positives
  * / grammar incompatibilities, because they all stem from this repo's own
  * grammar (`src/parser/parser.ts`) or this repo's own component/reactivity
  * idiom (`src/library`, `src/runtime`), not from anything a consumer wrote.

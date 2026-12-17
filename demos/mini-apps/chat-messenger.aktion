@@ -5,7 +5,7 @@
 // Uses: SplitView, $store({ persist }) conversations, ChatBubble thread, TypingIndicator, $effect.
 $app(Column([header, SplitView([listPane], [threadPane], { primaryWidth: "300px" })], { gap: "md", padding: "md" }))
 
-chat = $store({
+const chat = $store({
   persist: "messenger.state",
   active: "u1",
   people: [
@@ -31,12 +31,12 @@ chat = $store({
   }
 })
 
-$draft = ""
-$typing = false
+let $draft = ""
+let $typing = false
 
-active = chat.people.find(p => p.id == chat.active)
-thread = chat.threads[chat.active] ?? []
-statusTone = s => s == "online" ? "success" : s == "away" ? "warning" : "neutral"
+const active = chat.people.find(p => p.id == chat.active)
+let thread = chat.threads[chat.active] ?? []
+const statusTone = s => s == "online" ? "success" : s == "away" ? "warning" : "neutral"
 
 function send() {
   const body = $draft.trim()
@@ -52,9 +52,9 @@ function send() {
   }, 1400)
 }
 
-lastOf = id => { const t = chat.threads[id] ?? []; return t.length > 0 ? t[t.length - 1].body : "No messages yet" }
+const lastOf = id => { const t = chat.threads[id] ?? []; return t.length > 0 ? t[t.length - 1].body : "No messages yet" }
 
-header = PageHeader("Messages", {
+const header = PageHeader("Messages", {
   subtitle: `${chat.people.filter(p => p.status == "online").length} online`,
   badge: Badge("Direct messages", { tone: "primary", icon: "comments" })
 })
@@ -76,12 +76,12 @@ function personRow(p) {
   }), { onClick: () => chat.setActive(p.id) })
 }
 
-listPane = Column([
+const listPane = Column([
   SectionHeader("Conversations"),
   Column(chat.people.map(p => personRow(p)), { gap: "xs" })
 ], { gap: "sm" })
 
-threadPane = active
+const threadPane = active
   ? Card([
       Row([
         Avatar(active.name, { size: "sm", status: active.status }),

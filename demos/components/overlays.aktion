@@ -1,7 +1,7 @@
 // Overlays — 9 reusable modal, drawer, popover & menu components (per-instance state).
 $app(Column([header, Grid(demos, { columns: { base: 1, lg: 2 }, gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Overlays", { subtitle: "9 reusable overlay components", badge: Badge("Components", { tone: "primary", icon: "layer-group" }) })
+const header = PageHeader("Overlays", { subtitle: "9 reusable overlay components", badge: Badge("Components", { tone: "primary", icon: "layer-group" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — button that opens a modal dialog
@@ -65,7 +65,7 @@ function SheetButton(label, { title = "Sheet", body = "" } = {}) {
   ])
 }
 
-demos = [
+const demos = [
   Demo("DialogButton", "Opens a modal", DialogButton("Edit profile", { title: "Edit profile", body: "Update your display name and bio here." })),
   Demo("SidePanel", "Opens a side drawer", SidePanel("Filters", { title: "Filters", body: "Refine the list using these controls." })),
   Demo("InfoPopover", "Click-triggered popover", InfoPopover("What's this?", { title: "Billing cycle", content: "You're charged on the 1st of each month." })),

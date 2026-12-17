@@ -11,6 +11,12 @@ export interface Diagnostic {
     message: string;
     /** `error` when the program will not render; `warning` is reserved for the future. */
     severity: "error" | "warning";
+    /**
+     * A stable code for a warning that is documented one by one (`W201`…`W208`, the
+     * valid-JavaScript lints; see `lint-valid-javascript.ts` and `docs/errors.html#js-warnings`).
+     * Absent on parse errors, schema errors and the older lints, which are named in prose.
+     */
+    code?: string;
 }
 /**
  * Switches for the lint pass (`getLintWarnings`, `getDiagnostics`). Every lint
@@ -18,11 +24,10 @@ export interface Diagnostic {
  */
 export interface LintOptions {
     /**
-     * Also report `bare-declaration`: a top-level binding written without
-     * `let` / `const`. Default `false` — the system prompt, the agent skill and the
-     * bundled demos all teach the keyword-less `$x = 0`, so reporting it by default
-     * would put a warning on every program an LLM is told to write. The
-     * `tools/validate-aktion*.mjs` CLIs turn it on.
+     * Report `bare-declaration`: a top-level binding written without
+     * `let` / `const`. Default `true`; pass `false` to turn it off. The keyword is
+     * optional to the runtime, but without it the source is not plain JavaScript.
+     * Warning only: parsing, linking and rendering are unchanged.
      */
     bareDeclarations?: boolean;
     /**
@@ -37,6 +42,16 @@ export interface LintOptions {
      * report it too (`--no-imported-state-writes` turns it off).
      */
     importedStateWrites?: boolean;
+    /**
+     * Report the valid-JavaScript warnings `W201`–`W208`: top-level `return`, a stray
+     * `break` / `continue`, a name declared twice in one scope, `await` outside an
+     * `async` function, `delete x`, a legacy octal literal (`010`), an assignment
+     * to an optional chain (`a?.b = 1`) and a line starting with `-x` / `+x` that
+     * JavaScript would continue the previous expression with. Each is accepted by
+     * Aktion and rejected, or read differently, by JavaScript. Default `true`;
+     * pass `false` to turn them all off. Warnings only.
+     */
+    validJavaScript?: boolean;
 }
 export interface CompletionItem {
     /** Insertion text (the user types this to accept). */
@@ -96,7 +111,7 @@ export declare function getDiagnostics(source: string, library: ComponentLibrary
  *     literal right after an unterminated statement. JavaScript continues the
  *     previous expression (`f⏎(1)` is `f(1)`); Aktion ends the statement at the
  *     line break, so it is two statements.
- *   - `bare-declaration` (opt-in: `{ bareDeclarations: true }`) — a top-level
+ *   - `bare-declaration` (on by default; `{ bareDeclarations: false }` turns it off) — a top-level
  *     binding written without `let` / `const`: `export B = 1`, `export $s = 4`, or the first `y = 4` of a name. The
  *     keyword is optional to the runtime (it changes nothing about reactivity),
  *     but without it the source is not plain JavaScript, and the formatter now
@@ -108,6 +123,13 @@ export declare function getDiagnostics(source: string, library: ComponentLibrary
  *     to a `$` atom this module imports: an assignment, a compound assignment, `++`
  *     / `--`, or a write through a property (`$o.k = 1`). Warning only; see
  *     {@link lintImportedStateWrites}.
+ *   - `W201`–`W207` (on by default; `{ validJavaScript: false }` turns them off) —
+ *     constructs Aktion accepts and a JavaScript module rejects: a top-level `return`,
+ *     a `break` / `continue` outside a loop, a `let` / `const` name declared twice in a
+ *     scope, `await` outside an `async` function, `delete x`, a legacy octal literal
+ *     (`010`) and an assignment to an optional chain (`a?.b = 1`). Each warning
+ *     carries its `code`; see `lint-valid-javascript.ts`. `W208` is `continuation-line`
+ *     for a line starting with a negative number (`a⏎-1`, which JavaScript reads as `a - 1`).
  */
 export declare function getLintWarnings(source: string, library?: ComponentLibrary, options?: LintOptions): Diagnostic[];
 /**

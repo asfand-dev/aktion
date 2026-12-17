@@ -1,11 +1,11 @@
 // Selection — 11 reusable choosers, toggles and pickers (controlled via $state).
 $app(Column([header, Column(demos, { gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Selection controls", { subtitle: "11 reusable selection components", badge: Badge("Components", { tone: "primary", icon: "list-check" }) })
+const header = PageHeader("Selection controls", { subtitle: "11 reusable selection components", badge: Badge("Components", { tone: "primary", icon: "list-check" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
-opts = ["Design", "Engineering", "Marketing", "Sales", "Support"]
-toItems = arr => arr.map(o => SelectItem(o, { label: o }))
+const opts = ["Design", "Engineering", "Marketing", "Sales", "Support"]
+const toItems = arr => arr.map(o => SelectItem(o, { label: o }))
 
 // 1 — single-select dropdown
 function Dropdown(label, { options = opts, initial } = {}) {
@@ -77,7 +77,7 @@ function DateField(label, { initial = "2026-06-15" } = {}) {
   return FormControl(label || "Date", { field: DatePicker("dt", { value: d, onChange: setD }) })
 }
 
-demos = [
+const demos = [
   Demo("Dropdown", "Single-select dropdown", Dropdown("Team")),
   Demo("SearchableSelect", "Type-to-filter combobox", SearchableSelect("Country", { options: ["United States", "United Kingdom", "Germany", "Japan", "Brazil", "India"] })),
   Demo("MultiPicker", "Multi-select with chips", MultiPicker("Departments")),

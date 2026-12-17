@@ -3,19 +3,19 @@
 // Uses: SegmentedControl time controls, sx typography + states, animate, $effect("every").
 $app(Column([header, clocks, controls], { gap: "lg", padding: "md" }))
 
-controlsMap = {
+const controlsMap = {
   "Bullet 1+0":  { mins: 1, inc: 0 },
   "Blitz 3+2":   { mins: 3, inc: 2 },
   "Rapid 10+5":  { mins: 10, inc: 5 },
   "Classical 30": { mins: 30, inc: 0 }
 }
 
-$control = "Blitz 3+2"
-$whiteMs = 180000
-$blackMs = 180000
-$turn = ""
-$flagged = ""
-$moves = 0
+let $control = "Blitz 3+2"
+let $whiteMs = 180000
+let $blackMs = 180000
+let $turn = ""
+let $flagged = ""
+let $moves = 0
 
 function fmtClock(ms) {
   const total = Math.max(0, Math.ceil(ms / 1000))
@@ -61,7 +61,7 @@ function pickControl(name) {
   reset(name)
 }
 
-header = PageHeader("Chess Clock", {
+const header = PageHeader("Chess Clock", {
   subtitle: "Tap your own clock after moving — increment is added automatically",
   badge: Badge($flagged ? `${$flagged == "white" ? "White" : "Black"} flagged!` : $turn ? `${$turn == "white" ? "White" : "Black"} to move` : "Tap either side to start", {
     tone: $flagged ? "danger" : $turn ? "primary" : "neutral",
@@ -69,7 +69,7 @@ header = PageHeader("Chess Clock", {
   })
 })
 
-clockFace = (side, ms) => OnClick(
+const clockFace = (side, ms) => OnClick(
   Card([Center([Column([
     Eyebrow(side == "white" ? "WHITE" : "BLACK"),
     Text(fmtClock(ms), {
@@ -91,12 +91,12 @@ clockFace = (side, ms) => OnClick(
   { onClick: () => tap(side) }
 )
 
-clocks = Grid([
+const clocks = Grid([
   clockFace("white", $whiteMs),
   clockFace("black", $blackMs)
 ], { columns: { base: 1, sm: 2 }, gap: "lg" })
 
-controls = Card([
+const controls = Card([
   Row([
     SegmentedControl(Object.keys(controlsMap), { value: $control, onChange: pickControl }),
     Spacer(),

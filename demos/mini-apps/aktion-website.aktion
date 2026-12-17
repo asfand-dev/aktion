@@ -22,15 +22,15 @@ $theme({
 })
 
 // ---- Live demo state --------------------------------------------------------
-$plan = "pro"
-$notify = true
-$volume = 60
-$picked = "2026-06-14"
+let $plan = "pro"
+let $notify = true
+let $volume = 60
+let $picked = "2026-06-14"
 
 // ---- Code shown (and RUN) by the CodeWindows --------------------------------
 // Multi-line template literals; none of the samples contain a ${...}
 // interpolation, so the source ships verbatim into each window.
-heroCode = `$app(Column([
+const heroCode = `$app(Column([
   PageHeader("Project Atlas", {
     subtitle: "12 active · 4 at risk",
     badge: Badge("On track", { tone: "success" })
@@ -46,7 +46,7 @@ heroCode = `$app(Column([
   ])
 ], { gap: "lg" }))`
 
-reactCode = `import { useState } from "react"
+const reactCode = `import { useState } from "react"
 import "./Counter.css"
 
 export function Counter() {
@@ -64,7 +64,7 @@ export function Counter() {
 }
 /* + Counter.css + bundler + JSX build */`
 
-aktionCode = `// no imports · no CSS · no build
+const aktionCode = `// no imports · no CSS · no build
 $count = 0
 
 $app(Card([
@@ -76,7 +76,7 @@ $app(Card([
   })
 ], { sx: { gap: "md" } }))`
 
-counterCode = `$count = 0
+const counterCode = `$count = 0
 $step = 1
 function inc() { $count = $count + $step }
 function dec() { $count = $count - $step }
@@ -125,7 +125,7 @@ function meh(label) { return Row([Icon("minus", { color: "var(--rui-color-warnin
 // =============================================================================
 // Navigation
 // =============================================================================
-nav = NavBar({
+const nav = NavBar({
   brand: Brand("Aktion", { logo: "https://asfand-dev.github.io/aktion/assets/logo.png", version: "v0.12.2", href: "index.html" }),
   links: [
     Link("Docs", { href: "get-started.html" }),
@@ -145,7 +145,7 @@ nav = NavBar({
 // =============================================================================
 // Hero — Backdrop + headline + live CodeWindow (code on the left runs on the right)
 // =============================================================================
-hero = Section([
+const hero = Section([
   Backdrop({ grid: true, blobs: ["#6366f1", "#ec4899", "#22d3ee"], particles: 70, type: "network", fixed: true }),
   Column([
     Row([Badge("v0.12.2", { tone: "primary" }), Text("A new language for building user interfaces", { variant: "small", tone: "muted" })], { gap: "sm", align: "center" }),
@@ -166,7 +166,7 @@ hero = Section([
 // =============================================================================
 // Works everywhere
 // =============================================================================
-everywhere = Section([
+const everywhere = Section([
   LogoCloud([
     LogoChip("React", { icon: "brands:react" }),
     LogoChip("Vue", { icon: "brands:vuejs" }),
@@ -180,7 +180,7 @@ everywhere = Section([
 // =============================================================================
 // Stats
 // =============================================================================
-stats = Section([
+const stats = Section([
   Reveal(MetricStrip([
     Metric("272", { label: "Built-in components", countUp: true }),
     Metric("7", { label: "Production themes" }),
@@ -192,7 +192,7 @@ stats = Section([
 // =============================================================================
 // Less code — React vs Aktion, and the Aktion side actually RUNS
 // =============================================================================
-lessCode = Section([
+const lessCode = Section([
   Split(
     CodeWindow(reactCode, { file: "Counter.jsx", language: "jsx", status: Badge("React · 3 files", { tone: "danger" }) }),
     CodeWindow(aktionCode, { file: "counter.aktion", preview: true }),
@@ -216,7 +216,7 @@ lessCode = Section([
 // =============================================================================
 // Feature bento — the Bento/BentoCell components doing their own marketing
 // =============================================================================
-features = Section([
+const features = Section([
   Bento([
     BentoCell(feature("feather", "Looks like JavaScript — because it mostly is", "Aktion uses the JavaScript syntax you already know: function, for…of, template literals, arrow functions, destructuring, optional chaining. Nothing new to memorize, no JSX.", ["JS syntax", "no JSX", "no build"]), { span: "3x1" }),
     BentoCell(feature("bolt", "One reactive sigil — $state", "Declare state with $name = value, read it in your tree, write it in a function. The runtime tracks dependencies automatically at path granularity — no hooks rules, no useMemo dance.", ["$count = 0", "auto-tracked", "fine-grained"]), { span: "3x1" }),
@@ -241,7 +241,7 @@ features = Section([
 // =============================================================================
 // AI-native flow
 // =============================================================================
-aiNative = Section([
+const aiNative = Section([
   Grid([
     flowStep("robot", "1 · LLM streams", "The model emits Aktion text token by token."),
     flowStep("code", "2 · Parser commits", "Each line is parsed and applied as it lands."),
@@ -259,7 +259,7 @@ aiNative = Section([
 // =============================================================================
 // Fine-grained reactivity — the counter on the right is LIVE
 // =============================================================================
-reactivity = Section([
+const reactivity = Section([
   Split(
     Column([
       Eyebrow("Fine-grained reactivity"),
@@ -278,7 +278,7 @@ reactivity = Section([
 // =============================================================================
 // Comparison
 // =============================================================================
-comparison = Section([
+const comparison = Section([
   Reveal(Card([
     Table([
       Col("Capability", ["No build step / no JSX", "Code to ship the same UI", "Built-in i18n & router", "Components included", "Framework-agnostic", "Style isolation by default", "Built-in themes & tokens"]),
@@ -302,7 +302,7 @@ comparison = Section([
 // =============================================================================
 function save() { $toast.success("Settings saved") }
 
-showcase = Section([
+const showcase = Section([
   Grid([
     Card([
       CardHeader("Charts & stats"),
@@ -339,7 +339,7 @@ showcase = Section([
 // =============================================================================
 // Themes
 // =============================================================================
-themesStrip = Section([
+const themesStrip = Section([
   Grid([
     Swatch("Light", { background: "#ffffff", foreground: "#14102b", colors: ["#6366f1", "#10b981", "#f59e0b"] }),
     Swatch("Dark", { background: "#0e0b1c", foreground: "#f3f1ff", colors: ["#8b5cf6", "#22d3ee", "#ec4899"] }),
@@ -361,7 +361,7 @@ themesStrip = Section([
 // =============================================================================
 // Three steps for developers
 // =============================================================================
-devSteps = Section([
+const devSteps = Section([
   Split(
     Column([
       Steps([
@@ -401,7 +401,7 @@ devSteps = Section([
 // =============================================================================
 // Final CTA + footer
 // =============================================================================
-cta = Section([
+const cta = Section([
   Column([
     Display("A faster way to build UIs.", { size: "lg", align: "center" }),
     Text("Learn it in an afternoon. Ship complex, themeable, reactive interfaces in any framework — with a fraction of the code. Open source under MIT.", { variant: "large", sx: { textAlign: "center" } }),
@@ -413,7 +413,7 @@ cta = Section([
   ], { gap: "lg", align: "center" })
 ], { background: "brand", align: "center", width: "lg" })
 
-footer = Footer({
+const footer = Footer({
   brand: Brand("Aktion", { logo: "https://asfand-dev.github.io/aktion/assets/logo.png", href: "index.html" }),
   tagline: "A reactive UI language and component runtime — with JavaScript syntax — for building rich interfaces in any framework, with far less code.",
   columns: [

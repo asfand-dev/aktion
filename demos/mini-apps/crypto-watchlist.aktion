@@ -3,10 +3,10 @@
 // Uses: $query({ refetchInterval, refetchOnFocus }), Sparkline, $util.currency, sx hover, animate.
 $app(Column([header, view], { gap: "lg", padding: "md" }))
 
-coinIds = "bitcoin,ethereum,solana,cardano,dogecoin,polkadot"
+const coinIds = "bitcoin,ethereum,solana,cardano,dogecoin,polkadot"
 
 // Polls CoinGecko every 60s, refetches when you return to the tab or come back online.
-$market = $query({
+let $market = $query({
   url: `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${coinIds}&sparkline=true&price_change_percentage=24h`,
   key: "crypto-market",
   refetchInterval: 60000,
@@ -14,16 +14,16 @@ $market = $query({
   refetchOnReconnect: true
 })
 
-money = n => n >= 1 ? $util.currency(n, "USD") : `$${n}`
-trendTone = chg => chg >= 0 ? "success" : "danger"
+const money = n => n >= 1 ? $util.currency(n, "USD") : `$${n}`
+const trendTone = chg => chg >= 0 ? "success" : "danger"
 
-header = PageHeader("Crypto Watchlist", {
+const header = PageHeader("Crypto Watchlist", {
   subtitle: "CoinGecko market data · auto-refreshes every minute",
   badge: Badge($market.loading ? "Refreshing…" : "Live", { tone: $market.loading ? "warning" : "success", icon: "satellite-dish" }),
   actions: [Button("Refresh now", { variant: "secondary", size: "sm", icon: "rotate-right", onClick: () => $market.refetch() })]
 })
 
-coinRow = (c, i) => Card([
+const coinRow = (c, i) => Card([
   Row([
     Image(c.image, { alt: c.name, sx: { w: "36px", h: "36px" } }),
     StackItem(Column([
@@ -50,9 +50,9 @@ coinRow = (c, i) => Card([
   sx: { states: { hover: { translateY: "-2px", shadow: "lg" } } }
 })
 
-board = Grid(($market.data ?? []).map((c, i) => coinRow(c, i)), { columns: { base: 1, md: 2, lg: 3 }, gap: "lg" })
+const board = Grid(($market.data ?? []).map((c, i) => coinRow(c, i)), { columns: { base: 1, md: 2, lg: 3 }, gap: "lg" })
 
-summary = Show(!!$market.data, {
+const summary = Show(!!$market.data, {
   children: Card([
     SectionHeader("Market snapshot", { eyebrow: "TOTALS" }),
     MetricStrip([
@@ -63,7 +63,7 @@ summary = Show(!!$market.data, {
   ])
 })
 
-view = Async($market, {
+const view = Async($market, {
   loading: LoadingState("Fetching prices…", { description: "Talking to CoinGecko" }),
   error: ErrorState("Couldn't load market data", { description: "CoinGecko may be rate-limiting — try again shortly.", actions: [Button("Retry", { onClick: () => $market.refetch(), variant: "primary", icon: "rotate-right" })] }),
   data: Column([summary, board], { gap: "lg" })

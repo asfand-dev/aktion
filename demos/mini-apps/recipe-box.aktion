@@ -3,7 +3,7 @@
 // Uses: $store({ persist }), $form with rules, Sheet detail view, sx hover states, animate.
 $app(Column([header, toolbar, gallery, detailSheet, addModal], { gap: "lg", padding: "md" }))
 
-box = $store({
+const box = $store({
   persist: "recipes.box",
   recipes: [
     { id: "r1", name: "Weeknight ramen", time: 25, servings: 2, tags: ["Dinner", "Quick"], fav: true,
@@ -20,13 +20,13 @@ box = $store({
   remove:    (s, id) => { s.recipes = s.recipes.filter(r => r.id != id) }
 })
 
-allTags = ["Breakfast", "Dinner", "Dessert", "Quick", "Healthy"]
-$q = ""
-$tag = "all"
-$openId = ""
-$addOpen = false
+const allTags = ["Breakfast", "Dinner", "Dessert", "Quick", "Healthy"]
+let $q = ""
+let $tag = "all"
+let $openId = ""
+let $addOpen = false
 
-addForm = $form({
+const addForm = $form({
   values: { name: "", time: 20, servings: 2, tag: "Dinner", ingredients: "", steps: "" },
   rules: {
     name:        [$util.rules.required("Name the dish"), $util.rules.minLength(3)],
@@ -40,24 +40,24 @@ addForm = $form({
   }
 })
 
-visible = box.recipes.filter(r =>
+const visible = box.recipes.filter(r =>
   ($tag == "all" || r.tags.includes($tag)) &&
   (!$q || r.name.toLowerCase().includes($q.toLowerCase()))
 )
-current = box.recipes.find(r => r.id == $openId)
+const current = box.recipes.find(r => r.id == $openId)
 
-header = PageHeader("Recipe Box", {
+const header = PageHeader("Recipe Box", {
   subtitle: `${box.recipes.length} recipes · ${box.recipes.filter(r => r.fav).length} favourites · saved locally`,
   badge: Badge("Personal collection", { tone: "primary", icon: "utensils" }),
   actions: [Button("Add recipe", { variant: "primary", icon: "plus", onClick: () => { addForm.reset(); $addOpen = true } })]
 })
 
-toolbar = Row([
+const toolbar = Row([
   StackItem(SearchBar("q", { placeholder: "Search recipes…", value: $q }), { grow: 1 }),
   SegmentedControl(["all", ...allTags], { value: $tag, onChange: (t) => { $tag = t } })
 ], { gap: "md", align: "center", wrap: true })
 
-recipeCard = (r, i) => Card([
+const recipeCard = (r, i) => Card([
   Row([
     StackItem(Text(r.name, { variant: "large-heavy" }), { grow: 1 }),
     IconButton(r.fav ? "heart" : "heart-crack", { label: "Toggle favourite", variant: r.fav ? "primary" : "ghost", size: "sm", onClick: () => box.toggleFav(r.id) })
@@ -74,12 +74,12 @@ recipeCard = (r, i) => Card([
   sx: { states: { hover: { translateY: "-3px", shadow: "lg" } } }
 })
 
-gallery = Show(visible.length > 0, {
+const gallery = Show(visible.length > 0, {
   fallback: EmptyState("Nothing matches", { description: "Try another search or tag — or add the recipe you're craving.", icon: "plate-wheat" }),
   children: Grid(visible.map((r, i) => recipeCard(r, i)), { columns: { base: 1, sm: 2, lg: 4 }, gap: "lg" })
 })
 
-detailBody = current
+const detailBody = current
   ? Column([
       Row([
         Badge(`${current.time} min`, { tone: "info", icon: "clock" }),
@@ -101,14 +101,14 @@ detailBody = current
     ], { gap: "md" })
   : Text("", { variant: "small" })
 
-detailSheet = Sheet([detailBody], {
+const detailSheet = Sheet([detailBody], {
   open: !!current,
   side: "right",
   title: current ? current.name : "Recipe",
   onClose: () => { $openId = "" }
 })
 
-addModal = Modal("Add a recipe", {
+const addModal = Modal("Add a recipe", {
   open: $addOpen,
   closeOnBackdrop: true,
   onClose: () => { $addOpen = false },

@@ -4,20 +4,20 @@
 // Uses: $store({ persist }) for best score, $effect timer, Grid board, Confetti.
 $app(Column([header, stats, board, footer], { gap: "lg", padding: "md" }))
 
-icons = ["rocket", "heart", "star", "bolt", "ghost", "crown", "anchor", "bell"]
+const icons = ["rocket", "heart", "star", "bolt", "ghost", "crown", "anchor", "bell"]
 
-best = $store({
+const best = $store({
   persist: "memory.best",
   moves: 0,
   setBest: (s, m) => { if (s.moves == 0 || m < s.moves) s.moves = m }
 })
 
-$cards = []     // [{ id, icon, flipped, matched }]
-$picked = []    // ids currently face-up
-$moves = 0
-$elapsed = 0
-$running = false
-$won = false
+let $cards = []     // [{ id, icon, flipped, matched }]
+let $picked = []    // ids currently face-up
+let $moves = 0
+let $elapsed = 0
+let $running = false
+let $won = false
 
 function shuffle(arr) {
   const a = [...arr]
@@ -66,16 +66,16 @@ $effect(() => { if ($running) $elapsed = $elapsed + 1 }, ["every(1000)"])
 // seed the first board on mount
 $effect(() => { if ($cards.length == 0) newGame() }, ["mount"])
 
-matched = $cards.filter(c => c.matched).length / 2
-fmtTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+const matched = $cards.filter(c => c.matched).length / 2
+const fmtTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
 
-header = PageHeader("Memory Match", {
+const header = PageHeader("Memory Match", {
   subtitle: "Find all eight pairs in as few moves as you can",
   badge: best.moves > 0 ? Badge(`Best: ${best.moves} moves`, { tone: "success", icon: "trophy" }) : Badge("No record yet", { tone: "neutral" }),
   actions: [Button("New game", { variant: "primary", icon: "rotate-right", size: "sm", onClick: newGame })]
 })
 
-stats = Stats([
+const stats = Stats([
   StatCard("Moves", { value: String($moves), icon: "hand-pointer", tone: "primary" }),
   StatCard("Pairs found", { value: `${matched} / 8`, icon: "clone", tone: "info" }),
   StatCard("Time", { value: fmtTime($elapsed), icon: "stopwatch", tone: "warning" })
@@ -101,10 +101,10 @@ function tileCard(card) {
   })
 }
 
-board = Card([
+const board = Card([
   Show($won, { children: Banner("You won!", { message: `Solved in ${$moves} moves and ${fmtTime($elapsed)}.`, tone: "success", icon: "party-horn" }) }),
   Grid($cards.map(c => tileCard(c)), { columns: 4, gap: "sm" }),
   Show($won, { children: Confetti({ fire: true, count: 90, key: $moves }) })
 ])
 
-footer = Center([Text("Tip: pairs you've matched stay face-up in green.", { variant: "small", tone: "muted" })])
+const footer = Center([Text("Tip: pairs you've matched stay face-up in green.", { variant: "small", tone: "muted" })])

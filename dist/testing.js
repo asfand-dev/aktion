@@ -861,7 +861,7 @@ function parseStatementImpl(ctx, _topLevel) {
       case "async": {
         if (ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function") {
           ctx.consume();
-          return parseFunctionDecl(ctx);
+          return markAsync(parseFunctionDecl(ctx));
         }
         break;
       }
@@ -1239,6 +1239,10 @@ function parseEffectDep(ctx, triggers, setRateLimit) {
     column: head.column
   };
 }
+function markAsync(declaration) {
+  if (declaration.kind === "ComponentDeclaration" || declaration.kind === "ActionDeclaration") declaration.async = true;
+  return declaration;
+}
 function declarationOf(token) {
   return token.value === "let" || token.value === "const" || token.value === "var" ? { declaration: token.value } : {};
 }
@@ -1600,6 +1604,9 @@ class ParserContext {
      * tracked per-index rather than via a single monotonic cursor.
      */
     __publicField(this, "consumedComments", /* @__PURE__ */ new Set());
+    /** Opening-parenthesis indices whose parenthesised-assignment attempt already failed. */
+    __publicField(this, "failedParenAssignments", /* @__PURE__ */ new Set());
+    __publicField(this, "brackets");
     this.tokens = tokens;
     this.comments = comments;
     this.softNewlines = softNewlines;
@@ -1670,6 +1677,43 @@ class ParserContext {
   /** Token at absolute index `i`, or `undefined` outside the stream. */
   tokenAt(i) {
     return this.tokens[i];
+  }
+  /**
+   * For the `(` at absolute token index `open`: whether it is closed, whether an
+   * assignment operator sits directly inside it (not in a nested bracket), and
+   * the token that follows its `)`. Built for the whole stream in one pass the
+   * first time it is asked, so every later question is O(1).
+   */
+  parenSummary(open) {
+    if (!this.brackets) {
+      const { tokens } = this;
+      const close = new Int32Array(tokens.length).fill(-1);
+      const assign = new Uint8Array(tokens.length);
+      const stack = [];
+      for (let i = 0; i < tokens.length; i += 1) {
+        const tok = tokens[i];
+        if (tok.type === "Operator" && isAssignmentOperator(tok.value)) {
+          if (stack.length > 0) assign[stack[stack.length - 1]] = 1;
+        } else if (tok.type === "Punctuation") {
+          if (tok.value === "(" || tok.value === "[" || tok.value === "{") {
+            stack.push(i);
+          } else if (tok.value === ")" || tok.value === "]" || tok.value === "}") {
+            const opener = stack.pop();
+            if (opener !== void 0) close[opener] = i;
+          }
+        }
+      }
+      this.brackets = { close, assign };
+    }
+    const closeAt = this.brackets.close[open];
+    if (closeAt === void 0 || closeAt < 0) return null;
+    return { hasDirectAssignment: this.brackets.assign[open] === 1, after: this.tokens[closeAt + 1] };
+  }
+  /** Absolute index of the next non-newline token at or after the cursor. */
+  nextTokenIndex() {
+    let i = this.index;
+    while (this.tokens[i]?.type === "Newline") i += 1;
+    return i;
   }
   consume() {
     if (this.skipNewlines) {
@@ -1946,7 +1990,7 @@ function parseExportStatement(ctx) {
     stmt = parseFunctionDecl(ctx);
   } else if (next.type === "Keyword" && next.value === "async" && ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function") {
     ctx.consume();
-    stmt = parseFunctionDecl(ctx);
+    stmt = markAsync(parseFunctionDecl(ctx));
   } else if (next.type === "Keyword" && (next.value === "let" || next.value === "const" || next.value === "var")) {
     stmt = parseVarDecl(ctx);
     const more = ctx.takePending();
@@ -3221,7 +3265,39 @@ function parseLambdaBody(ctx) {
   if (ctx.peek().type === "Punctuation" && ctx.peek().value === "{") {
     return parseBlock(ctx);
   }
-  return parseAssignmentLikeExpression(ctx);
+  return parseParenthesisedAssignment(ctx) ?? parseAssignmentLikeExpression(ctx);
+}
+function parseParenthesisedAssignment(ctx) {
+  if (!(ctx.peek().type === "Punctuation" && ctx.peek().value === "(")) return null;
+  const open = ctx.nextTokenIndex();
+  if (ctx.failedParenAssignments.has(open) || !couldBeParenthesisedAssignment(ctx, open)) return null;
+  const saved = ctx.snapshot();
+  try {
+    ctx.consume();
+    const assignment = ctx.withNewlines(true, () => {
+      const value = parseAssignmentLikeExpression(ctx);
+      const isAssignment = value.kind === "BuiltinCall" && value.name === "__rui_assign__" && isAssignableTarget(value.arguments[0]);
+      if (!isAssignment || !(ctx.peek().type === "Punctuation" && ctx.peek().value === ")")) return null;
+      ctx.consume();
+      return value;
+    });
+    if (assignment) {
+      const after = ctx.peek();
+      const endsBody = after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" || after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}");
+      if (endsBody) return assignment;
+    }
+  } catch {
+  }
+  ctx.failedParenAssignments.add(open);
+  ctx.restore(saved);
+  return null;
+}
+function couldBeParenthesisedAssignment(ctx, open) {
+  const summary = ctx.parenSummary(open);
+  if (!summary?.hasDirectAssignment) return false;
+  const { after } = summary;
+  if (!after) return true;
+  return after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" || after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}");
 }
 function parseAssignmentLikeExpression(ctx) {
   const expression = parseExpression(ctx);
@@ -8713,7 +8789,7 @@ function printStatement(stmt, indent, opts) {
     }
     case "ComponentDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       opts.calls.enclosing.push(stmt.name);
       let body;
       try {
@@ -8739,7 +8815,7 @@ ${padStr}}, ${depsArray})`;
     }
     case "ActionDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       const body = printBlockBody(stmt.body, indent + 1, opts);
       return `${head}
 ${body}
@@ -56013,17 +56089,17 @@ function fullCheatSheet() {
 
 \`\`\`
 $app(Column([header, list]))                      // UI root — EXACTLY ONE per program, first line
-$count = 0                                        // reactive atom (the $ sigil is what makes it reactive)
-label = "Total"                                   // plain binding, evaluated once
+let $count = 0                                        // reactive atom (the $ sigil is what makes it reactive)
+const label = "Total"                                   // plain binding, evaluated once
 function Card2(t) { return Card([Text(t)]) }      // returns a tree → renders where called
 function save() { $count += 1 }                   // no return → runs for side effects
 $effect(() => { … }, [$count])                    // deps: $atoms and "mount"/"unmount"/"every(N)"/"debounce(N)"/"throttle(N)" ONLY
-$rows = $http({ url: "https://…" })               // bag: .data .loading .error .status .refetch() .onDone
-$me   = $query({ url: "…", key: "me", ttl: 5000 }) // cached + deduplicated read
-$save = $mutation({ url: "…", method: "POST" })   // deferred write — fires on .mutate(overrides?)
-cart  = $store({ items: [], add: (s, x) => { s.items = [...s.items, x] }, persist: "cart", history: true })
+let $rows = $http({ url: "https://…" })               // bag: .data .loading .error .status .refetch() .onDone
+let $me   = $query({ url: "…", key: "me", ttl: 5000 }) // cached + deduplicated read
+let $save = $mutation({ url: "…", method: "POST" })   // deferred write — fires on .mutate(overrides?)
+const cart  = $store({ items: [], add: (s, x) => { s.items = [...s.items, x] }, persist: "cart", history: true })
 form  = $form({ values: { email: "" }, rules: { email: [$util.rules.required()] }, onSubmit: (v) => … })
-pages = $router({ "/": Home(), "/o/:id": Detail(params.id), default: NotFound() })
+const pages = $router({ "/": Home(), "/o/:id": Detail(params.id), default: NotFound() })
 $theme({ colors: { primary: "#0969da" }, radius: { button: "6px" } })   // before $app(...)
 Async($rows, { loading: …, error: …, empty: …, data: … })               // all four states
 Show($cond, { children: A(), fallback: B() })                            // sugar over if/else
@@ -56107,8 +56183,8 @@ A program is a flat list of \`name = expression\` statements, one per line (newl
 
 \`\`\`
 $app(Column([header, kpis, table]))      // UI root — always first
-header  = PageHeader("Sales", { subtitle: "Q4 2026" })
-$count  = 0                              // reactive atom — the '$' prefix is the contract
+const header  = PageHeader("Sales", { subtitle: "Q4 2026" })
+let $count  = 0                              // reactive atom — the '$' prefix is the contract
 function Counter(label) { return Text(\`\${label}: \${$count}\`) }   // component (returns a tree)
 function inc() { $count += 1 }           // action (no return — runs for side effects)
 $effect(() => $console.log($count), [$count])                     // declarative side effect
@@ -56116,7 +56192,7 @@ $effect(() => $console.log($count), [$count])                     // declarative
 
 ### Three kinds of name
 - \`name = value\` — plain binding, captured once (not reactive).
-- \`$name = value\` — reactive atom: reading subscribes, writing notifies.
+- \`let $name = value\` — reactive atom: reading subscribes, writing notifies.
 - \`function name(...)\` — declares a component AND an action of that name. First-letter case does not decide whether it renders (declare \`SaveOrder\` or \`saveOrder\`), but names are case-sensitive, so call it exactly as declared; only a PascalCase component gets per-instance state and memoized re-rendering; arrow bindings (\`row = item => Row(...)\`) render the same either way.
 
 ### Two rules, broken constantly — always check
@@ -56159,12 +56235,12 @@ There is no single required shape — compose however the content suggests, and 
 
 ### In expressions (right of \`=\`) — value-producing JS only
 \`\`\`
-banner = $error ? Banner($error, { tone: "danger" }) : null     // ternary
-rows   = $todos.filter(t => !t.done).map(t => TodoRow(t))        // map / filter / reduce
-total  = $cart.reduce((sum, i) => sum + i.price, 0)
-merged = { ...$base, status: "done" }                           // spread / destructuring
-name   = $user?.profile?.name ?? "Guest"                        // optional chain / nullish
-title  = \`\${rows.length} \${$util.plural(rows.length, "result", "results")}\`   // template literal
+const banner = $error ? Banner($error, { tone: "danger" }) : null     // ternary
+const rows   = $todos.filter(t => !t.done).map(t => TodoRow(t))        // map / filter / reduce
+const total  = $cart.reduce((sum, i) => sum + i.price, 0)
+const merged = { ...$base, status: "done" }                           // spread / destructuring
+const name   = $user?.profile?.name ?? "Guest"                        // optional chain / nullish
+const title  = \`\${rows.length} \${$util.plural(rows.length, "result", "results")}\`   // template literal
 \`\`\`
 \`if\` / \`switch\` / \`for\` / \`while\` / \`try\` are statements — they can't sit on the right of \`=\`. Use a ternary, an array method, or wrap them in a function and call it.
 
@@ -56192,8 +56268,8 @@ function fullReactiveState() {
 The \`$\` sigil is the only thing that makes a binding reactive; \`let\`/\`const\`/\`var\` are optional and don't affect reactivity.
 
 \`\`\`
-$count = 0
-$user  = { name: "Ada", role: "Engineer" }
+let $count = 0
+let $user  = { name: "Ada", role: "Engineer" }
 \`\`\`
 
 - **Read** \`$name\` anywhere — it auto-subscribes whoever reads it (component, derived value, effect).
@@ -56227,8 +56303,8 @@ function Counter() {
 Pass a \`$variable\` (or member chain — \`value: $form.email\`) as the value prop of any input/select/checkbox/switch/slider and the runtime wires the change handler automatically; add \`onChange: v => ...\` for an extra side effect.
 
 \`\`\`
-$draft = ""
-field  = Input("draft", { value: $draft })
+let $draft = ""
+const field  = Input("draft", { value: $draft })
 \`\`\`
 
 ### Computed values
@@ -56238,7 +56314,7 @@ No separate "computed" tier — just compute. Every \`$\` reference in an expres
 For app-wide state without prop-drilling, declare a store. Non-function entries are reactive state; function entries are methods that receive the store handle \`s\` first. Read \`store.field\` (fine-grained) and call \`store.method(args)\`.
 
 \`\`\`
-cart = $store({
+const cart = $store({
   items: [],
   total: (s) => $util.sum(s.items.map(i => i.price)),   // → cart.total()
   add:   (s, item) => { s.items = [...s.items, item] }, // → cart.add(item)
@@ -56251,7 +56327,7 @@ Use a store for shared state; use a component's local \`$state\` / \`$name\` for
 Add \`persist: "key"\` to mirror the store's data to \`localStorage\` (or \`persistIn: "session"\` for \`sessionStorage\`): declared fields hydrate from the saved snapshot on first render and every change writes back. \`persist\` / \`persistIn\` are config, not state fields.
 
 \`\`\`
-prefs = $store({
+const prefs = $store({
   persist: "user-prefs",          // restored on reload, saved on every change
   theme: "system",
   setTheme: (s, t) => { s.theme = t },
@@ -56261,12 +56337,12 @@ prefs = $store({
 Add \`history: true\` (or \`history: 50\` for a depth cap) for **undo/redo**: the store gains \`store.undo()\` / \`store.redo()\` / \`store.clearHistory()\` methods and reactive \`store.canUndo\` / \`store.canRedo\` flags (wire them to button \`disabled\`). Each user mutation records a snapshot; a fresh edit after undo clears the redo branch.
 
 \`\`\`
-doc = $store({
+const doc = $store({
   history: true,
   title: "", body: "",
   setTitle: (s, t) => { s.title = t },
 })
-undoBtn = Button("Undo", { onClick: () => doc.undo(), disabled: !doc.canUndo })
+const undoBtn = Button("Undo", { onClick: () => doc.undo(), disabled: !doc.canUndo })
 \`\`\``;
 }
 function fullComponentsAndActions() {
@@ -56307,8 +56383,8 @@ function addTodo(text) {
     if (text == "") throw new Error("empty")                // → rolls $todos back
   })
 }
-saveBtn  = Button("Save",  { onClick: save })
-resetBtn = Button("Reset", { onClick: () => { $count = 0; $message = "" } })
+const saveBtn  = Button("Save",  { onClick: save })
+const resetBtn = Button("Reset", { onClick: () => { $count = 0; $message = "" } })
 \`\`\`
 
 ### \`$emit("name", { detail })\`
@@ -56362,7 +56438,7 @@ function fullHttp() {
 \`$http({ ... })\` is the only HTTP primitive. Each call is self-contained: pass an absolute \`url\`, optional \`method\` (default \`GET\`), \`query\` (serialised into the URL), \`headers\`, \`body\` (JSON-encoded automatically), and any \`fetch\` option. No host-wide defaults.
 
 \`\`\`
-$orders = $http({ url: \`https://api.example.com/users/\${$userId}/orders\`, query: { limit: 5 } })
+let $orders = $http({ url: \`https://api.example.com/users/\${$userId}/orders\`, query: { limit: 5 } })
 \`\`\`
 
 It fires once when the binding mounts and exposes a reactive bag:
@@ -56383,7 +56459,7 @@ function saveOrder(payload) {
 
 Branch on resource state with \`Async\`:
 \`\`\`
-view = Async($orders, {
+const view = Async($orders, {
   loading: LoadingState("Loading orders…"),
   error:   ErrorState("Couldn't fetch orders"),
   empty:   EmptyState("No orders yet"),
@@ -56396,7 +56472,7 @@ Same config shape as \`$http\`, for two common needs:
 - \`$query({ url, key?, ttl?, refetchInterval?, refetchOnFocus?, refetchOnReconnect? })\` — a **cached, deduplicated** read. Identical queries (same \`key\`, or same method+url+query+body) share one in-flight request and one cached bag, so calling it from several components fetches once. Pass \`ttl\` (ms) to auto-refetch stale data, \`refetchInterval\` (ms) to poll a live dashboard, and \`refetchOnFocus\` / \`refetchOnReconnect\` to refresh on tab focus / network reconnect. Same bag as \`$http\` (\`.data\`/\`.loading\`/\`.error\`/\`.refetch()\`).
 - \`$mutation({ url, method? })\` — a **deferred** write that fires only when you call \`.mutate(overrides?)\`, not on render (method defaults to \`POST\`). Assign it to an atom, then trigger it from a handler:
 \`\`\`
-$save = $mutation({ url: "https://api.example.com/orders" })
+let $save = $mutation({ url: "https://api.example.com/orders" })
 $save.onDone = () => $orders.refetch()
 ...
 Button("Save", { onClick: () => $save.mutate({ body: { item: $item } }) })
@@ -56410,16 +56486,16 @@ Button("Save", { onClick: () => $save.mutate({ body: { item: $item } }) })
 **GraphQL (VI.6):** add \`gql\` (+ optional \`variables\`) to any \`$http\`/\`$query\`/\`$mutation\`: it POSTs \`{ query, variables }\` and \`.data\` is the unwrapped GraphQL \`data\` (a GraphQL \`errors\` array surfaces through \`.error\`).
 
 \`\`\`
-$repos = $query({ url: "/graphql", gql: "query($n:Int){ repos(first:$n){ name } }", variables: { n: 10 } })
+let $repos = $query({ url: "/graphql", gql: "query($n:Int){ repos(first:$n){ name } }", variables: { n: 10 } })
 \`\`\`
 
 ### Realtime — \`$socket({...})\` and \`$sse({...})\` (VI.3)
 - \`$socket({ url, protocols?, bufferSize?, onMessage?, reconnect? })\` — a reactive WebSocket. Read \`.status\` (\`"connecting"|"open"|"closed"\`), \`.connected\`, \`.last\`, \`.messages\` (re-render on change); \`.send(data)\` (objects auto-JSON; messages sent while connecting queue and flush on open); \`.close()\` (stops for good). \`reconnect: true\` (or a max-attempt number) retries dropped connections with exponential backoff — \`.attempts\` counts the current streak.
 - \`$sse({ url, event?, withCredentials?, bufferSize? })\` — a reactive Server-Sent Events stream with the same \`.status\`/\`.connected\`/\`.last\`/\`.messages\`/\`.close()\` surface (EventSource reconnects natively). Both tear down automatically on the next program.
 \`\`\`
-$chat = $socket({ url: "wss://example.com/room/42" })
-send = () => { $chat.send({ text: $draft }); $draft = "" }
-feed = Column(map($chat.messages, m => Bubble(m.text)))
+let $chat = $socket({ url: "wss://example.com/room/42" })
+const send = () => { $chat.send({ text: $draft }); $draft = "" }
+const feed = Column(map($chat.messages, m => Bubble(m.text)))
 \`\`\``;
 }
 function fullRouting() {
@@ -56428,13 +56504,13 @@ function fullRouting() {
 \`$router({ ... })\` is a plain function call — assign it and drop the result into your page shell.
 
 \`\`\`
-pages = $router({
+const pages = $router({
   "/":           Dashboard(),
   "/orders/:id": OrderDetail({ id: params.id }),
   "/docs/*":     Docs({ rest: params._ }),
   default:       NotFound()
 })
-nav = Sidebar([SidebarSection("Main", [SidebarItem("Dashboard", { to: "/", icon: "gauge" }), SidebarItem("Orders", { to: "/orders", icon: "receipt", badge: "12" })])], { brand: "Acme", tagline: "Ops console" })
+const nav = Sidebar([SidebarSection("Main", [SidebarItem("Dashboard", { to: "/", icon: "gauge" }), SidebarItem("Orders", { to: "/orders", icon: "receipt", badge: "12" })])], { brand: "Acme", tagline: "Ops console" })
 $app(AppShell(nav, pages))             // app/dashboard shell — Sidebar is a real component, build it
 \`\`\`
 
@@ -56446,7 +56522,7 @@ $app(AppShell(nav, pages))             // app/dashboard shell — Sidebar is a r
 - **Scroll restoration** (IV.5): set \`scroll-restoration="auto"\` on \`<aktion-app>\` to restore scroll on back/forward and jump to top on a fresh navigation (\`"top"\` always jumps to top).
 - **Nested / layout routes** (IV.1): an arm whose value is \`{ layout, routes }\` matches as a path PREFIX and slots the matched child into the \`outlet\` identifier — so a shell (sidebar/topbar) stays mounted while only the inner page swaps. Child route keys are matched against the remaining path; \`params\` merges parent + child captures.
 \`\`\`
-pages = $router({
+const pages = $router({
   "/app": {
     layout: AppShell(nav, outlet),               // \`outlet\` = the matched child; \`nav\` from above
     routes: {
@@ -56463,7 +56539,7 @@ pages = $router({
 \`\`\`
 $util.onNavigate(({ to }) => $isLoggedIn || to === "/login" ? true : "/login")   // auth gate
 function selectTab(name) { $util.url.setQuery("tab", name) }                       // shareable tab
-activeTab = $util.url.query.tab ?? "overview"
+const activeTab = $util.url.query.tab ?? "overview"
 \`\`\``;
 }
 function fullGlobals() {
@@ -56474,7 +56550,7 @@ Five reserved namespaces, always in scope, no imports. **All five carry the \`$\
 \`$storage.set/get/remove/clear\` target localStorage; the same four methods also exist on \`$storage.local\`, \`$storage.session\` and \`$storage.cookies\`.
 
 \`\`\`
-$storage.set("name", "John");  $name = $storage.get("name");  $storage.remove("name")
+$storage.set("name", "John");  let $name = $storage.get("name");  $storage.remove("name")
 $storage.session.set("draft", $draft)
 $storage.cookies.set("user", "John", { expires: 7, path: "/" })
 $console.log("Hello", $user)
@@ -56484,7 +56560,7 @@ Non-string values JSON-roundtrip; missing keys return \`null\`. Beyond these, ev
 
 \`\`\`
 function copyLink() { navigator.clipboard.writeText(window.location.href); $toast.show("Copied", { tone: "success" }) }
-id = crypto.randomUUID()
+const id = crypto.randomUUID()
 \`\`\`
 
 ### \`$toast\` — imperative notifications
@@ -56539,7 +56615,7 @@ For a library that owns its own DOM (chart, map, editor, payment element, captch
 - \`$dom\` — managed observers, auto-disposed on replan: \`$dom.onResize(node, cb)\`, \`$dom.onIntersect(node, cb, opts?)\`, \`$dom.onMutation(node, cb, opts?)\`, and one-shot \`$dom.measure(node)\` → \`{ rect, scroll, viewport }\`. Pair with an \`OnMount\` / \`Mount\` node ref.
 
 \`\`\`
-$chartjs = $script({ src: "https://cdn.jsdelivr.net/npm/chart.js", global: "Chart" })
+let $chartjs = $script({ src: "https://cdn.jsdelivr.net/npm/chart.js", global: "Chart" })
 function SalesChart() {
   if (!$chartjs.ready) return Skeleton({ sx: { h: "320px" } })
   return Mount({
@@ -56614,7 +56690,7 @@ const { t, setCurrentLanguage } = $i18n({
   defaultLanguage: "en", currentLanguage: $lang,
   translations: { greeting: { en: "Hello, {name}!", fr: "Bonjour, {name}!" } }
 })
-welcome = Text(t("greeting", { name: $user.name }))
+const welcome = Text(t("greeting", { name: $user.name }))
 \`\`\`
 \`t(key, vars?)\` resolves \`translations[key][currentLanguage]\`, falling back to the default language then the bare key; \`{name}\` placeholders interpolate. Drive \`currentLanguage\` from a reactive atom for live switching. ICU plural and select forms are supported: \`{ n, plural, =0{No items} one{1 item} other{# items} }\`.
 
@@ -56675,8 +56751,8 @@ Pure helpers (no side effects), available in every expression, action, effect, a
 - **Reactive env getters**: \`$util.scroll\`, \`$util.viewport\`, \`$util.breakpoint\`, \`$util.media\`, \`$util.mouse\`, \`$util.url\` (listeners attach lazily on first read, re-render on change).
 
 \`\`\`
-sorted  = $util.sort($users.filter(u => u.team === $team), "joinedAt", "desc")
-summary = \`\${rows.length} \${$util.plural(rows.length, "order", "orders")} · \${$util.format($util.sum(rows.amount), "currency")}\`
+const sorted  = $util.sort($users.filter(u => u.team === $team), "joinedAt", "desc")
+const summary = \`\${rows.length} \${$util.plural(rows.length, "order", "orders")} · \${$util.format($util.sum(rows.amount), "currency")}\`
 \`\`\`
 
 ## \`$util.style\`, \`$util.rules\` and \`$util.derived\` — styling, validation & computed helpers
@@ -56686,8 +56762,8 @@ summary = \`\${rows.length} \${$util.plural(rows.length, "order", "orders")} · 
 - **\`$util.derived(fn)\`** — a computed value: \`total = $util.derived(() => $util.sum($cart.map(i => i.price)))\` recomputes reactively from the atoms \`fn\` reads.
 
 \`\`\`
-$email = ""
-error = $util.rules.validate($email, [$util.rules.required(), $util.rules.email()])
+let $email = ""
+const error = $util.rules.validate($email, [$util.rules.required(), $util.rules.email()])
 Input("email", { value: $email, error: error })
 \`\`\`
 
@@ -56700,7 +56776,7 @@ For anything beyond one or two fields, reach for \`$form\` instead of wiring ato
 - \`form.submit()\` (alias \`form.handleSubmit()\`) — marks fields touched, validates (awaiting async rules), then calls \`onSubmit(values)\` only when valid. \`form.submitting\` stays true until an async \`onSubmit\` settles.
 
 \`\`\`
-form = $form({
+const form = $form({
   values: { email: "", age: "" },
   rules: { email: [$util.rules.required(), $util.rules.email()], age: [$util.rules.min(18)] },
   onSubmit: (v) => { $saved = $mutation({ url: "/signup", body: v }); $saved.mutate() }
@@ -56781,7 +56857,7 @@ References resolve across the whole top-level scope, not source order — undefi
 ### Before finishing, check
 1. \`$app(...)\` is first; every name it reaches is defined below, and every defined name is reachable from it.
 2. Every component reference is invoked with \`()\` — scan the root, array elements, and prop values for bare identifiers (callback props like \`render: UserCard\` are the one exception).
-3. State uses \`$name = ...\`; writes happen only in handlers/effects, never in render position.
+3. State uses \`let $name = ...\`; writes happen only in handlers/effects, never in render position.
 4. \`$http({...})\` uses an absolute URL and exposes \`.data\` / \`.error\` / \`.loading\` / \`.refetch()\`; \`$router({...})\` arms use \`:\` and \`default\`; effects are \`$effect(() => {...}, [deps])\`.
 5. Build a complete surface — \`PageHeader\`, multi-section layout, wired buttons, 5–20 rows of realistic seed data — not a lone Card. Lay out with \`Column\` / \`Row\` / \`Grid\`; use responsive maps (\`{ base: 1, md: 2 }\`) where they help.
 6. Tables are column-oriented (\`Table([Col("Label", arr)])\`, cells may be components via \`rows.map(r => Badge(r.status))\`); charts take numeric arrays (\`PieChart(rows.label, rows.value)\`); icons are Font Awesome names; the five runtime namespaces carry the \`$\` sigil (\`$util\`, \`$storage\`, \`$console\`, \`$toast\`, \`$dom\`); \`route\` is reserved.`;
@@ -56789,14 +56865,14 @@ References resolve across the whole top-level scope, not source order — undefi
 function fullDefaultExamples() {
   return [
     `// Tasks dashboard — $http, Async, an action, multi-section layout
-$tasks = $http({ url: "https://api.example.com/tasks" })
+let $tasks = $http({ url: "https://api.example.com/tasks" })
 
 function toggle(task) {
   $patch = $http({ url: \`https://api.example.com/tasks/\${task.id}\`, method: "PATCH", body: { done: !task.done } })
   $patch.onDone = () => $tasks.refetch()
 }
 
-row = task => Card([Row([
+const row = task => Card([Row([
   Badge(task.done ? "done" : "open", { tone: task.done ? "success" : "neutral" }),
   StackItem(Text(task.title, { tone: task.done ? "muted" : "default" }), { grow: 1 }),
   Button(task.done ? "Reopen" : "Done", { onClick: () => toggle(task), size: "sm" })
@@ -56812,7 +56888,7 @@ $app(Column([
   })
 ], { gap: "lg" }))`,
     `// App shell + nested routing — the canonical product-surface shape
-nav = Sidebar([
+const nav = Sidebar([
   SidebarSection("Workspace", [
     SidebarItem("Dashboard", { to: "/", icon: "gauge", active: true }),
     SidebarItem("Orders", { to: "/orders", icon: "receipt", badge: "12" }),
@@ -56855,7 +56931,7 @@ function OrderDetail(id) {
   ], { gap: "lg" })
 }
 
-pages = $router({
+const pages = $router({
   "/": Dashboard(),
   "/orders": Orders(),
   "/orders/:id": OrderDetail(params.id),
@@ -56893,16 +56969,16 @@ $app(Column([
   Footer("Acme", { tagline: "Interfaces, faster.", columns: [FooterColumn("Product", { links: [Link("Features"), Link("Pricing")] })] }),
 ], { gap: "none" }))`,
     `// Managed form + deferred write — $form({...}) validates, $mutation({...}) persists
-$saved = null
+let $saved = null
 
 function onSubmit(values) {
   $create.mutate({ body: values })
 }
 
-$create = $mutation({ url: "https://api.example.com/customers", method: "POST" })
+let $create = $mutation({ url: "https://api.example.com/customers", method: "POST" })
 $create.onDone = () => { $saved = "Customer created"; signup.reset() }
 
-signup = $form({
+const signup = $form({
   values: { name: "", email: "", plan: "team" },
   rules: {
     name: [$util.rules.required()],
@@ -56929,7 +57005,7 @@ $app(Container(Column([
   ]),
 ], { gap: "lg" }), { size: "sm" }))`,
     `// Persisted store with undo/redo + a polling effect
-board = $store({
+const board = $store({
   persist: "board-state",
   history: true,
   columns: ["Todo", "Doing", "Done"],
@@ -56937,8 +57013,8 @@ board = $store({
   add: (s, title) => { s.cards = [...s.cards, { title, column: "Todo" }] },
 })
 
-$draft = ""
-$health = $http({ url: "https://api.example.com/health" })
+let $draft = ""
+let $health = $http({ url: "https://api.example.com/health" })
 
 $effect(() => { $health.refetch() }, ["every(15000)"])
 
@@ -57082,10 +57158,10 @@ A program is a flat list of \`name = expression\` statements in standard JavaScr
 
 \`\`\`
 $app(Column([title, table, follow]))
-title  = Text("Q4 results", { variant: "large-heavy" })
-table  = Table([Col("Region", rows.region), Col("Revenue", rows.revenue, { format: "currency" })])
-follow = FollowUpBlock(["Break down by region", "Compare to Q3"])
-rows   = [{ region: "NA", revenue: 184000 }, { region: "EU", revenue: 122000 }]
+const title  = Text("Q4 results", { variant: "large-heavy" })
+const table  = Table([Col("Region", rows.region), Col("Revenue", rows.revenue, { format: "currency" })])
+const follow = FollowUpBlock(["Break down by region", "Compare to Q3"])
+const rows   = [{ region: "NA", revenue: 184000 }, { region: "EU", revenue: 122000 }]
 \`\`\``;
 }
 function chatComponentLibrary(library) {
@@ -57139,16 +57215,16 @@ function chatDefaultExamples() {
   return [
     `// Comparison table with a template-literal summary and follow-ups
 $app(Column([title, tbl, totals, follow]))
-title  = Text("Top languages by users", { variant: "large-heavy" })
-tbl    = Table([
+const title  = Text("Top languages by users", { variant: "large-heavy" })
+const tbl    = Table([
   Col("Language",   langs.name),
   Col("Users (M)",  langs.users, { format: "number" }),
   Col("First seen", langs.year,  { format: "number" })
 ])
-totals = Callout(\`Tracking \${langs.length} languages · \${$util.sum(langs.users)}M users\`, { tone: "info", icon: "chart-line", compact: true })
-follow = FollowUpBlock(["Sort by users", "Show as a chart"])
+const totals = Callout(\`Tracking \${langs.length} languages · \${$util.sum(langs.users)}M users\`, { tone: "info", icon: "chart-line", compact: true })
+const follow = FollowUpBlock(["Sort by users", "Show as a chart"])
 
-langs = [
+const langs = [
   { name: "Python",     users: 15.7, year: 1991 },
   { name: "JavaScript", users: 14.2, year: 1995 },
   { name: "TypeScript", users: 8.5,  year: 2012 }
@@ -57156,21 +57232,21 @@ langs = [
     `// An explanatory answer — the common case. Prose stays prose; only the
 // parts that are genuinely a list, a warning or a snippet become components.
 $app(Column([intro, steps, warn, snippet, follow], { gap: "md" }))
-intro   = Markdown("A **debounce** delays a function until the calls stop arriving. It is the right tool for search-as-you-type, autosave, and resize handlers — anywhere the last call is the only one that matters.")
-steps   = Steps([
+const intro   = Markdown("A **debounce** delays a function until the calls stop arriving. It is the right tool for search-as-you-type, autosave, and resize handlers — anywhere the last call is the only one that matters.")
+const steps   = Steps([
   { title: "Start a timer", details: "Each call clears the pending timer and schedules a new one." },
   { title: "Wait for quiet", details: "Nothing runs while calls keep arriving." },
   { title: "Fire once",     details: "The timer survives the quiet period and the function runs." }
 ])
-warn    = Callout("Not the same as throttle", { tone: "warning", description: "Debounce drops the intermediate calls. Use throttle when you need a steady sample rate instead." })
-snippet = CodeBlock(code, { language: "js", filename: "debounce.js" })
-follow  = FollowUpBlock(["Show the throttle version", "How do I cancel a pending call?"])
+const warn    = Callout("Not the same as throttle", { tone: "warning", description: "Debounce drops the intermediate calls. Use throttle when you need a steady sample rate instead." })
+const snippet = CodeBlock(code, { language: "js", filename: "debounce.js" })
+const follow  = FollowUpBlock(["Show the throttle version", "How do I cancel a pending call?"])
 
-code = "const debounce = (fn, ms) => {\\n  let t\\n  return (...args) => {\\n    clearTimeout(t)\\n    t = setTimeout(() => fn(...args), ms)\\n  }\\n}"`,
+const code = "const debounce = (fn, ms) => {\\n  let t\\n  return (...args) => {\\n    clearTimeout(t)\\n    t = setTimeout(() => fn(...args), ms)\\n  }\\n}"`,
     `// A short factual answer. Do not over-build: no Card, no header, no sections.
 $app(Column([answer, follow], { gap: "sm" }))
-answer = Text("Mount Everest is 8,849 m (29,032 ft) above sea level — remeasured jointly by Nepal and China in 2020.")
-follow = FollowUpBlock(["How does that compare to K2?", "How long does the climb take?"])`
+const answer = Text("Mount Everest is 8,849 m (29,032 ft) above sea level — remeasured jointly by Nepal and China in 2020.")
+const follow = FollowUpBlock(["How does that compare to K2?", "How long does the climb take?"])`
   ];
 }
 function chatImportantRules() {

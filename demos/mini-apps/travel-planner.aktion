@@ -3,7 +3,7 @@
 // Uses: $store({ persist }), Tabs per day, Sortable packing list, CountdownTimer, $form, animate.
 $app(Column([header, kpis, body], { gap: "lg", padding: "md" }))
 
-trip = $store({
+const trip = $store({
   persist: "travel.plan",
   name: "Tokyo, Japan",
   start: "2026-07-10",
@@ -42,20 +42,20 @@ trip = $store({
   }
 })
 
-$activeDay = "d1"
-$newStopTime = "12:00"
-$newStopWhat = ""
-$newPackItem = ""
+let $activeDay = "d1"
+let $newStopTime = "12:00"
+let $newStopWhat = ""
+let $newPackItem = ""
 
-packedCount = trip.packing.filter(p => p.done).length
-totalStops = $util.sum(trip.days.map(d => d.stops.length))
+const packedCount = trip.packing.filter(p => p.done).length
+const totalStops = $util.sum(trip.days.map(d => d.stops.length))
 
-header = PageHeader(`Trip: ${trip.name}`, {
+const header = PageHeader(`Trip: ${trip.name}`, {
   subtitle: `Departing ${$util.formatDate(trip.start, "MMM D, YYYY")} · everything saved locally`,
   badge: Badge(`${totalStops} stops planned`, { tone: "primary", icon: "plane-departure" })
 })
 
-kpis = Grid([
+const kpis = Grid([
   Card([Center([Column([
     Eyebrow("DEPARTURE IN"),
     CountdownTimer(`${trip.start}T09:00:00`, { endLabel: "Bon voyage!" })
@@ -64,13 +64,13 @@ kpis = Grid([
   StatCard("Packing", { value: `${packedCount}/${trip.packing.length}`, icon: "suitcase-rolling", tone: packedCount == trip.packing.length ? "success" : "warning" })
 ], { columns: { base: 1, sm: 3 }, gap: "md" })
 
-stopRow = (d, t) => Row([
+const stopRow = (d, t) => Row([
   Badge(t.time, { tone: "info", size: "sm", icon: "clock" }),
   StackItem(Text(t.what, { variant: "body" }), { grow: 1 }),
   IconButton("trash", { label: "Remove stop", variant: "ghost", size: "sm", onClick: () => trip.removeStop(d.id, t.id) })
 ], { gap: "sm", align: "center", key: t.id })
 
-dayPane = d => Column([
+const dayPane = d => Column([
   Show(d.stops.length > 0, {
     fallback: EmptyState("Free day", { description: "Add a stop below — or keep it spontaneous.", icon: "umbrella-beach" }),
     children: Column(d.stops.map(t => stopRow(d, t)), { gap: "sm" })
@@ -86,16 +86,16 @@ dayPane = d => Column([
   ], { gap: "sm", align: "center" })
 ], { gap: "md" })
 
-itinerary = Card([
+const itinerary = Card([
   SectionHeader("Itinerary", { eyebrow: "DAY BY DAY" }),
   Tabs(trip.days.map(d => TabItem(d.id, { label: d.label, children: [dayPane(d)] })), { defaultValue: $activeDay })
 ], { animate: "fade-up" })
 
-packRow = p => Row([
+const packRow = p => Row([
   Checkbox(`pack-${p.id}`, { label: p.item, value: p.done, onChange: () => trip.togglePack(p.id) })
 ], { key: p.id, align: "center" })
 
-packingCard = Card([
+const packingCard = Card([
   SectionHeader("Packing list", { eyebrow: "DRAG TO REORDER", subtitle: `${packedCount} of ${trip.packing.length} packed` }),
   Progress(trip.packing.length > 0 ? Math.round((packedCount / trip.packing.length) * 100) : 0, { max: 100, tone: "success" }),
   Sortable(trip.packing.map(p => packRow(p)), { onReorder: (from, to) => trip.reorderPack(from, to) }),
@@ -105,4 +105,4 @@ packingCard = Card([
   ], { gap: "sm", align: "center" })
 ], { animate: { preset: "fade-up", delay: 80 } })
 
-body = Grid([itinerary, packingCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
+const body = Grid([itinerary, packingCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })

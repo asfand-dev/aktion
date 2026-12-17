@@ -2,14 +2,14 @@
 // Uses: $query (cached, polled every 10 min, refetch on tab focus), sx typography, animate.
 $app(Column([header, searchRow, view], { gap: "lg", padding: "md" }))
 
-$city = "Berlin"
-$coords = { lat: 52.52, lng: 13.405, name: "Berlin", country: "Germany" }
+let $city = "Berlin"
+let $coords = { lat: 52.52, lng: 13.405, name: "Berlin", country: "Germany" }
 
-geoUrl = name => `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json`
-wxUrl = (lat, lng) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`
+const geoUrl = name => `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json`
+const wxUrl = (lat, lng) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`
 
 // Cached + deduplicated, auto-refreshes in the background:
-$wx = $query({
+let $wx = $query({
   url: wxUrl($coords.lat, $coords.lng),
   key: `wx-${$coords.lat}-${$coords.lng}`,
   ttl: 600000,
@@ -48,12 +48,12 @@ function searchCity() {
   }
 }
 
-header = PageHeader("Weather", {
+const header = PageHeader("Weather", {
   subtitle: `${$coords.name}${$coords.country ? ", " + $coords.country : ""}`,
   badge: Badge("Live · auto-refreshes", { tone: "success", icon: "satellite-dish" })
 })
 
-searchRow = Row([
+const searchRow = Row([
   StackItem(SearchBar("city", { placeholder: "Search a city…", value: $city, onSubmit: searchCity }), { grow: 1 }),
   Button("Search", { onClick: searchCity, variant: "primary", icon: "magnifying-glass" })
 ], { gap: "sm", align: "end" })
@@ -100,7 +100,7 @@ function dataView() {
   return Column([current, chart, week], { gap: "lg" })
 }
 
-view = Async($wx, {
+const view = Async($wx, {
   loading: LoadingState("Fetching forecast…", { description: `Loading weather for ${$coords.name}` }),
   error: ErrorState("Couldn't load weather", { description: "Try another city name.", actions: [Button("Retry", { onClick: () => $wx.refetch(), variant: "primary", icon: "rotate-right" })] }),
   data: dataView()

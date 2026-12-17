@@ -22,17 +22,17 @@ Set by the HOST PAGE, never from Aktion code. Listed so you know what is configu
 
 ```
 $app(Column([header, list]))                      // UI root — EXACTLY ONE per program, first line
-$count = 0                                        // reactive atom (the $ sigil is what makes it reactive)
-label = "Total"                                   // plain binding, evaluated once
+let $count = 0                                        // reactive atom (the $ sigil is what makes it reactive)
+const label = "Total"                                   // plain binding, evaluated once
 function Card2(t) { return Card([Text(t)]) }      // returns a tree → renders where called
 function save() { $count += 1 }                   // no return → runs for side effects
 $effect(() => { … }, [$count])                    // deps: $atoms and "mount"/"unmount"/"every(N)"/"debounce(N)"/"throttle(N)" ONLY
-$rows = $http({ url: "https://…" })               // bag: .data .loading .error .status .refetch() .onDone
-$me   = $query({ url: "…", key: "me", ttl: 5000 }) // cached + deduplicated read
-$save = $mutation({ url: "…", method: "POST" })   // deferred write — fires on .mutate(overrides?)
-cart  = $store({ items: [], add: (s, x) => { s.items = [...s.items, x] }, persist: "cart", history: true })
+let $rows = $http({ url: "https://…" })               // bag: .data .loading .error .status .refetch() .onDone
+let $me   = $query({ url: "…", key: "me", ttl: 5000 }) // cached + deduplicated read
+let $save = $mutation({ url: "…", method: "POST" })   // deferred write — fires on .mutate(overrides?)
+const cart  = $store({ items: [], add: (s, x) => { s.items = [...s.items, x] }, persist: "cart", history: true })
 form  = $form({ values: { email: "" }, rules: { email: [$util.rules.required()] }, onSubmit: (v) => … })
-pages = $router({ "/": Home(), "/o/:id": Detail(params.id), default: NotFound() })
+const pages = $router({ "/": Home(), "/o/:id": Detail(params.id), default: NotFound() })
 $theme({ colors: { primary: "#0969da" }, radius: { button: "6px" } })   // before $app(...)
 Async($rows, { loading: …, error: …, empty: …, data: … })               // all four states
 Show($cond, { children: A(), fallback: B() })                            // sugar over if/else
@@ -103,8 +103,8 @@ A program is a flat list of `name = expression` statements, one per line (newlin
 
 ```
 $app(Column([header, kpis, table]))      // UI root — always first
-header  = PageHeader("Sales", { subtitle: "Q4 2026" })
-$count  = 0                              // reactive atom — the '$' prefix is the contract
+const header  = PageHeader("Sales", { subtitle: "Q4 2026" })
+let $count  = 0                              // reactive atom — the '$' prefix is the contract
 function Counter(label) { return Text(`${label}: ${$count}`) }   // component (returns a tree)
 function inc() { $count += 1 }           // action (no return — runs for side effects)
 $effect(() => $console.log($count), [$count])                     // declarative side effect
@@ -112,7 +112,7 @@ $effect(() => $console.log($count), [$count])                     // declarative
 
 ### Three kinds of name
 - `name = value` — plain binding, captured once (not reactive).
-- `$name = value` — reactive atom: reading subscribes, writing notifies.
+- `let $name = value` — reactive atom: reading subscribes, writing notifies.
 - `function name(...)` — declares a component AND an action of that name. First-letter case does not decide whether it renders (declare `SaveOrder` or `saveOrder`), but names are case-sensitive, so call it exactly as declared; only a PascalCase component gets per-instance state and memoized re-rendering; arrow bindings (`row = item => Row(...)`) render the same either way.
 
 ### Two rules, broken constantly — always check
@@ -154,12 +154,12 @@ There is no single required shape — compose however the content suggests, and 
 
 ### In expressions (right of `=`) — value-producing JS only
 ```
-banner = $error ? Banner($error, { tone: "danger" }) : null     // ternary
-rows   = $todos.filter(t => !t.done).map(t => TodoRow(t))        // map / filter / reduce
-total  = $cart.reduce((sum, i) => sum + i.price, 0)
-merged = { ...$base, status: "done" }                           // spread / destructuring
-name   = $user?.profile?.name ?? "Guest"                        // optional chain / nullish
-title  = `${rows.length} ${$util.plural(rows.length, "result", "results")}`   // template literal
+const banner = $error ? Banner($error, { tone: "danger" }) : null     // ternary
+const rows   = $todos.filter(t => !t.done).map(t => TodoRow(t))        // map / filter / reduce
+const total  = $cart.reduce((sum, i) => sum + i.price, 0)
+const merged = { ...$base, status: "done" }                           // spread / destructuring
+const name   = $user?.profile?.name ?? "Guest"                        // optional chain / nullish
+const title  = `${rows.length} ${$util.plural(rows.length, "result", "results")}`   // template literal
 ```
 `if` / `switch` / `for` / `while` / `try` are statements — they can't sit on the right of `=`. Use a ternary, an array method, or wrap them in a function and call it.
 
@@ -186,8 +186,8 @@ function submit(payload) {
 The `$` sigil is the only thing that makes a binding reactive; `let`/`const`/`var` are optional and don't affect reactivity.
 
 ```
-$count = 0
-$user  = { name: "Ada", role: "Engineer" }
+let $count = 0
+let $user  = { name: "Ada", role: "Engineer" }
 ```
 
 - **Read** `$name` anywhere — it auto-subscribes whoever reads it (component, derived value, effect).
@@ -221,8 +221,8 @@ function Counter() {
 Pass a `$variable` (or member chain — `value: $form.email`) as the value prop of any input/select/checkbox/switch/slider and the runtime wires the change handler automatically; add `onChange: v => ...` for an extra side effect.
 
 ```
-$draft = ""
-field  = Input("draft", { value: $draft })
+let $draft = ""
+const field  = Input("draft", { value: $draft })
 ```
 
 ### Computed values
@@ -232,7 +232,7 @@ No separate "computed" tier — just compute. Every `$` reference in an expressi
 For app-wide state without prop-drilling, declare a store. Non-function entries are reactive state; function entries are methods that receive the store handle `s` first. Read `store.field` (fine-grained) and call `store.method(args)`.
 
 ```
-cart = $store({
+const cart = $store({
   items: [],
   total: (s) => $util.sum(s.items.map(i => i.price)),   // → cart.total()
   add:   (s, item) => { s.items = [...s.items, item] }, // → cart.add(item)
@@ -245,7 +245,7 @@ Use a store for shared state; use a component's local `$state` / `$name` for sta
 Add `persist: "key"` to mirror the store's data to `localStorage` (or `persistIn: "session"` for `sessionStorage`): declared fields hydrate from the saved snapshot on first render and every change writes back. `persist` / `persistIn` are config, not state fields.
 
 ```
-prefs = $store({
+const prefs = $store({
   persist: "user-prefs",          // restored on reload, saved on every change
   theme: "system",
   setTheme: (s, t) => { s.theme = t },
@@ -255,12 +255,12 @@ prefs = $store({
 Add `history: true` (or `history: 50` for a depth cap) for **undo/redo**: the store gains `store.undo()` / `store.redo()` / `store.clearHistory()` methods and reactive `store.canUndo` / `store.canRedo` flags (wire them to button `disabled`). Each user mutation records a snapshot; a fresh edit after undo clears the redo branch.
 
 ```
-doc = $store({
+const doc = $store({
   history: true,
   title: "", body: "",
   setTitle: (s, t) => { s.title = t },
 })
-undoBtn = Button("Undo", { onClick: () => doc.undo(), disabled: !doc.canUndo })
+const undoBtn = Button("Undo", { onClick: () => doc.undo(), disabled: !doc.canUndo })
 ```
 
 ## Components & Actions
@@ -300,8 +300,8 @@ function addTodo(text) {
     if (text == "") throw new Error("empty")                // → rolls $todos back
   })
 }
-saveBtn  = Button("Save",  { onClick: save })
-resetBtn = Button("Reset", { onClick: () => { $count = 0; $message = "" } })
+const saveBtn  = Button("Save",  { onClick: save })
+const resetBtn = Button("Reset", { onClick: () => { $count = 0; $message = "" } })
 ```
 
 ### `$emit("name", { detail })`
@@ -353,7 +353,7 @@ $effect(() => {
 `$http({ ... })` is the only HTTP primitive. Each call is self-contained: pass an absolute `url`, optional `method` (default `GET`), `query` (serialised into the URL), `headers`, `body` (JSON-encoded automatically), and any `fetch` option. No host-wide defaults.
 
 ```
-$orders = $http({ url: `https://api.example.com/users/${$userId}/orders`, query: { limit: 5 } })
+let $orders = $http({ url: `https://api.example.com/users/${$userId}/orders`, query: { limit: 5 } })
 ```
 
 It fires once when the binding mounts and exposes a reactive bag:
@@ -374,7 +374,7 @@ function saveOrder(payload) {
 
 Branch on resource state with `Async`:
 ```
-view = Async($orders, {
+const view = Async($orders, {
   loading: LoadingState("Loading orders…"),
   error:   ErrorState("Couldn't fetch orders"),
   empty:   EmptyState("No orders yet"),
@@ -387,7 +387,7 @@ Same config shape as `$http`, for two common needs:
 - `$query({ url, key?, ttl?, refetchInterval?, refetchOnFocus?, refetchOnReconnect? })` — a **cached, deduplicated** read. Identical queries (same `key`, or same method+url+query+body) share one in-flight request and one cached bag, so calling it from several components fetches once. Pass `ttl` (ms) to auto-refetch stale data, `refetchInterval` (ms) to poll a live dashboard, and `refetchOnFocus` / `refetchOnReconnect` to refresh on tab focus / network reconnect. Same bag as `$http` (`.data`/`.loading`/`.error`/`.refetch()`).
 - `$mutation({ url, method? })` — a **deferred** write that fires only when you call `.mutate(overrides?)`, not on render (method defaults to `POST`). Assign it to an atom, then trigger it from a handler:
 ```
-$save = $mutation({ url: "https://api.example.com/orders" })
+let $save = $mutation({ url: "https://api.example.com/orders" })
 $save.onDone = () => $orders.refetch()
 ...
 Button("Save", { onClick: () => $save.mutate({ body: { item: $item } }) })
@@ -401,16 +401,16 @@ Button("Save", { onClick: () => $save.mutate({ body: { item: $item } }) })
 **GraphQL (VI.6):** add `gql` (+ optional `variables`) to any `$http`/`$query`/`$mutation`: it POSTs `{ query, variables }` and `.data` is the unwrapped GraphQL `data` (a GraphQL `errors` array surfaces through `.error`).
 
 ```
-$repos = $query({ url: "/graphql", gql: "query($n:Int){ repos(first:$n){ name } }", variables: { n: 10 } })
+let $repos = $query({ url: "/graphql", gql: "query($n:Int){ repos(first:$n){ name } }", variables: { n: 10 } })
 ```
 
 ### Realtime — `$socket({...})` and `$sse({...})` (VI.3)
 - `$socket({ url, protocols?, bufferSize?, onMessage?, reconnect? })` — a reactive WebSocket. Read `.status` (`"connecting"|"open"|"closed"`), `.connected`, `.last`, `.messages` (re-render on change); `.send(data)` (objects auto-JSON; messages sent while connecting queue and flush on open); `.close()` (stops for good). `reconnect: true` (or a max-attempt number) retries dropped connections with exponential backoff — `.attempts` counts the current streak.
 - `$sse({ url, event?, withCredentials?, bufferSize? })` — a reactive Server-Sent Events stream with the same `.status`/`.connected`/`.last`/`.messages`/`.close()` surface (EventSource reconnects natively). Both tear down automatically on the next program.
 ```
-$chat = $socket({ url: "wss://example.com/room/42" })
-send = () => { $chat.send({ text: $draft }); $draft = "" }
-feed = Column(map($chat.messages, m => Bubble(m.text)))
+let $chat = $socket({ url: "wss://example.com/room/42" })
+const send = () => { $chat.send({ text: $draft }); $draft = "" }
+const feed = Column(map($chat.messages, m => Bubble(m.text)))
 ```
 
 ## Routing
@@ -418,13 +418,13 @@ feed = Column(map($chat.messages, m => Bubble(m.text)))
 `$router({ ... })` is a plain function call — assign it and drop the result into your page shell.
 
 ```
-pages = $router({
+const pages = $router({
   "/":           Dashboard(),
   "/orders/:id": OrderDetail({ id: params.id }),
   "/docs/*":     Docs({ rest: params._ }),
   default:       NotFound()
 })
-nav = Sidebar([SidebarSection("Main", [SidebarItem("Dashboard", { to: "/", icon: "gauge" }), SidebarItem("Orders", { to: "/orders", icon: "receipt", badge: "12" })])], { brand: "Acme", tagline: "Ops console" })
+const nav = Sidebar([SidebarSection("Main", [SidebarItem("Dashboard", { to: "/", icon: "gauge" }), SidebarItem("Orders", { to: "/orders", icon: "receipt", badge: "12" })])], { brand: "Acme", tagline: "Ops console" })
 $app(AppShell(nav, pages))             // app/dashboard shell — Sidebar is a real component, build it
 ```
 
@@ -436,7 +436,7 @@ $app(AppShell(nav, pages))             // app/dashboard shell — Sidebar is a r
 - **Scroll restoration** (IV.5): set `scroll-restoration="auto"` on `<aktion-app>` to restore scroll on back/forward and jump to top on a fresh navigation (`"top"` always jumps to top).
 - **Nested / layout routes** (IV.1): an arm whose value is `{ layout, routes }` matches as a path PREFIX and slots the matched child into the `outlet` identifier — so a shell (sidebar/topbar) stays mounted while only the inner page swaps. Child route keys are matched against the remaining path; `params` merges parent + child captures.
 ```
-pages = $router({
+const pages = $router({
   "/app": {
     layout: AppShell(nav, outlet),               // `outlet` = the matched child; `nav` from above
     routes: {
@@ -453,7 +453,7 @@ pages = $router({
 ```
 $util.onNavigate(({ to }) => $isLoggedIn || to === "/login" ? true : "/login")   // auth gate
 function selectTab(name) { $util.url.setQuery("tab", name) }                       // shareable tab
-activeTab = $util.url.query.tab ?? "overview"
+const activeTab = $util.url.query.tab ?? "overview"
 ```
 
 ## Runtime namespaces — `$util`, `$storage`, `$console`, `$toast`, `$dom`
@@ -463,7 +463,7 @@ Five reserved namespaces, always in scope, no imports. **All five carry the `$` 
 `$storage.set/get/remove/clear` target localStorage; the same four methods also exist on `$storage.local`, `$storage.session` and `$storage.cookies`.
 
 ```
-$storage.set("name", "John");  $name = $storage.get("name");  $storage.remove("name")
+$storage.set("name", "John");  let $name = $storage.get("name");  $storage.remove("name")
 $storage.session.set("draft", $draft)
 $storage.cookies.set("user", "John", { expires: 7, path: "/" })
 $console.log("Hello", $user)
@@ -473,7 +473,7 @@ Non-string values JSON-roundtrip; missing keys return `null`. Beyond these, ever
 
 ```
 function copyLink() { navigator.clipboard.writeText(window.location.href); $toast.show("Copied", { tone: "success" }) }
-id = crypto.randomUUID()
+const id = crypto.randomUUID()
 ```
 
 ### `$toast` — imperative notifications
@@ -535,7 +535,7 @@ For a library that owns its own DOM (chart, map, editor, payment element, captch
 - `$dom` — managed observers, auto-disposed on replan: `$dom.onResize(node, cb)`, `$dom.onIntersect(node, cb, opts?)`, `$dom.onMutation(node, cb, opts?)`, and one-shot `$dom.measure(node)` → `{ rect, scroll, viewport }`. Pair with an `OnMount` / `Mount` node ref.
 
 ```
-$chartjs = $script({ src: "https://cdn.jsdelivr.net/npm/chart.js", global: "Chart" })
+let $chartjs = $script({ src: "https://cdn.jsdelivr.net/npm/chart.js", global: "Chart" })
 function SalesChart() {
   if (!$chartjs.ready) return Skeleton({ sx: { h: "320px" } })
   return Mount({
@@ -635,7 +635,7 @@ const { t, setCurrentLanguage } = $i18n({
   defaultLanguage: "en", currentLanguage: $lang,
   translations: { greeting: { en: "Hello, {name}!", fr: "Bonjour, {name}!" } }
 })
-welcome = Text(t("greeting", { name: $user.name }))
+const welcome = Text(t("greeting", { name: $user.name }))
 ```
 `t(key, vars?)` resolves `translations[key][currentLanguage]`, falling back to the default language then the bare key; `{name}` placeholders interpolate. Drive `currentLanguage` from a reactive atom for live switching. ICU plural and select forms are supported: `{ n, plural, =0{No items} one{1 item} other{# items} }`.
 
@@ -668,8 +668,8 @@ Pure helpers (no side effects), available in every expression, action, effect, a
 - **Reactive env getters**: `$util.scroll`, `$util.viewport`, `$util.breakpoint`, `$util.media`, `$util.mouse`, `$util.url` (listeners attach lazily on first read, re-render on change).
 
 ```
-sorted  = $util.sort($users.filter(u => u.team === $team), "joinedAt", "desc")
-summary = `${rows.length} ${$util.plural(rows.length, "order", "orders")} · ${$util.format($util.sum(rows.amount), "currency")}`
+const sorted  = $util.sort($users.filter(u => u.team === $team), "joinedAt", "desc")
+const summary = `${rows.length} ${$util.plural(rows.length, "order", "orders")} · ${$util.format($util.sum(rows.amount), "currency")}`
 ```
 
 ## `$util.style`, `$util.rules` and `$util.derived` — styling, validation & computed helpers
@@ -679,8 +679,8 @@ summary = `${rows.length} ${$util.plural(rows.length, "order", "orders")} · ${$
 - **`$util.derived(fn)`** — a computed value: `total = $util.derived(() => $util.sum($cart.map(i => i.price)))` recomputes reactively from the atoms `fn` reads.
 
 ```
-$email = ""
-error = $util.rules.validate($email, [$util.rules.required(), $util.rules.email()])
+let $email = ""
+const error = $util.rules.validate($email, [$util.rules.required(), $util.rules.email()])
 Input("email", { value: $email, error: error })
 ```
 
@@ -693,7 +693,7 @@ For anything beyond one or two fields, reach for `$form` instead of wiring atoms
 - `form.submit()` (alias `form.handleSubmit()`) — marks fields touched, validates (awaiting async rules), then calls `onSubmit(values)` only when valid. `form.submitting` stays true until an async `onSubmit` settles.
 
 ```
-form = $form({
+const form = $form({
   values: { email: "", age: "" },
   rules: { email: [$util.rules.required(), $util.rules.email()], age: [$util.rules.min(18)] },
   onSubmit: (v) => { $saved = $mutation({ url: "/signup", body: v }); $saved.mutate() }
@@ -727,14 +727,14 @@ $app(Column([
 ## Examples
 ```
 // Tasks dashboard — $http, Async, an action, multi-section layout
-$tasks = $http({ url: "https://api.example.com/tasks" })
+let $tasks = $http({ url: "https://api.example.com/tasks" })
 
 function toggle(task) {
   $patch = $http({ url: `https://api.example.com/tasks/${task.id}`, method: "PATCH", body: { done: !task.done } })
   $patch.onDone = () => $tasks.refetch()
 }
 
-row = task => Card([Row([
+const row = task => Card([Row([
   Badge(task.done ? "done" : "open", { tone: task.done ? "success" : "neutral" }),
   StackItem(Text(task.title, { tone: task.done ? "muted" : "default" }), { grow: 1 }),
   Button(task.done ? "Reopen" : "Done", { onClick: () => toggle(task), size: "sm" })
@@ -752,7 +752,7 @@ $app(Column([
 ```
 ```
 // App shell + nested routing — the canonical product-surface shape
-nav = Sidebar([
+const nav = Sidebar([
   SidebarSection("Workspace", [
     SidebarItem("Dashboard", { to: "/", icon: "gauge", active: true }),
     SidebarItem("Orders", { to: "/orders", icon: "receipt", badge: "12" }),
@@ -795,7 +795,7 @@ function OrderDetail(id) {
   ], { gap: "lg" })
 }
 
-pages = $router({
+const pages = $router({
   "/": Dashboard(),
   "/orders": Orders(),
   "/orders/:id": OrderDetail(params.id),
@@ -837,16 +837,16 @@ $app(Column([
 ```
 ```
 // Managed form + deferred write — $form({...}) validates, $mutation({...}) persists
-$saved = null
+let $saved = null
 
 function onSubmit(values) {
   $create.mutate({ body: values })
 }
 
-$create = $mutation({ url: "https://api.example.com/customers", method: "POST" })
+let $create = $mutation({ url: "https://api.example.com/customers", method: "POST" })
 $create.onDone = () => { $saved = "Customer created"; signup.reset() }
 
-signup = $form({
+const signup = $form({
   values: { name: "", email: "", plan: "team" },
   rules: {
     name: [$util.rules.required()],
@@ -875,7 +875,7 @@ $app(Container(Column([
 ```
 ```
 // Persisted store with undo/redo + a polling effect
-board = $store({
+const board = $store({
   persist: "board-state",
   history: true,
   columns: ["Todo", "Doing", "Done"],
@@ -883,8 +883,8 @@ board = $store({
   add: (s, title) => { s.cards = [...s.cards, { title, column: "Todo" }] },
 })
 
-$draft = ""
-$health = $http({ url: "https://api.example.com/health" })
+let $draft = ""
+let $health = $http({ url: "https://api.example.com/health" })
 
 $effect(() => { $health.refetch() }, ["every(15000)"])
 
@@ -1415,7 +1415,7 @@ References resolve across the whole top-level scope, not source order — undefi
 ### Before finishing, check
 1. `$app(...)` is first; every name it reaches is defined below, and every defined name is reachable from it.
 2. Every component reference is invoked with `()` — scan the root, array elements, and prop values for bare identifiers (callback props like `render: UserCard` are the one exception).
-3. State uses `$name = ...`; writes happen only in handlers/effects, never in render position.
+3. State uses `let $name = ...`; writes happen only in handlers/effects, never in render position.
 4. `$http({...})` uses an absolute URL and exposes `.data` / `.error` / `.loading` / `.refetch()`; `$router({...})` arms use `:` and `default`; effects are `$effect(() => {...}, [deps])`.
 5. Build a complete surface — `PageHeader`, multi-section layout, wired buttons, 5–20 rows of realistic seed data — not a lone Card. Lay out with `Column` / `Row` / `Grid`; use responsive maps (`{ base: 1, md: 2 }`) where they help.
 6. Tables are column-oriented (`Table([Col("Label", arr)])`, cells may be components via `rows.map(r => Badge(r.status))`); charts take numeric arrays (`PieChart(rows.label, rows.value)`); icons are Font Awesome names; the five runtime namespaces carry the `$` sigil (`$util`, `$storage`, `$console`, `$toast`, `$dom`); `route` is reserved.

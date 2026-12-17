@@ -13,14 +13,14 @@ $theme({
 })
 
 // ---------- Content ----------
-me = {
+const me = {
   name: "Priya Raghunathan", role: "Staff product engineer", email: "priya@raghunathan.dev",
   portrait: "https://picsum.photos/seed/priya-raghunathan-desk/640/800", avatar: "https://picsum.photos/seed/priya-raghunathan-face/160/160"
 }
 
-bio = "I have spent nine years on the seam between design and engineering — four of them inside design-system teams, the rest shipping product.\n\nMy favourite work is the kind nobody demos: deleting a 400 kB dependency, making a table keyboard-navigable, writing the codemod so a rename actually lands. I care about **legibility** — in type and in code — about interfaces that behave on a five-year-old Android, and about leaving a team faster than I found it.\n\nOutside work I ride a very slow bicycle, teach a Saturday CSS class at a Neukölln community centre, and keep a notebook of interface details I wish more people copied."
+const bio = "I have spent nine years on the seam between design and engineering — four of them inside design-system teams, the rest shipping product.\n\nMy favourite work is the kind nobody demos: deleting a 400 kB dependency, making a table keyboard-navigable, writing the codemod so a rename actually lands. I care about **legibility** — in type and in code — about interfaces that behave on a five-year-old Android, and about leaving a team faster than I found it.\n\nOutside work I ride a very slow bicycle, teach a Saturday CSS class at a Neukölln community centre, and keep a notebook of interface details I wish more people copied."
 
-projects = [
+const projects = [
   { id: "atlas", name: "Atlas Ledger", client: "Meridian Climate Fund", year: "2025", badge: "Case study", role: "Lead engineer", link: "atlasledger.io", image: "https://picsum.photos/seed/atlas-ledger-ui/720/420",
     blurb: "Double-entry accounting for climate grants, with an audit trail auditors actually enjoy reading.",
     tags: ["Data viz", "Design systems"], stack: ["TypeScript", "React", "D3", "Postgres", "Style Dictionary"],
@@ -53,23 +53,23 @@ projects = [
     story: "Publishers judge an embed by what it costs them, so Halcyon had a budget before it had a design: 12 kB, no layout shift, no long tasks.\n\nIt ships as a single custom element, decodes waveform peaks in a worker, and degrades to a native audio tag when scripting is blocked.\n\nTwo years on it sits on about 2,700 pages and has never appeared in a partner's Core Web Vitals complaint." }
 ]
 
-tagList = ["All", "Design systems", "Performance", "Data viz", "Developer tools", "Accessibility"]
+const tagList = ["All", "Design systems", "Performance", "Data viz", "Developer tools", "Accessibility"]
 
-stackGroups = [
+const stackGroups = [
   { area: "Interface", icon: "window-maximize", tone: "primary", note: "Where most of the week goes.", items: ["TypeScript", "React", "Svelte", "CSS Grid", "Radix", "Motion One"] },
   { area: "Systems & tokens", icon: "swatchbook", tone: "info", note: "Design systems that survive a rebrand.", items: ["Style Dictionary", "Figma API", "Storybook", "Chromatic", "WCAG 2.2"] },
   { area: "Runtime & data", icon: "server", tone: "success", note: "Enough backend to be dangerous.", items: ["Node", "Postgres", "tRPC", "SQLite", "Rust (learning)"] },
   { area: "Measure & ship", icon: "gauge-high", tone: "warning", note: "Numbers before opinions.", items: ["Playwright", "Vitest", "Lighthouse CI", "OpenTelemetry", "GitHub Actions"] }
 ]
 
-services = [
+const services = [
   { label: "Design systems", icon: "swatchbook", tone: "info", description: "Tokens, components, docs — and the migration plan that lands them." },
   { label: "Performance work", icon: "gauge-high", tone: "warning", description: "Profiling, budgets and the unglamorous fixes that actually stick." },
   { label: "Interface prototyping", icon: "wand-magic-sparkles", tone: "primary", description: "Clickable prototypes on real data, in days rather than sprints." },
   { label: "Team mentoring", icon: "people-group", tone: "success", description: "Pairing, review culture and frontend hiring loops that find signal." }
 ]
 
-repos = [
+const repos = [
   { name: "northlight-ui", stars: "4.2k", blurb: "Accessible React components — 62 of them, zero runtime CSS.", role: "Maintainer" },
   { name: "quill-cli", stars: "1.8k", blurb: "Typed API clients generated from an OpenAPI document.", role: "Author" },
   { name: "tidepool-sync", stars: "940", blurb: "A 6 kB CRDT sync client with offline replay.", role: "Author" },
@@ -77,7 +77,7 @@ repos = [
   { name: "vite-plugin-fontkit", stars: "388", blurb: "Subsets and self-hosts web fonts at build time.", role: "Contributor" }
 ]
 
-posts = [
+const posts = [
   { title: "The render loop is not your enemy", date: "2026-01-28", read: "9 min read", tag: "Performance", kind: "Essay", blurb: "Most 'React is slow' bugs are three unnecessary re-renders and one layout thrash. Here is how I find them in ten minutes." },
   { title: "Designing tokens that survive a rebrand", date: "2025-11-04", read: "12 min read", tag: "Design systems", kind: "Field notes", blurb: "Semantic layers, the alias trap, and why your brand colour should never appear in a component file." },
   { title: "Shipping a design system to four teams at once", date: "2025-08-19", read: "7 min read", tag: "Teams", kind: "Talk write-up", blurb: "Adoption is a migration problem wearing a design costume. Codemods, office hours and a very boring changelog." },
@@ -86,17 +86,17 @@ posts = [
 ]
 
 // ---------- State ----------
-$tag = "All"
-$ossOnly = false
-$openId = null
-$showAllPosts = false
-$sent = false
+let $tag = "All"
+let $ossOnly = false
+let $openId = null
+let $showAllPosts = false
+let $sent = false
 
-matches = (p, t) => (t == "All" || p.tags.includes(t)) && (!$ossOnly || p.client == "Open source")
-countFor = t => projects.filter(p => matches(p, t)).length
-filtered = projects.filter(p => matches(p, $tag))
-selected = projects.find(p => p.id == $openId)
-visiblePosts = $showAllPosts ? posts : posts.slice(0, 3)
+const matches = (p, t) => (t == "All" || p.tags.includes(t)) && (!$ossOnly || p.client == "Open source")
+const countFor = t => projects.filter(p => matches(p, t)).length
+const filtered = projects.filter(p => matches(p, $tag))
+const selected = projects.find(p => p.id == $openId)
+const visiblePosts = $showAllPosts ? posts : posts.slice(0, 3)
 
 function pickTag(t) { $tag = $tag == t ? "All" : t }
 function clearFilters() { $tag = "All"; $ossOnly = false }
@@ -107,7 +107,7 @@ function resetEnquiry() { $sent = false; enquiry.reset() }
 function pickService(label) { enquiry.setField("project", label); $toast.info(`Contact form set to “${label}”`) }
 function social(icon, label, handle) { return IconButton(icon, { label: label, variant: "ghost", onClick: () => $toast.info(`${label} — ${handle}`) }) }
 
-enquiry = $form({
+const enquiry = $form({
   values: { name: "", email: "", project: "Design systems", message: "" },
   rules: {
     name: [$util.rules.required("Tell me who you are")],
@@ -118,16 +118,16 @@ enquiry = $form({
 })
 
 // ---------- Sections ----------
-skip = SkipLink("about", { label: "Skip to the main content" })
+const skip = SkipLink("about", { label: "Skip to the main content" })
 
-nav = NavBar({
+const nav = NavBar({
   brand: Brand("priya.dev", { href: "#" }),
   links: [Link("About", { href: "#about" }), Link("Work", { href: "#work" }), Link("Writing", { href: "#writing" }), Link("Contact", { href: "#contact" })],
   actions: [ThemeToggle(), Button("Available for work", { variant: "primary", size: "sm", icon: "circle-dot", onClick: () => $toast.success("Two days a week from 2 March 2026 — say hello below") })],
   sticky: true, blur: true
 })
 
-heroPitch = Column([
+const heroPitch = Column([
   Eyebrow("BERLIN · OPEN TO CONTRACT WORK"),
   Display(["Interfaces that stay ", GradientText("fast and legible", { gradient: "brand" }), " under real load"], { size: "hero", balance: true }),
   Text("I'm Priya — a staff product engineer who builds design systems, guts render loops, and ships the unglamorous parts other people skip.", { variant: "large", tone: "muted" }),
@@ -142,16 +142,16 @@ heroPitch = Column([
   ], { gap: "2xs", wrap: true })
 ], { gap: "md" })
 
-heroPortrait = Card([Column([
+const heroPortrait = Card([Column([
   Image(me.portrait, { alt: "Priya Raghunathan at her studio desk in Berlin, reviewing a component sheet", ratio: "4:5" }),
   Row([StatusDot("Taking new work", { tone: "success", pulse: true }), Spacer(), Text("2 slots · from March 2026", { variant: "small", tone: "muted" })], { gap: "sm" })
 ], { gap: "sm" })], { padding: "sm" })
 
-hero = Section([
+const hero = Section([
   Split(heroPitch, { right: heroPortrait, ratio: "3/2", gap: "xl", stackAt: "md", align: "center" })
 ], { background: "base", width: "xl", padding: "lg" })
 
-currentlyCard = Card([Column([
+const currentlyCard = Card([Column([
   SectionHeader("Currently", { eyebrow: "SNAPSHOT", subtitle: "Updated 6 February 2026" }),
   DescriptionList([
     DescriptionItem("Role", { value: "Staff product engineer, Kestrel Health", icon: "briefcase" }),
@@ -164,7 +164,7 @@ currentlyCard = Card([Column([
   MetricStrip([Metric("9", { label: "Years shipping", countUp: true }), Metric("4", { label: "Design systems built", countUp: true }), Metric("62", { label: "Components maintained", countUp: true })], { columns: 3 })
 ], { gap: "md" })])
 
-about = Section([
+const about = Section([
   Split(Column([
     Prose([Markdown(bio)]),
     Quote("Priya rewrote our checkout render path in a fortnight. Time-to-interactive went from 4.1s to 1.3s and nobody noticed a visual change — which was the entire point.", { cite: "Bea Lindqvist · VP Engineering, Mapledoor" })
@@ -179,7 +179,7 @@ function stackCard(g) {
   ], { gap: "sm" })])
 }
 
-toolbelt = Section([
+const toolbelt = Section([
   Reveal(Grid(stackGroups.map(g => stackCard(g)), { columns: { base: 1, sm: 2, lg: 4 }, gap: "md" }), { animation: "fade-up" }),
   Separator("horizontal", { label: "What I get hired for" }),
   Grid(services.map(s => Tile(s.label, { icon: s.icon, tone: s.tone, description: s.description, selected: enquiry.values.project == s.label, onClick: () => pickService(s.label) })), { columns: { base: 1, sm: 2, lg: 4 }, gap: "md" })
@@ -193,7 +193,7 @@ function projectCard(p, i) {
   }), { animation: "fade-up", delay: i * 60 })
 }
 
-projectDrawer = Drawer(selected ? selected.name : "Case study", {
+const projectDrawer = Drawer(selected ? selected.name : "Case study", {
   open: $openId != null, side: "right", width: "640px", onClose: closeProject,
   children: selected ? [Column([
     Image(selected.image, { alt: `${selected.name} interface, built for ${selected.client}`, ratio: "16:9" }),
@@ -206,7 +206,7 @@ projectDrawer = Drawer(selected ? selected.name : "Case study", {
   footer: [Button("Close", { variant: "ghost", onClick: closeProject }), Button("Visit the live site", { variant: "primary", icon: "arrow-up-right-from-square", onClick: () => $toast.info(selected ? `${selected.link} — demo link` : "No project selected") })]
 })
 
-work = Section([
+const work = Section([
   Row(tagList.map(t => FilterPill(t, { active: $tag == t, count: countFor(t), onToggle: () => pickTag(t) })), { gap: "xs", wrap: true, justify: "center" }),
   Row([Switch("ossOnly", { label: "Open source only", value: $ossOnly, description: "Hide the client work" })], { justify: "center" }),
   Show(filtered.length > 0, {
@@ -217,7 +217,7 @@ work = Section([
   projectDrawer
 ], { background: "soft", width: "xl", id: "work", eyebrow: "SELECTED WORK", title: "Six things I am happy to be judged on", subtitle: "Filter by what you need built. Every card opens the case study.", align: "center" })
 
-ossCard = Card([Column([
+const ossCard = Card([Column([
   SectionHeader("Open source", { eyebrow: "MAINTAINING", subtitle: "Weekends, evenings, and one very patient inbox." }),
   List(repos.map(r => ListItem(r.name, {
     description: r.blurb, icon: "code-branch", trailing: [Badge(r.stars, { icon: "star", tone: "warning", size: "sm" })],
@@ -225,7 +225,7 @@ ossCard = Card([Column([
   })), { divided: true })
 ], { gap: "md" })])
 
-experienceCard = Card([Column([
+const experienceCard = Card([Column([
   SectionHeader("Experience", { eyebrow: "THE ROAD HERE" }),
   Timeline([
     TimelineItem("Staff Product Engineer · Kestrel Health", { time: "2024 — now", description: "Patient-facing web across five markets. Cut first-load JS by 41% and set up the accessibility review that now gates every release.", icon: "heart-pulse", tone: "primary" }),
@@ -236,7 +236,7 @@ experienceCard = Card([Column([
   ])
 ], { gap: "md" })])
 
-community = Section([
+const community = Section([
   Grid([ossCard, experienceCard], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" })
 ], { background: "base", width: "xl", eyebrow: "BEYOND THE DAY JOB", title: "Open source, and how I got here" })
 
@@ -254,7 +254,7 @@ function postCard(p) {
   ], { gap: "sm" })])
 }
 
-writing = Section([
+const writing = Section([
   Grid(visiblePosts.map(p => postCard(p)), { columns: { base: 1, md: 2, lg: 3 }, gap: "lg" })
 ], {
   background: "soft", width: "xl", id: "writing", eyebrow: "WRITING",
@@ -262,7 +262,7 @@ writing = Section([
   actions: [Button($showAllPosts ? "Show fewer posts" : `Show all ${posts.length} posts`, { variant: "secondary", size: "sm", icon: $showAllPosts ? "chevron-up" : "chevron-down", onClick: togglePosts })]
 })
 
-enquiryForm = Card([Column([
+const enquiryForm = Card([Column([
   SectionHeader("Tell me about it", { eyebrow: "CONTACT", subtitle: "Rough is fine — a paragraph beats a brief." }),
   Input("cName", { label: "Your name", placeholder: "Alex Meyer", value: enquiry.values.name, error: enquiry.errors.name, onBlur: () => enquiry.touch("name"), required: true }),
   Input("cEmail", { label: "Email", type: "email", placeholder: "alex@studio.com", autocomplete: "email", value: enquiry.values.email, error: enquiry.errors.email, onBlur: () => enquiry.touch("email"), required: true }),
@@ -271,7 +271,7 @@ enquiryForm = Card([Column([
   Button("Send message", { variant: "primary", size: "lg", icon: "paper-plane", fullWidth: true, loading: enquiry.submitting, onClick: () => enquiry.submit() })
 ], { gap: "md" })])
 
-enquiryAside = Card([Column([
+const enquiryAside = Card([Column([
   SectionHeader("Good to know", { eyebrow: "LOGISTICS" }),
   DescriptionList([
     DescriptionItem("Response time", { value: "Within two working days", icon: "clock" }),
@@ -283,17 +283,17 @@ enquiryAside = Card([Column([
   Row([CopyButton(me.email, { label: "Copy email", copiedLabel: "Copied" }), Button("Book a 20-minute intro", { variant: "secondary", icon: "video", onClick: () => $toast.info("Calendar link — demo only") })], { gap: "sm", wrap: true })
 ], { gap: "md" })])
 
-sentState = Card([SuccessState("Message sent", {
+const sentState = Card([SuccessState("Message sent", {
   description: "Thanks — it landed. I read everything myself and usually reply the same day, always within two working days.",
   icon: "paper-plane",
   actions: [Button("Send another", { variant: "secondary", icon: "rotate-left", onClick: resetEnquiry }), CopyButton(me.email, { label: "Copy my email" })]
 })])
 
-contact = Section([
+const contact = Section([
   Show($sent, { children: sentState, fallback: Grid([enquiryForm, enquiryAside], { columns: { base: 1, lg: 2 }, gap: "lg", alignItems: "start" }) })
 ], { background: "base", width: "lg", id: "contact", align: "center", eyebrow: "WORK TOGETHER", title: "Two slots open from March", subtitle: "Design systems, performance rescues, or a prototype that has to be real by Friday." })
 
-pageFooter = Footer({
+const pageFooter = Footer({
   brand: Brand("priya.dev"),
   tagline: "Interfaces that stay fast, legible and kind. Berlin, CET.",
   columns: [
@@ -304,4 +304,4 @@ pageFooter = Footer({
   legal: "© 2026 Priya Raghunathan — demo portfolio; the person, projects and numbers are invented."
 })
 
-toTop = BackToTop("Back to top", { showAfter: 600 })
+const toTop = BackToTop("Back to top", { showAfter: 600 })

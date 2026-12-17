@@ -5,9 +5,9 @@
 // Uses: $store({ persist }) timeline, Comment threads, AvatarGroup, Tile trends, $util.relativeTime.
 $app(Column([header, Grid([feedColumn, sideColumn], { columns: { base: 1, lg: 3 }, gap: "lg", alignItems: "start" })], { gap: "lg", padding: "md" }))
 
-me = { name: "You", handle: "@you" }
+const me = { name: "You", handle: "@you" }
 
-feed = $store({
+const feed = $store({
   persist: "feed.posts",
   posts: [
     { id: "p1", author: "Grace Hopper", handle: "@amazinggrace", time: "2026-06-13T08:30:00", body: "Just shipped a compiler that turns plain English into machine code. The future is readable. 🚀", likes: 248, liked: false, reposts: 41, comments: [{ author: "Alan Turing", body: "Incredible work as always.", time: "2026-06-13T08:45:00" }] },
@@ -20,19 +20,19 @@ feed = $store({
   comment: (s, id, body) => { s.posts = s.posts.map(p => p.id == id ? { ...p, comments: [...p.comments, { author: me.name, body, time: new Date().toISOString() }] } : p) }
 })
 
-$draft = ""
-$openId = null
-$replyDraft = ""
+let $draft = ""
+let $openId = null
+let $replyDraft = ""
 
 function publish() { const b = $draft.trim(); if (!b) return; feed.post(b); $draft = "" }
 function reply(id) { const b = $replyDraft.trim(); if (!b) return; feed.comment(id, b); $replyDraft = "" }
 
-header = PageHeader("Home", {
+const header = PageHeader("Home", {
   subtitle: "Your timeline",
   badge: Badge(`${feed.posts.length} posts`, { tone: "primary", icon: "feed" })
 })
 
-composer = Card([Row([
+const composer = Card([Row([
   Avatar(me.name, { size: "md" }),
   StackItem(Column([
     TextArea("draft", { value: $draft, rows: 2, placeholder: "What's happening?" }),
@@ -70,17 +70,17 @@ function postCard(p) {
   ], { gap: "sm" })], { key: p.id, animate: "fade-up" })
 }
 
-feedColumn = GridItem(Column([composer, ...feed.posts.map(p => postCard(p))], { gap: "lg" }), { span: "2/3" })
+const feedColumn = GridItem(Column([composer, ...feed.posts.map(p => postCard(p))], { gap: "lg" }), { span: "2/3" })
 
-trends = [
+const trends = [
   { tag: "#AktionLang", posts: "4,210" },
   { tag: "#NoBuildStep", posts: "1,880" },
   { tag: "#ReactiveUI", posts: "920" },
   { tag: "#ShipIt", posts: "12.4k" }
 ]
-suggestions = ["Linus Torvalds", "Ada Lovelace", "Tim Berners-Lee"]
+const suggestions = ["Linus Torvalds", "Ada Lovelace", "Tim Berners-Lee"]
 
-sideColumn = GridItem(Column([
+const sideColumn = GridItem(Column([
   Card([
     SectionHeader("Trending", { eyebrow: "FOR YOU" }),
     Column(trends.map(t => OnClick(Row([

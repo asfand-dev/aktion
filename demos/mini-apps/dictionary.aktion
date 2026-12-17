@@ -5,9 +5,9 @@
 // Uses: $http on submit + .onDone, AudioPlayer, Accordion of meanings, Badge synonyms.
 $app(Column([header, searchRow, suggestions, view], { gap: "lg", padding: "md" }))
 
-$word = "serendipity"
-$result = null
-$queried = ""
+let $word = "serendipity"
+let $result = null
+let $queried = ""
 
 function lookup(w) {
   const term = (w ?? $word).trim().toLowerCase()
@@ -19,22 +19,22 @@ function lookup(w) {
 // fetch once on mount so the page isn't empty
 $effect(() => { if ($result == null) lookup("serendipity") }, ["mount"])
 
-entry = $result && $result.data && Array.isArray($result.data) ? $result.data[0] : null
-phonetic = entry ? (entry.phonetic || (entry.phonetics.find(p => p.text) || {}).text || "") : ""
-audioSrc = entry ? ((entry.phonetics.find(p => p.audio && p.audio != "") || {}).audio || "") : ""
+const entry = $result && $result.data && Array.isArray($result.data) ? $result.data[0] : null
+const phonetic = entry ? (entry.phonetic || (entry.phonetics.find(p => p.text) || {}).text || "") : ""
+const audioSrc = entry ? ((entry.phonetics.find(p => p.audio && p.audio != "") || {}).audio || "") : ""
 
-header = PageHeader("Dictionary", {
+const header = PageHeader("Dictionary", {
   subtitle: "English definitions, phonetics and synonyms",
   badge: Badge("dictionaryapi.dev", { tone: "primary", icon: "book-open" })
 })
 
-searchRow = Row([
+const searchRow = Row([
   StackItem(SearchBar("word", { placeholder: "Look up a word…", value: $word, onSubmit: () => lookup() }), { grow: 1 }),
   Button("Define", { variant: "primary", icon: "magnifying-glass", onClick: () => lookup() })
 ], { gap: "sm", align: "end" })
 
-words = ["ephemeral", "ubiquitous", "resilient", "nuance", "paradigm", "eloquent"]
-suggestions = Row([
+const words = ["ephemeral", "ubiquitous", "resilient", "nuance", "paradigm", "eloquent"]
+const suggestions = Row([
   Text("Try:", { variant: "small-heavy", tone: "muted" }),
   ...words.map(w => Button(w, { variant: "ghost", size: "sm", onClick: () => { $word = w; lookup(w) } }))
 ], { gap: "xs", align: "center", wrap: true })
@@ -70,7 +70,7 @@ function entryView() {
   ], { gap: "lg" })
 }
 
-view = $result == null
+const view = $result == null
   ? LoadingState("Ready when you are", { description: "Search for a word to see its definition." })
   : Async($result, {
       loading: LoadingState("Looking it up…", { description: `Defining "${$queried}"` }),

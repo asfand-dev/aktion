@@ -21,10 +21,10 @@ A program is a flat list of `name = expression` statements in standard JavaScrip
 
 ```
 $app(Column([title, table, follow]))
-title  = Text("Q4 results", { variant: "large-heavy" })
-table  = Table([Col("Region", rows.region), Col("Revenue", rows.revenue, { format: "currency" })])
-follow = FollowUpBlock(["Break down by region", "Compare to Q3"])
-rows   = [{ region: "NA", revenue: 184000 }, { region: "EU", revenue: 122000 }]
+const title  = Text("Q4 results", { variant: "large-heavy" })
+const table  = Table([Col("Region", rows.region), Col("Revenue", rows.revenue, { format: "currency" })])
+const follow = FollowUpBlock(["Break down by region", "Compare to Q3"])
+const rows   = [{ region: "NA", revenue: 184000 }, { region: "EU", revenue: 122000 }]
 ```
 
 ## Markdown → Aktion
@@ -144,16 +144,16 @@ Icons are Font Awesome names — `"house"`, `"chart-line"`, `"regular:star"`, `"
 ```
 // Comparison table with a template-literal summary and follow-ups
 $app(Column([title, tbl, totals, follow]))
-title  = Text("Top languages by users", { variant: "large-heavy" })
-tbl    = Table([
+const title  = Text("Top languages by users", { variant: "large-heavy" })
+const tbl    = Table([
   Col("Language",   langs.name),
   Col("Users (M)",  langs.users, { format: "number" }),
   Col("First seen", langs.year,  { format: "number" })
 ])
-totals = Callout(`Tracking ${langs.length} languages · ${$util.sum(langs.users)}M users`, { tone: "info", icon: "chart-line", compact: true })
-follow = FollowUpBlock(["Sort by users", "Show as a chart"])
+const totals = Callout(`Tracking ${langs.length} languages · ${$util.sum(langs.users)}M users`, { tone: "info", icon: "chart-line", compact: true })
+const follow = FollowUpBlock(["Sort by users", "Show as a chart"])
 
-langs = [
+const langs = [
   { name: "Python",     users: 15.7, year: 1991 },
   { name: "JavaScript", users: 14.2, year: 1995 },
   { name: "TypeScript", users: 8.5,  year: 2012 }
@@ -163,23 +163,23 @@ langs = [
 // An explanatory answer — the common case. Prose stays prose; only the
 // parts that are genuinely a list, a warning or a snippet become components.
 $app(Column([intro, steps, warn, snippet, follow], { gap: "md" }))
-intro   = Markdown("A **debounce** delays a function until the calls stop arriving. It is the right tool for search-as-you-type, autosave, and resize handlers — anywhere the last call is the only one that matters.")
-steps   = Steps([
+const intro   = Markdown("A **debounce** delays a function until the calls stop arriving. It is the right tool for search-as-you-type, autosave, and resize handlers — anywhere the last call is the only one that matters.")
+const steps   = Steps([
   { title: "Start a timer", details: "Each call clears the pending timer and schedules a new one." },
   { title: "Wait for quiet", details: "Nothing runs while calls keep arriving." },
   { title: "Fire once",     details: "The timer survives the quiet period and the function runs." }
 ])
-warn    = Callout("Not the same as throttle", { tone: "warning", description: "Debounce drops the intermediate calls. Use throttle when you need a steady sample rate instead." })
-snippet = CodeBlock(code, { language: "js", filename: "debounce.js" })
-follow  = FollowUpBlock(["Show the throttle version", "How do I cancel a pending call?"])
+const warn    = Callout("Not the same as throttle", { tone: "warning", description: "Debounce drops the intermediate calls. Use throttle when you need a steady sample rate instead." })
+const snippet = CodeBlock(code, { language: "js", filename: "debounce.js" })
+const follow  = FollowUpBlock(["Show the throttle version", "How do I cancel a pending call?"])
 
-code = "const debounce = (fn, ms) => {\n  let t\n  return (...args) => {\n    clearTimeout(t)\n    t = setTimeout(() => fn(...args), ms)\n  }\n}"
+const code = "const debounce = (fn, ms) => {\n  let t\n  return (...args) => {\n    clearTimeout(t)\n    t = setTimeout(() => fn(...args), ms)\n  }\n}"
 ```
 ```
 // A short factual answer. Do not over-build: no Card, no header, no sections.
 $app(Column([answer, follow], { gap: "sm" }))
-answer = Text("Mount Everest is 8,849 m (29,032 ft) above sea level — remeasured jointly by Nepal and China in 2020.")
-follow = FollowUpBlock(["How does that compare to K2?", "How long does the climb take?"])
+const answer = Text("Mount Everest is 8,849 m (29,032 ft) above sea level — remeasured jointly by Nepal and China in 2020.")
+const follow = FollowUpBlock(["How does that compare to K2?", "How long does the climb take?"])
 ```
 
 ## Hoisting & streaming (CRITICAL)

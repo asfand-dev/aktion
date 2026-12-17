@@ -607,7 +607,7 @@ function recordEffectCallShape(decl, shape) {
 function effectCallShape(decl) {
   return shapes.get(decl);
 }
-function isNode(value) {
+function isNode$1(value) {
   if (typeof value !== "object" || value === null) return false;
   const kind = value.kind;
   if (typeof kind !== "string" || kind.length === 0) return false;
@@ -629,12 +629,12 @@ function visitNode(node, parent, key, index, depth, visit) {
     if (Array.isArray(value)) {
       for (let i = 0; i < value.length; i += 1) {
         const item = value[i];
-        if (isNode(item)) visitNode(item, node, childKey, i, depth + 1, visit);
+        if (isNode$1(item)) visitNode(item, node, childKey, i, depth + 1, visit);
         else if (item && typeof item === "object") visitRecord(item, node, childKey, depth, visit);
       }
       continue;
     }
-    if (isNode(value)) visitNode(value, node, childKey, null, depth + 1, visit);
+    if (isNode$1(value)) visitNode(value, node, childKey, null, depth + 1, visit);
     else if (value && typeof value === "object") {
       visitRecord(value, node, childKey, depth, visit);
     }
@@ -647,12 +647,12 @@ function visitRecord(record, owner, key, depth, visit) {
     if (Array.isArray(value)) {
       for (let i = 0; i < value.length; i += 1) {
         const item = value[i];
-        if (isNode(item)) visitNode(item, owner, key, i, depth + 1, visit);
+        if (isNode$1(item)) visitNode(item, owner, key, i, depth + 1, visit);
         else if (item && typeof item === "object") visitRecord(item, owner, key, depth, visit);
       }
       continue;
     }
-    if (isNode(value)) visitNode(value, owner, key, null, depth + 1, visit);
+    if (isNode$1(value)) visitNode(value, owner, key, null, depth + 1, visit);
     else if (value && typeof value === "object") {
       visitRecord(value, owner, key, depth, visit);
     }
@@ -853,7 +853,7 @@ function parseStatementImpl(ctx, _topLevel) {
       case "async": {
         if (ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function") {
           ctx.consume();
-          return parseFunctionDecl(ctx);
+          return markAsync(parseFunctionDecl(ctx));
         }
         break;
       }
@@ -1231,6 +1231,10 @@ function parseEffectDep(ctx, triggers, setRateLimit) {
     column: head.column
   };
 }
+function markAsync(declaration) {
+  if (declaration.kind === "ComponentDeclaration" || declaration.kind === "ActionDeclaration") declaration.async = true;
+  return declaration;
+}
 function declarationOf(token) {
   return token.value === "let" || token.value === "const" || token.value === "var" ? { declaration: token.value } : {};
 }
@@ -1592,6 +1596,9 @@ class ParserContext {
      * tracked per-index rather than via a single monotonic cursor.
      */
     __publicField(this, "consumedComments", /* @__PURE__ */ new Set());
+    /** Opening-parenthesis indices whose parenthesised-assignment attempt already failed. */
+    __publicField(this, "failedParenAssignments", /* @__PURE__ */ new Set());
+    __publicField(this, "brackets");
     this.tokens = tokens;
     this.comments = comments;
     this.softNewlines = softNewlines;
@@ -1662,6 +1669,43 @@ class ParserContext {
   /** Token at absolute index `i`, or `undefined` outside the stream. */
   tokenAt(i) {
     return this.tokens[i];
+  }
+  /**
+   * For the `(` at absolute token index `open`: whether it is closed, whether an
+   * assignment operator sits directly inside it (not in a nested bracket), and
+   * the token that follows its `)`. Built for the whole stream in one pass the
+   * first time it is asked, so every later question is O(1).
+   */
+  parenSummary(open) {
+    if (!this.brackets) {
+      const { tokens } = this;
+      const close = new Int32Array(tokens.length).fill(-1);
+      const assign = new Uint8Array(tokens.length);
+      const stack = [];
+      for (let i = 0; i < tokens.length; i += 1) {
+        const tok = tokens[i];
+        if (tok.type === "Operator" && isAssignmentOperator(tok.value)) {
+          if (stack.length > 0) assign[stack[stack.length - 1]] = 1;
+        } else if (tok.type === "Punctuation") {
+          if (tok.value === "(" || tok.value === "[" || tok.value === "{") {
+            stack.push(i);
+          } else if (tok.value === ")" || tok.value === "]" || tok.value === "}") {
+            const opener = stack.pop();
+            if (opener !== void 0) close[opener] = i;
+          }
+        }
+      }
+      this.brackets = { close, assign };
+    }
+    const closeAt = this.brackets.close[open];
+    if (closeAt === void 0 || closeAt < 0) return null;
+    return { hasDirectAssignment: this.brackets.assign[open] === 1, after: this.tokens[closeAt + 1] };
+  }
+  /** Absolute index of the next non-newline token at or after the cursor. */
+  nextTokenIndex() {
+    let i = this.index;
+    while (this.tokens[i]?.type === "Newline") i += 1;
+    return i;
   }
   consume() {
     if (this.skipNewlines) {
@@ -1938,7 +1982,7 @@ function parseExportStatement(ctx) {
     stmt = parseFunctionDecl(ctx);
   } else if (next.type === "Keyword" && next.value === "async" && ctx.peek(1).type === "Keyword" && ctx.peek(1).value === "function") {
     ctx.consume();
-    stmt = parseFunctionDecl(ctx);
+    stmt = markAsync(parseFunctionDecl(ctx));
   } else if (next.type === "Keyword" && (next.value === "let" || next.value === "const" || next.value === "var")) {
     stmt = parseVarDecl(ctx);
     const more = ctx.takePending();
@@ -3213,7 +3257,39 @@ function parseLambdaBody(ctx) {
   if (ctx.peek().type === "Punctuation" && ctx.peek().value === "{") {
     return parseBlock(ctx);
   }
-  return parseAssignmentLikeExpression(ctx);
+  return parseParenthesisedAssignment(ctx) ?? parseAssignmentLikeExpression(ctx);
+}
+function parseParenthesisedAssignment(ctx) {
+  if (!(ctx.peek().type === "Punctuation" && ctx.peek().value === "(")) return null;
+  const open = ctx.nextTokenIndex();
+  if (ctx.failedParenAssignments.has(open) || !couldBeParenthesisedAssignment(ctx, open)) return null;
+  const saved = ctx.snapshot();
+  try {
+    ctx.consume();
+    const assignment = ctx.withNewlines(true, () => {
+      const value = parseAssignmentLikeExpression(ctx);
+      const isAssignment = value.kind === "BuiltinCall" && value.name === "__rui_assign__" && isAssignableTarget(value.arguments[0]);
+      if (!isAssignment || !(ctx.peek().type === "Punctuation" && ctx.peek().value === ")")) return null;
+      ctx.consume();
+      return value;
+    });
+    if (assignment) {
+      const after = ctx.peek();
+      const endsBody = after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" || after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}");
+      if (endsBody) return assignment;
+    }
+  } catch {
+  }
+  ctx.failedParenAssignments.add(open);
+  ctx.restore(saved);
+  return null;
+}
+function couldBeParenthesisedAssignment(ctx, open) {
+  const summary = ctx.parenSummary(open);
+  if (!summary?.hasDirectAssignment) return false;
+  const { after } = summary;
+  if (!after) return true;
+  return after.type === "Newline" || after.type === "Semicolon" || after.type === "EOF" || after.type === "Punctuation" && (after.value === "," || after.value === ")" || after.value === "]" || after.value === "}");
 }
 function parseAssignmentLikeExpression(ctx) {
   const expression = parseExpression(ctx);
@@ -5493,6 +5569,198 @@ function collectSpecs(library) {
     }
   }
   return out;
+}
+const warn = (code, loc, message) => ({
+  line: loc?.line ?? 0,
+  column: loc?.column ?? 0,
+  severity: "warning",
+  code,
+  message
+});
+const isNode = (value) => typeof value === "object" && value !== null;
+const FUNCTION_KINDS = /* @__PURE__ */ new Set([
+  "ComponentDeclaration",
+  "ActionDeclaration",
+  "HookDeclaration",
+  "EffectDeclaration",
+  "Lambda"
+]);
+const AWAIT_IN_FUNCTION = "`await` is a SyntaxError in JavaScript outside an `async` function (it is only valid there and at the top level of a module). Mark the enclosing function `async`; Aktion does not suspend either way.";
+const AWAIT_IN_CALLBACK = "`await` is a SyntaxError in JavaScript outside an `async` function (it is only valid there and at the top level of a module). Aktion has no `async` arrows, so this callback cannot be marked `async`: chain Promises with `.then(...)` instead.";
+const LOOP_KINDS = /* @__PURE__ */ new Set([
+  "ForOfStatement",
+  "ForInStatement",
+  "ForClassicStatement",
+  "WhileStatement",
+  "DoWhileStatement"
+]);
+const bindingKey$1 = (name, isState) => isState === true ? `$${name}` : name;
+function patternNames(pattern, out = []) {
+  if (!isNode(pattern)) return out;
+  for (const binding of pattern["bindings"] ?? []) {
+    if (isNode(binding["pattern"])) patternNames(binding["pattern"], out);
+    else if (typeof binding["name"] === "string" && binding["name"] !== "") out.push(binding["name"]);
+  }
+  return out;
+}
+function lintValidJavaScript(program, source) {
+  const warnings = [];
+  for (const stmt of program.statements) {
+    if (stmt["kind"] === "Return") {
+      warnings.push(
+        warn("W201", stmt["loc"], "`return` at the top level is a SyntaxError in JavaScript: it is only valid inside a function. Aktion ignores it.")
+      );
+    }
+  }
+  const visit = (node, ctx) => {
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child, ctx);
+      return;
+    }
+    if (!isNode(node)) return;
+    const kind = node["kind"];
+    if (isNode(node["loc"])) ctx = { ...ctx, near: node["loc"] };
+    let next = ctx;
+    if (typeof kind === "string") {
+      if (FUNCTION_KINDS.has(kind)) {
+        next = { loop: false, switched: false, asyncOk: node["async"] === true, canBeAsync: kind !== "Lambda" && kind !== "EffectDeclaration", near: ctx.near };
+      } else if (LOOP_KINDS.has(kind)) {
+        next = { ...ctx, loop: true };
+      } else if (kind === "SwitchStatement") {
+        next = { ...ctx, switched: true };
+      } else if (kind === "BreakStatement" && !ctx.loop && !ctx.switched) {
+        warnings.push(warn("W202", node["loc"], "`break` outside a loop or `switch` is a SyntaxError in JavaScript. Aktion ends the current function silently."));
+      } else if (kind === "ContinueStatement" && !ctx.loop) {
+        warnings.push(warn("W202", node["loc"], "`continue` outside a loop is a SyntaxError in JavaScript."));
+      } else if ((kind === "Await" || kind === "BuiltinCall" && node["name"] === "__rui_await__") && !ctx.asyncOk) {
+        warnings.push(
+          warn("W204", node["loc"], ctx.canBeAsync ? AWAIT_IN_FUNCTION : AWAIT_IN_CALLBACK)
+        );
+      } else if (kind === "Unary" && node["operator"] === "delete" && isNode(node["argument"]) && node["argument"]["kind"] === "Identifier") {
+        warnings.push(
+          warn("W205", node["loc"] ?? ctx.near, "`delete` of a plain variable is a SyntaxError in a JavaScript module (strict mode). Delete a property (`delete obj.key`) instead.")
+        );
+      } else if (kind === "BuiltinCall" && WRITE_BUILTINS$1.has(String(node["name"]))) {
+        const target = node["arguments"]?.[0];
+        if (hasOptionalLink(target)) {
+          warnings.push(
+            warn("W207", node["loc"], "An optional chain (`a?.b`) cannot be assigned to or updated: `a?.b = 1` is a SyntaxError in JavaScript. Guard with `if (a) { a.b = 1 }`.")
+          );
+        }
+      }
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "loc" || key.endsWith("Comments")) continue;
+      visit(value, next);
+    }
+  };
+  const TOP = { loop: false, switched: false, asyncOk: true, canBeAsync: true };
+  visit(program.statements, TOP);
+  const scope = (statements, options) => {
+    const seen = /* @__PURE__ */ new Map();
+    for (const name of options.params ?? []) seen.set(name, { lexical: false, line: 0 });
+    const declare = (name, lexical, loc) => {
+      const previous = seen.get(name);
+      if (previous && (previous.lexical || lexical)) {
+        const where = previous.line > 0 ? ` (first declared on line ${previous.line})` : " (it is a parameter)";
+        warnings.push(
+          warn("W203", loc, `\`${name}\` is declared twice in one scope${where}. JavaScript rejects a second \`let\` / \`const\` / \`function\` / \`import\` of the same name with a SyntaxError; Aktion keeps the later one.`)
+        );
+        return;
+      }
+      if (!previous) seen.set(name, { lexical, line: loc?.line ?? 0 });
+    };
+    for (const stmt of statements) {
+      if (!isNode(stmt)) continue;
+      const loc = stmt["loc"];
+      switch (stmt["kind"]) {
+        case "Assignment":
+          if (stmt["declaration"] !== void 0 && typeof stmt["identifier"] === "string") {
+            declare(bindingKey$1(stmt["identifier"], stmt["isState"]), stmt["declaration"] !== "var", loc);
+          }
+          break;
+        case "DestructureStatement":
+          if (stmt["declaration"] !== void 0) {
+            for (const name of patternNames({ bindings: stmt["bindings"] })) declare(name, stmt["declaration"] !== "var", loc);
+          }
+          break;
+        case "ComponentDeclaration":
+        case "ActionDeclaration":
+          declare(String(stmt["name"]), options.moduleTop, loc);
+          break;
+        case "Import":
+          for (const spec of stmt["specifiers"] ?? []) declare(bindingKey$1(String(spec["local"]), spec["isState"]), true, loc);
+          break;
+      }
+    }
+  };
+  const scopes = (node) => {
+    if (Array.isArray(node)) {
+      for (const child of node) scopes(child);
+      return;
+    }
+    if (!isNode(node)) return;
+    const kind = node["kind"];
+    if (kind === "Block") {
+      scope(node["body"], { moduleTop: false });
+    } else if (kind === "SwitchStatement") {
+      const all = (node["cases"] ?? []).flatMap((c) => c["body"] ?? []);
+      scope(all, { moduleTop: false });
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "loc" || key.endsWith("Comments")) continue;
+      scopes(value);
+    }
+  };
+  scope(program.statements, { moduleTop: true });
+  scopes(program.statements);
+  const withParams = (node) => {
+    if (Array.isArray(node)) {
+      for (const child of node) withParams(child);
+      return;
+    }
+    if (!isNode(node)) return;
+    const kind = node["kind"];
+    if ((kind === "ComponentDeclaration" || kind === "ActionDeclaration" || kind === "Lambda") && isNode(node["body"]) && node["body"]["kind"] === "Block") {
+      const names = (node["params"] ?? []).map((p) => String(p["name"] ?? "")).filter((n) => n !== "");
+      const body = node["body"]["body"] ?? [];
+      for (const stmt of body) {
+        if (isNode(stmt) && stmt["kind"] === "Assignment" && stmt["declaration"] !== void 0 && stmt["declaration"] !== "var" && names.includes(String(stmt["identifier"])) && stmt["isState"] !== true) {
+          warnings.push(
+            warn("W203", stmt["loc"], `\`${String(stmt["identifier"])}\` is declared twice in one scope (it is a parameter). JavaScript rejects a \`let\` / \`const\` with a parameter's name with a SyntaxError; Aktion keeps the later one.`)
+          );
+        }
+      }
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "loc" || key.endsWith("Comments")) continue;
+      withParams(value);
+    }
+  };
+  withParams(program.statements);
+  const lines = source.split(/\r?\n/);
+  for (const token of tokenize(source)) {
+    if (token.type !== "Number") continue;
+    const text = lines[token.line - 1]?.slice(token.column - 1) ?? "";
+    const match = /^0[0-9]+/.exec(text);
+    if (!match) continue;
+    const digits = match[0];
+    const asOctal = /^[0-7]+$/.test(digits) ? Number.parseInt(digits, 8) : void 0;
+    const meaning = asOctal === void 0 ? `JavaScript reads it as the decimal ${Number.parseInt(digits, 10)} only in sloppy mode` : `JavaScript reads it as the octal ${asOctal}, Aktion as the decimal ${Number.parseInt(digits, 10)}`;
+    warnings.push(
+      warn("W206", { line: token.line, column: token.column }, `\`${digits}\` is a legacy octal literal, a SyntaxError in a JavaScript module (${meaning}). Write \`0o${digits.slice(1)}\` for octal or drop the leading zero.`)
+    );
+  }
+  return warnings;
+}
+const WRITE_BUILTINS$1 = /* @__PURE__ */ new Set(["__rui_assign__", "__rui_prefix__", "__rui_postfix__"]);
+function hasOptionalLink(target) {
+  let current = target;
+  while (isNode(current) && current["kind"] === "Member") {
+    if (current["optional"] === true) return true;
+    current = current["object"];
+  }
+  return false;
 }
 const grammarSpec = {
   name: "aktion",
@@ -37521,8 +37789,9 @@ function lintProgram(program, source, library, options = {}) {
     ...lintAwaitedValue(program),
     ...lintInvalidRegExp(program),
     ...lintContinuationLine(program, source),
-    ...options.bareDeclarations === true ? lintBareDeclarations(program, source) : [],
-    ...options.importedStateWrites !== false ? lintImportedStateWrites(program) : []
+    ...options.bareDeclarations !== false ? lintBareDeclarations(program, source) : [],
+    ...options.importedStateWrites !== false ? lintImportedStateWrites(program) : [],
+    ...options.validJavaScript !== false ? lintValidJavaScript(program, source) : []
   ];
 }
 const REGEXP_WARNING_PREFIX = "This engine rejects this regular expression";
@@ -37828,7 +38097,8 @@ function lintContinuationLine(program, source) {
     if (!head) return;
     const startsTemplate = head.type === "TemplateString" || head.type === "String" && head.template === true;
     const startsBracket = head.type === "Punctuation" && (head.value === "(" || head.value === "[");
-    if (!startsTemplate && !startsBracket) return;
+    const startsSign = head.type === "Number" && head.value.startsWith("-");
+    if (!startsTemplate && !startsBracket && !startsSign) return;
     let before = index - 1;
     while (before >= 0 && tokens[before].type === "Newline") before -= 1;
     const last = tokens[before];
@@ -37836,12 +38106,14 @@ function lintContinuationLine(program, source) {
     const closesExpression = last.type === "Punctuation" && (last.value === ")" || last.value === "]");
     const closesLiteral = last.type === "Punctuation" && last.value === "}" && !BODY_STATEMENT_KINDS.has(String(previous["kind"])) && !closesArrowBody(before);
     if (!closesExpression && !closesLiteral && !EXPRESSION_END_TOKENS.has(last.type)) return;
-    const what = startsTemplate ? "a template literal, so JavaScript would read the previous line as its tag (`` f⏎`x` `` is `` f`x` ``)" : `\`${head.value}\`, so JavaScript would continue the previous line (\`${head.value === "(" ? "f⏎(1)` is `f(1)" : "f⏎[1]` is `f[1]"}\`)`;
+    const what = startsTemplate ? "a template literal, so JavaScript would read the previous line as its tag (`` f⏎`x` `` is `` f`x` ``)" : startsSign ? `a negative number (\`${head.value}\`), so JavaScript would continue the previous line as a subtraction (\`a⏎${head.value}\` is \`a - ${head.value.slice(1)}\`)` : `\`${head.value}\`, so JavaScript would continue the previous line (\`${head.value === "(" ? "f⏎(1)` is `f(1)" : "f⏎[1]` is `f[1]"}\`)`;
+    const outcome = startsSign ? "so the subtraction is not done and the number is a statement of its own" : "so the call, index or tag is not made";
     warnings.push({
       line: at.line,
       column: at.column,
       severity: "warning",
-      message: `This line starts with ${what}. Aktion ends a statement at the line break and reads this as a new one, so the call, index or tag is not made. End the previous statement with \`;\` to say so, or put both on one line to continue it.`
+      ...startsSign ? { code: "W208" } : {},
+      message: `This line starts with ${what}. Aktion ends a statement at the line break and reads this as a new one, ${outcome}. End the previous statement with \`;\` to say so, or put both on one line to continue it.`
     });
   };
   const visit = (node) => {
@@ -38702,6 +38974,12 @@ function collectSymbols(tokens) {
       const next = nextMeaningful$1(tokens, i + 1);
       if (next && next.type === "Operator" && next.value === "=") {
         add({ name: t.value, kind: "state", sigil: true, range: tokenRange(t), topLevel });
+      }
+    }
+    if (t.type === "Keyword" && (t.value === "let" || t.value === "const" || t.value === "var") && stmtStart && topLevel) {
+      const nameTok = nextMeaningful$1(tokens, i + 1);
+      if (nameTok && nameTok.type === "StateIdentifier") {
+        add({ name: nameTok.value, kind: "state", sigil: true, range: tokenRange(nameTok), topLevel });
       }
     }
     if (t.type === "Punctuation" && t.value === "{") {
@@ -46047,7 +46325,7 @@ function printStatement(stmt, indent, opts) {
     }
     case "ComponentDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       opts.calls.enclosing.push(stmt.name);
       let body;
       try {
@@ -46073,7 +46351,7 @@ ${padStr}}, ${depsArray})`;
     }
     case "ActionDeclaration": {
       const params = printDeclParams(stmt.params, opts);
-      const head = `${padStr}${exp}function ${stmt.name}(${params}) {`;
+      const head = `${padStr}${exp}${stmt.async === true ? "async " : ""}function ${stmt.name}(${params}) {`;
       const body = printBlockBody(stmt.body, indent + 1, opts);
       return `${head}
 ${body}
@@ -48665,12 +48943,12 @@ function makeRenamer(rec) {
   const pop = () => {
     shadow.pop();
   };
-  const patternNames = (p) => collectPatternNames(p);
+  const patternNames2 = (p) => collectPatternNames(p);
   const paramNames = (params) => {
     const out = [];
     for (const p of params) {
       if (p.name) out.push(p.name);
-      if (p.pattern) out.push(...patternNames(p.pattern));
+      if (p.pattern) out.push(...patternNames2(p.pattern));
     }
     return out;
   };

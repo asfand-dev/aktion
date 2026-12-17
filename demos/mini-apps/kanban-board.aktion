@@ -2,14 +2,14 @@
 // Uses: $store({ persist, history }) with undo/redo, $form for the add-card modal, keyed cards + sx hover.
 $app(Column([header, toolbar, board, addModal], { gap: "lg", padding: "md" }))
 
-stages = [
+const stages = [
   { key: "backlog", label: "Backlog",     tone: "neutral" },
   { key: "todo",    label: "To do",       tone: "info" },
   { key: "doing",   label: "In progress", tone: "warning" },
   { key: "done",    label: "Done",        tone: "success" }
 ]
 
-boardStore = $store({
+const boardStore = $store({
   persist: "kanban.board",
   history: 40,
   tasks: [
@@ -26,12 +26,12 @@ boardStore = $store({
   remove: (s, id) => { s.tasks = s.tasks.filter(t => t.id != id) }
 })
 
-$filter = "all"
-$addOpen = false
-$addCol = "backlog"
+let $filter = "all"
+let $addOpen = false
+let $addCol = "backlog"
 
 // managed add-card form: validation + reset come for free
-addForm = $form({
+const addForm = $form({
   values: { title: "", priority: "medium" },
   rules: { title: [$util.rules.required("Give the task a title"), $util.rules.minLength(3)] },
   onSubmit: (v) => {
@@ -41,9 +41,9 @@ addForm = $form({
   }
 })
 
-prioTone = p => p == "high" ? "danger" : p == "medium" ? "warning" : "neutral"
-stageIndex = key => stages.findIndex(s => s.key == key)
-visible = col => boardStore.tasks.filter(t => t.col == col && ($filter == "all" || t.priority == $filter))
+const prioTone = p => p == "high" ? "danger" : p == "medium" ? "warning" : "neutral"
+const stageIndex = key => stages.findIndex(s => s.key == key)
+const visible = col => boardStore.tasks.filter(t => t.col == col && ($filter == "all" || t.priority == $filter))
 
 function move(task, dir) {
   const i = stageIndex(task.col) + dir
@@ -57,7 +57,7 @@ function openAdd(col) {
   $addOpen = true
 }
 
-header = PageHeader("Kanban Board", {
+const header = PageHeader("Kanban Board", {
   subtitle: `${boardStore.tasks.length} tasks across ${stages.length} stages`,
   badge: Badge(`${visible("done").length} done`, { tone: "success" }),
   actions: [
@@ -66,7 +66,7 @@ header = PageHeader("Kanban Board", {
   ]
 })
 
-toolbar = Toolbar({
+const toolbar = Toolbar({
   left: [Text("Filter priority", { variant: "small-heavy", tone: "muted" }),
     ToggleGroup("filter", { items: [
       { value: "all", label: "All" },
@@ -77,7 +77,7 @@ toolbar = Toolbar({
   right: [Button("Add task", { onClick: () => openAdd("backlog"), variant: "primary", icon: "plus", size: "sm" })]
 })
 
-taskCard = t => Box([Column([
+const taskCard = t => Box([Column([
   Row([
     StackItem(Text(t.title, { variant: "body-heavy" }), { grow: 1 }),
     Badge(t.priority, { tone: prioTone(t.priority), size: "xs" })
@@ -94,7 +94,7 @@ taskCard = t => Box([Column([
   sx: { states: { hover: { shadow: "md", translateY: "-1px" } } }
 })
 
-columnView = s => Card([
+const columnView = s => Card([
   Row([
     StackItem(Text(s.label, { variant: "body-heavy" }), { grow: 1 }),
     Badge(String(visible(s.key).length), { tone: s.tone, size: "sm" })
@@ -107,9 +107,9 @@ columnView = s => Card([
   Button("Add", { variant: "ghost", size: "sm", icon: "plus", fullWidth: true, onClick: () => openAdd(s.key) })
 ])
 
-board = Grid(stages.map(s => columnView(s)), { columns: { base: 1, sm: 2, lg: 4 }, gap: "md", alignItems: "start" })
+const board = Grid(stages.map(s => columnView(s)), { columns: { base: 1, sm: 2, lg: 4 }, gap: "md", alignItems: "start" })
 
-addModal = Modal("Add a task", {
+const addModal = Modal("Add a task", {
   open: $addOpen,
   closeOnBackdrop: true,
   onClose: () => { $addOpen = false },

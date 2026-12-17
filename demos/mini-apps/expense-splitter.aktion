@@ -3,9 +3,9 @@
 // Uses: $store({ persist, history }) with undo, $form add expense, $util.currency, animate.
 $app(Column([header, kpis, body, ledger], { gap: "lg", padding: "md" }))
 
-people = ["Ava", "Ben", "Chloe", "Dan"]
+const people = ["Ava", "Ben", "Chloe", "Dan"]
 
-trip = $store({
+const trip = $store({
   persist: "split.trip",
   history: 30,
   expenses: [
@@ -19,7 +19,7 @@ trip = $store({
   remove: (s, id) => { s.expenses = s.expenses.filter(e => e.id != id) }
 })
 
-addForm = $form({
+const addForm = $form({
   values: { payer: "Ava", label: "", amount: 0 },
   rules: {
     label:  [$util.rules.required("Describe the expense")],
@@ -31,12 +31,12 @@ addForm = $form({
   }
 })
 
-money = n => $util.currency(n, "USD")
+const money = n => $util.currency(n, "USD")
 
-total = $util.sum(trip.expenses.map(e => e.amount))
-fairShare = people.length > 0 ? total / people.length : 0
-paidBy = p => $util.sum(trip.expenses.filter(e => e.payer == p).map(e => e.amount))
-balanceOf = p => paidBy(p) - fairShare
+const total = $util.sum(trip.expenses.map(e => e.amount))
+const fairShare = people.length > 0 ? total / people.length : 0
+const paidBy = p => $util.sum(trip.expenses.filter(e => e.payer == p).map(e => e.amount))
+const balanceOf = p => paidBy(p) - fairShare
 
 // Greedy settle-up: repeatedly match the biggest debtor with the biggest creditor.
 function settlements() {
@@ -55,7 +55,7 @@ function settlements() {
   return out
 }
 
-header = PageHeader("Expense Splitter", {
+const header = PageHeader("Expense Splitter", {
   subtitle: `${people.length} people · ${trip.expenses.length} expenses · saved locally`,
   badge: Badge(money(total), { tone: "primary", icon: "money-bill-transfer" }),
   actions: [
@@ -64,13 +64,13 @@ header = PageHeader("Expense Splitter", {
   ]
 })
 
-kpis = Stats([
+const kpis = Stats([
   StatCard("Trip total", { value: money(total), icon: "sack-dollar", tone: "primary" }),
   StatCard("Fair share", { value: money(fairShare), icon: "scale-balanced", tone: "info" }),
   StatCard("Transfers needed", { value: String(settlements().length), icon: "right-left", tone: "success" })
 ])
 
-balanceRow = p => Row([
+const balanceRow = p => Row([
   Avatar(p, { size: "sm" }),
   StackItem(Column([
     Text(p, { variant: "body-heavy" }),
@@ -79,13 +79,13 @@ balanceRow = p => Row([
   Text(`${balanceOf(p) >= 0 ? "+" : ""}${money(balanceOf(p))}`, { variant: "body-heavy", tone: balanceOf(p) >= 0.01 ? "success" : balanceOf(p) <= -0.01 ? "danger" : "muted" })
 ], { gap: "sm", align: "center" })
 
-balances = Card([
+const balances = Card([
   SectionHeader("Balances", { eyebrow: "WHO'S UP, WHO'S DOWN" }),
   Column(people.map(p => balanceRow(p)), { gap: "md" })
 ], { animate: "fade-up" })
 
-settleRows = settlements()
-settleCard = Card([
+const settleRows = settlements()
+const settleCard = Card([
   SectionHeader("Settle up", { eyebrow: "FEWEST PAYMENTS", subtitle: settleRows.length == 0 ? "All square!" : `${settleRows.length} transfer${settleRows.length == 1 ? "" : "s"} clears everything` }),
   Show(settleRows.length > 0, {
     fallback: SuccessState("Everyone is even", { icon: "handshake", description: "No transfers needed." }),
@@ -99,7 +99,7 @@ settleCard = Card([
   })
 ], { animate: { preset: "fade-up", delay: 80 } })
 
-addCard = Card([
+const addCard = Card([
   SectionHeader("Add expense", { eyebrow: "NEW" }),
   FormControl("Paid by", { field: Select("payer", { items: people.map(p => SelectItem(p, { label: p })), value: addForm.values.payer }) }),
   FormControl("What for", { field: Input("label", { placeholder: "e.g. Taxi to the airport", value: addForm.values.label, error: addForm.errors.label, onBlur: () => addForm.touch("label") }) }),
@@ -107,9 +107,9 @@ addCard = Card([
   Button("Add expense", { variant: "primary", icon: "plus", fullWidth: true, onClick: () => addForm.submit(), disabled: !addForm.values.label || addForm.values.amount <= 0 })
 ], { animate: { preset: "fade-up", delay: 160 } })
 
-body = Grid([balances, settleCard, addCard], { columns: { base: 1, lg: 3 }, gap: "lg", alignItems: "start" })
+const body = Grid([balances, settleCard, addCard], { columns: { base: 1, lg: 3 }, gap: "lg", alignItems: "start" })
 
-ledger = Card([
+const ledger = Card([
   SectionHeader("Expenses", { eyebrow: "LEDGER" }),
   Show(trip.expenses.length > 0, {
     fallback: EmptyState("No expenses yet", { icon: "receipt" }),

@@ -4,29 +4,29 @@
 // Uses: $effect("every(1000)"), Intl.DateTimeFormat, $store({ persist }), Grid of cards.
 $app(Column([header, addRow, grid], { gap: "lg", padding: "md" }))
 
-$now = Date.now()
-$h24 = false
+let $now = Date.now()
+let $h24 = false
 
 // re-read the wall clock every second
 $effect(() => { $now = Date.now() }, ["every(1000)"])
 
-zones = $store({
+const zones = $store({
   persist: "worldclock.zones",
   list: ["America/Los_Angeles", "America/New_York", "Europe/London", "Europe/Berlin", "Asia/Tokyo"],
   add: (s, tz) => { if (tz && !s.list.includes(tz)) s.list = [...s.list, tz] },
   remove: (s, tz) => { s.list = s.list.filter(z => z != tz) }
 })
 
-$pick = "Asia/Dubai"
+let $pick = "Asia/Dubai"
 
-catalog = [
+const catalog = [
   "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York",
   "America/Sao_Paulo", "Europe/London", "Europe/Paris", "Europe/Berlin",
   "Europe/Moscow", "Africa/Cairo", "Asia/Dubai", "Asia/Kolkata",
   "Asia/Singapore", "Asia/Shanghai", "Asia/Tokyo", "Australia/Sydney", "Pacific/Auckland"
 ]
 
-cityName = tz => (tz.split("/")[1] ?? tz).split("_").join(" ")
+const cityName = tz => (tz.split("/")[1] ?? tz).split("_").join(" ")
 
 function timeIn(tz) {
   try {
@@ -51,15 +51,15 @@ function periodOf(tz) {
   return { label: "Night", tone: "neutral", icon: "moon" }
 }
 
-localTime = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: !$h24 }).format($now)
+const localTime = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: !$h24 }).format($now)
 
-header = PageHeader("World Clock", {
+const header = PageHeader("World Clock", {
   subtitle: `Local time ${localTime}`,
   badge: Badge(`${zones.list.length} cities`, { tone: "primary", icon: "earth-americas" }),
   actions: [SegmentedControl(["12h", "24h"], { value: $h24 ? "24h" : "12h", onChange: (v) => { $h24 = v == "24h" } })]
 })
 
-addRow = Card([Row([
+const addRow = Card([Row([
   StackItem(Select("pick", { items: catalog.map(tz => SelectItem(tz, { label: cityName(tz) + " · " + tz })), value: $pick }), { grow: 1 }),
   Button("Add city", { variant: "primary", icon: "plus", onClick: () => zones.add($pick) })
 ], { gap: "sm", align: "end" })])
@@ -82,7 +82,7 @@ function clockCard(tz) {
   })
 }
 
-grid = Show(zones.list.length > 0, {
+const grid = Show(zones.list.length > 0, {
   fallback: EmptyState("No cities yet", { icon: "earth-americas", description: "Add a time zone above to start tracking it." }),
   children: Grid(zones.list.map(tz => clockCard(tz)), { columns: { base: 1, sm: 2, lg: 3 }, gap: "md" })
 })

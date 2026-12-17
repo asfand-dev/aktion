@@ -1,7 +1,7 @@
 // Data display — 10 reusable components for showing structured data.
 $app(Column([header, Column(demos, { gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Data display", { subtitle: "10 reusable data components", badge: Badge("Components", { tone: "primary", icon: "table-list" }) })
+const header = PageHeader("Data display", { subtitle: "10 reusable data components", badge: Badge("Components", { tone: "primary", icon: "table-list" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — sortable, filterable data grid (per-instance sort atom)
@@ -56,7 +56,7 @@ function CodePreview({ code = "", language = "javascript" } = {}) {
   return CodeBlock(code, { language, showLineNumbers: true, copy: true })
 }
 
-demos = [
+const demos = [
   Demo("SortableTable", "Click a header to sort", SortableTable({ columns: ["Name", "Team", "Score"], rows: [{ Name: "Ada", Team: "Compilers", Score: 98 }, { Name: "Linus", Team: "Kernel", Score: 96 }, { Name: "Grace", Team: "Compilers", Score: 95 }, { Name: "Donald", Team: "Algorithms", Score: 93 }] })),
   Demo("KeyValueList", "Aligned key/value pairs", KeyValueList({ items: [{ label: "Plan", value: "Team" }, { label: "MRR", value: "$4,200", icon: "sack-dollar" }, { label: "Seats", value: "18 / 25", icon: "users" }, { label: "Region", value: "EU" }] })),
   Demo("ActivityFeed", "Vertical event timeline", ActivityFeed({ items: [{ title: "Account created", time: "2d ago", icon: "user-plus", tone: "primary" }, { title: "First deploy", time: "1d ago", icon: "rocket", tone: "success" }, { title: "Invited 3 teammates", time: "4h ago", icon: "users" }] })),

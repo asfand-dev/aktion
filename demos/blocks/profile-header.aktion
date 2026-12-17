@@ -3,34 +3,34 @@
 // content (Posts / About / Activity) that swaps the body live.
 $app(Container([Column([card, tabsCard], { gap: "lg" })], { size: "md" }))
 
-user = {
+const user = {
   name: "Ada Lovelace", handle: "@ada", role: "Engineering Lead at Acme",
   bio: "Mathematician & first programmer. Writing about reactive UIs, compilers and the analytical engine.",
   location: "London, UK", website: "ada.dev", joined: "Joined March 2021",
   tags: ["Compilers", "Reactivity", "Open source", "Mentoring"]
 }
 
-$following = false
-$followers = 1284
-$tab = "posts"
+let $following = false
+let $followers = 1284
+let $tab = "posts"
 
 function toggleFollow() {
   $following = !$following
   $followers = $following ? $followers + 1 : $followers - 1
 }
 
-posts = [
+const posts = [
   { title: "Why streaming UIs feel instant", time: "2d ago", likes: 142, comments: 18 },
   { title: "One reactive atom to rule them all", time: "1w ago", likes: 308, comments: 47 },
   { title: "Theming at runtime without rebuilds", time: "3w ago", likes: 96, comments: 9 }
 ]
-activity = [
+const activity = [
   { text: "Starred aktion/runtime", time: "1h ago", icon: "star" },
   { text: "Commented on \"CSP support\"", time: "4h ago", icon: "comment" },
   { text: "Opened PR #482", time: "Yesterday", icon: "code-pull-request" }
 ]
 
-card = Card([Column([
+const card = Card([Column([
   Box([Center([Icon("bolt", { size: "lg" })], { minHeight: "120px" })], { background: "primary", padding: "lg" }),
   Row([
     Avatar(user.name, { size: "xl" }),
@@ -84,7 +84,7 @@ function tabBody(tab) {
   }
 }
 
-tabsCard = Card([Column([
+const tabsCard = Card([Column([
   ToggleGroup("tab", { items: [{ value: "posts", label: "Posts" }, { value: "about", label: "About" }, { value: "activity", label: "Activity" }], value: $tab }),
   Separator("horizontal"),
   tabBody($tab)

@@ -2,7 +2,7 @@
 // Uses: $store({ persist }), Split panes, Prose preview, RelativeTime, ConfirmDialog, sx states.
 $app(Column([header, body, confirmDelete], { gap: "lg", padding: "md" }))
 
-notebook = $store({
+const notebook = $store({
   persist: "notes.book",
   notes: [
     { id: "n1", title: "Welcome 👋", body: "# Welcome to Notes\n\nThis editor speaks **Markdown**.\n\n- Click a note on the left to open it\n- Edit in the *Write* tab\n- See it rendered in *Preview*\n\n> Everything autosaves to your browser.", updated: 0 },
@@ -19,25 +19,25 @@ notebook = $store({
   }
 })
 
-$q = ""
-$deleteId = ""
+let $q = ""
+let $deleteId = ""
 
-filtered = $q
+const filtered = $q
   ? notebook.notes.filter(n => (n.title + " " + n.body).toLowerCase().includes($q.toLowerCase()))
   : notebook.notes
-current = notebook.notes.find(n => n.id == notebook.active) ?? notebook.notes[0]
+const current = notebook.notes.find(n => n.id == notebook.active) ?? notebook.notes[0]
 
 function newNote() {
   notebook.create({ id: $util.uuid(), title: "Untitled note", body: "# New note\n\nStart writing…", updated: $util.now() })
   $q = ""
 }
 
-header = PageHeader("Markdown Notes", {
+const header = PageHeader("Markdown Notes", {
   subtitle: `${notebook.notes.length} notes · autosaved locally`,
   actions: [Button("New note", { onClick: newNote, variant: "primary", icon: "feather" })]
 })
 
-confirmDelete = ConfirmDialog("Delete this note?", {
+const confirmDelete = ConfirmDialog("Delete this note?", {
   open: !!$deleteId,
   message: "The note is removed from this browser permanently.",
   tone: "danger",
@@ -46,7 +46,7 @@ confirmDelete = ConfirmDialog("Delete this note?", {
   onCancel: () => { $deleteId = "" }
 })
 
-noteRow = n => OnClick(
+const noteRow = n => OnClick(
   Box([Column([
     Row([
       StackItem(Text(n.title, { variant: "body-heavy" }), { grow: 1 }),
@@ -62,7 +62,7 @@ noteRow = n => OnClick(
   { onClick: () => notebook.select(n.id) }
 )
 
-list = Card([
+const list = Card([
   SearchBar("q", { placeholder: "Search notes…", value: $q }),
   Show(filtered.length > 0, {
     fallback: EmptyState("No matches", { icon: "magnifying-glass" }),
@@ -70,7 +70,7 @@ list = Card([
   })
 ])
 
-editor = Show(!!current, {
+const editor = Show(!!current, {
   fallback: EmptyState("No note selected", { description: "Create a note to get started.", icon: "note-sticky", action: Button("New note", { onClick: newNote, variant: "primary" }) }),
   children: Card([
     Input("title", { value: current.title, onChange: v => notebook.patch(current.id, "title", v), placeholder: "Note title" }),
@@ -86,4 +86,4 @@ editor = Show(!!current, {
   ])
 })
 
-body = Split(list, { right: editor, ratio: "1/2", gap: "lg", stackAt: "md" })
+const body = Split(list, { right: editor, ratio: "1/2", gap: "lg", stackAt: "md" })

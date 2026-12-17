@@ -1,7 +1,7 @@
 // Cards — 10 reusable card & KPI components.
 $app(Column([header, Grid(demos, { columns: { base: 1, lg: 2 }, gap: "lg" })], { gap: "lg", padding: "md" }))
 
-header = PageHeader("Cards & KPIs", { subtitle: "10 reusable card components", badge: Badge("Components", { tone: "primary", icon: "id-card" }) })
+const header = PageHeader("Cards & KPIs", { subtitle: "10 reusable card components", badge: Badge("Components", { tone: "primary", icon: "id-card" }) })
 function Demo(name, desc, body) { return Card([SectionHeader(name, { eyebrow: "COMPONENT", subtitle: desc }), body]) }
 
 // 1 — KPI with trend + delta
@@ -63,7 +63,7 @@ function StatTrendCard(label, value, { data = [10, 12, 9, 14, 18, 22], delta = "
   ], { gap: "sm" })], { padding: "md", border: "subtle", background: "surface" })
 }
 
-demos = [
+const demos = [
   Demo("MetricCard", "KPI with trend + delta", Grid([MetricCard("Revenue", "$48.2k", { icon: "sack-dollar", delta: "+12%" }), MetricCard("Churn", "1.8%", { icon: "user-minus", trend: "down", delta: "-0.3%", tone: "success" })], { columns: 2, gap: "md" })),
   Demo("SparkStat", "KPI with inline sparkline", Grid([SparkStat("Signups", "1,204"), SparkStat("MRR", "$22k", { data: [12, 14, 13, 18, 20, 24], tone: "primary" })], { columns: 2, gap: "md" })),
   Demo("ProfileCardX", "User profile card", ProfileCardX("Ada Lovelace", { role: "Engineering Lead", bio: "Building the future of computing.", tags: ["compilers", "math"] })),
