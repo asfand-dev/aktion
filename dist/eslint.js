@@ -6012,6 +6012,79 @@ function staticKey(property) {
   if (property.key.type === "Literal") return String(property.key.value);
   return null;
 }
+const SOURCE_EXTENSIONS = /* @__PURE__ */ new Set(["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"]);
+const EXTENSION_SEGMENT = /^\*\.(?:(\w+)|\{([\w,]+)\})$/;
+function aktionTwinOfSourceGlob(glob) {
+  const slash = glob.lastIndexOf("/");
+  const match = EXTENSION_SEGMENT.exec(glob.slice(slash + 1));
+  if (!match) return null;
+  const extensions = (match[1] ?? match[2] ?? "").split(",");
+  return extensions.some((extension) => SOURCE_EXTENSIONS.has(extension)) ? `${glob.slice(0, slash + 1)}*.aktion` : null;
+}
+function extendSourceBlock(block) {
+  const files = block.files;
+  if (!files) return block;
+  const extra = [];
+  for (const glob of files) {
+    if (typeof glob !== "string") continue;
+    const twin = aktionTwinOfSourceGlob(glob);
+    if (twin && !files.includes(twin) && !extra.includes(twin)) extra.push(twin);
+  }
+  return extra.length > 0 ? { ...block, files: [...files, ...extra] } : block;
+}
+function findTypeScriptParser(config) {
+  for (const block of config) {
+    const parser = block.languageOptions?.parser;
+    if (isTypeScriptParser(parser)) return parser;
+  }
+  return void 0;
+}
+function isTypeScriptParser(parser) {
+  return typeof parser === "object" && parser.meta?.name === "typescript-eslint/parser";
+}
+function typeAwareRulesOff(config) {
+  const off = {};
+  for (const block of config) {
+    for (const [namespace, plugin] of Object.entries(block.plugins ?? {})) {
+      for (const [name, rule] of Object.entries(plugin.rules ?? {})) {
+        const docs = typeof rule === "function" ? void 0 : rule.meta?.docs;
+        if (docs?.requiresTypeChecking === true) off[`${namespace}/${name}`] = "off";
+      }
+    }
+  }
+  return off;
+}
+function registersPlugin(config, namespace) {
+  return config.some((block) => block.plugins !== void 0 && namespace in block.plugins);
+}
+const NODE_ONLY_GLOBALS = [
+  "__dirname",
+  "__filename",
+  "Buffer",
+  "clearImmediate",
+  "exports",
+  "global",
+  "module",
+  "process",
+  "require",
+  "setImmediate"
+];
+const aktionLinkOrderRules = {
+  "import-x/order": "off",
+  "import/order": "off"
+};
+const aktionCompilerCheckRules = {
+  "getter-return": "error",
+  "no-const-assign": "error",
+  "no-dupe-args": "error",
+  "no-dupe-keys": "error",
+  "no-func-assign": "error",
+  "no-obj-calls": "error",
+  "no-setter-return": "error",
+  "no-undef": "error",
+  "no-unreachable": "error",
+  "no-unsafe-negation": "error"
+};
 const aktionEslintPlugin = {
   meta: {
     name: "aktion-runtime",
@@ -6066,16 +6139,61 @@ const aktionTypeScriptConfig = [
     }
   }
 ];
+function withAktion(config, options = {}) {
+  const blocks = [...config];
+  const parser = options.parser ?? findTypeScriptParser(blocks);
+  const nodeOnly = Object.fromEntries(NODE_ONLY_GLOBALS.map((name) => [name, "off"]));
+  const aktionBlock = {
+    name: "aktion/with-aktion/aktion",
+    files: ["**/*.aktion"],
+    plugins: { aktion: aktionEslintPlugin },
+    languageOptions: {
+      ...parser ? { parser } : {},
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: { ...nodeOnly, ...aktionGlobals, ...options.globals },
+      // The parser needs a project for type information, and `.aktion` files are in none.
+      ...parser ? { parserOptions: { project: false, projectService: false } } : {}
+    },
+    rules: {
+      ...typeAwareRulesOff(blocks),
+      ...isTypeScriptParser(parser) ? aktionCompilerCheckRules : {},
+      // The same evaluator runs `.aktion` and erased `.aktion.ts`, so the
+      // TypeScript record's measured turn-offs (a rewrite that changes behaviour,
+      // an idiom reported as a mistake) hold here too. Its two entries that switch
+      // a rule ON are overwritten by the recommended record, which is spread after.
+      ...aktionTypeScriptRules,
+      ...aktionRecommendedRules,
+      ...aktionLinkOrderRules,
+      ...options.rules
+    }
+  };
+  const out = [...blocks.map(extendSourceBlock), aktionBlock];
+  if (options.modules !== false) {
+    const [plugin, rules] = aktionTypeScriptConfig;
+    out.push(plugin, {
+      ...rules,
+      rules: {
+        ...rules.rules,
+        ...registersPlugin(blocks, "unicorn") ? {} : { "unicorn/switch-case-braces": "off" }
+      }
+    });
+  }
+  return out;
+}
 aktionEslintPlugin.configs = {
   recommended: recommendedConfig,
   typescript: aktionTypeScriptConfig
 };
 export {
+  aktionCompilerCheckRules,
   aktionGlobals,
+  aktionLinkOrderRules,
   aktionProcessor,
   aktionPropsLiteralRule,
   aktionRecommendedRules,
   aktionRouterLiteralRule,
+  aktionTwinOfSourceGlob,
   aktionTypeScriptConfig,
   aktionTypeScriptRules,
   applyInsertions,
@@ -6085,6 +6203,7 @@ export {
   lineColumnToOffset,
   offsetToLineColumn,
   rangeOverlapsInsertion,
-  toOriginalOffset
+  toOriginalOffset,
+  withAktion
 };
 //# sourceMappingURL=eslint.js.map

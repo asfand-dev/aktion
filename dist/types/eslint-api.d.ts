@@ -69,6 +69,15 @@ import { AktionGlobalAccess } from './eslint/globals.js';
  * primitives for anyone building their own tooling on top of the same
  * position-remap machinery.
  *
+ * ## Extending a config you already have: `withAktion`
+ *
+ * A config that keys its rule blocks by file extension (XO) applies nothing to
+ * a static `**\/*.aktion` block, so the shareable piece is a function:
+ * `withAktion(config, options?)` adds `.aktion` to the JS/TS blocks of `config`
+ * and appends one Aktion block (parser, `aktionGlobals`, the recommended
+ * turn-offs, no import sorting). It lints files as written, without the
+ * processor; see its own documentation below.
+ *
  * ## `.aktion.ts` / `.aktion.js` modules
  *
  * Modules authored in TypeScript or JavaScript need no processor: they are
@@ -123,6 +132,7 @@ export { aktionGlobals, type AktionGlobalAccess } from './eslint/globals.js';
 export { aktionPropsLiteralRule } from './eslint/props-literal.js';
 export { aktionRouterLiteralRule } from './eslint/router-literal.js';
 export { findBareExportInsertions, type ExportInsertion } from './eslint/scan.js';
+export { aktionCompilerCheckRules, aktionLinkOrderRules, aktionTwinOfSourceGlob } from './eslint/with-aktion.js';
 export { applyInsertions, computeLineStarts, lineColumnToOffset, offsetToLineColumn, rangeOverlapsInsertion, toOriginalOffset, type Insertion, } from './eslint/remap.js';
 /**
  * ESLint flat-config-compatible plugin object, mirroring the public shape of
@@ -164,4 +174,75 @@ declare const aktionEslintPlugin: ESLint.Plugin & {
  * the one that needs `eslint-plugin-unicorn`.
  */
 export declare const aktionTypeScriptConfig: Linter.Config[];
+/** Options of `withAktion`. Every one is optional. */
+export interface WithAktionOptions {
+    /**
+     * The parser for `.aktion` files. Defaults to the `typescript-eslint` parser
+     * the given config already uses; a config that uses none lints `.aktion`
+     * files with ESLint's own parser, which reads Aktion source that carries no
+     * type syntax.
+     */
+    parser?: Linter.Parser;
+    /**
+     * Host globals a program reads, merged after `aktionGlobals` (which leaves
+     * the host globals out, see its documentation): `{ window: "readonly",
+     * document: "readonly" }`.
+     */
+    globals?: Linter.Globals;
+    /** Rule settings appended last to the Aktion block, so they win over everything `withAktion` sets. */
+    rules?: Linter.RulesRecord;
+    /**
+     * Also apply `aktionTypeScriptConfig`'s overrides to `*.aktion.ts` and
+     * `*.aktion.js` (default `true`). Without a `unicorn` plugin in the config,
+     * its `unicorn/switch-case-braces` entry is turned off instead of failing.
+     */
+    modules?: boolean;
+}
+/**
+ * Make an existing flat config lint `.aktion` files, with the parser, rule
+ * sets and plugins the config already has.
+ *
+ * Configs such as XO's key every rule block by file extension, so a static
+ * `{ files: ["**\/*.aktion"], rules: … }` block applies none of them: a package
+ * cannot ship a ready-made `.aktion` config for them, but it can rewrite the one
+ * they have. `withAktion(config)` returns a new array that
+ *
+ * 1. adds the `.aktion` twin of every JavaScript / TypeScript source glob to the
+ *    `files` of the config's blocks (`**\/*.{js,mjs}` gains `**\/*.aktion`,
+ *    `tests/**\/*.ts` gains `tests/**\/*.aktion`; a block with no `files`, a
+ *    glob that names files rather than an extension, and a block that already
+ *    lists the twin are left alone), so those blocks' rules apply to `.aktion`;
+ * 2. appends ONE Aktion block for `**\/*.aktion` carrying the parser, `ecmaVersion`
+ *    and `sourceType`, `aktionGlobals` (plus `options.globals`, with the Node-only
+ *    names switched off), every rule of the config that needs type information
+ *    switched off (those declaring `meta.docs.requiresTypeChecking`; one that
+ *    needs type information without saying so, such as eslint-react's
+ *    `no-leaked-conditional-rendering`, goes in `options.rules`), the compiler
+ *    checks `typescript-eslint` turns off (`aktionCompilerCheckRules`, notably
+ *    `no-undef`) switched back on when that parser is in use,
+ *    `aktionTypeScriptRules`' turn-offs and `aktionRecommendedRules` (grammar
+ *    incompatibilities, behaviour-changing autofixes and DSL idioms),
+ *    `aktionLinkOrderRules` (import order is link order) and `options.rules`;
+ * 3. appends the `.aktion.ts` / `.aktion.js` overrides of `aktionTypeScriptConfig`
+ *    unless `options.modules` is `false`.
+ *
+ * `.aktion.ts` and `.aktion.js` need no `files` rewrite: their extension is
+ * `.ts` / `.js`, so the config's own blocks already match them.
+ *
+ * The input is not changed, and `.aktion` is not routed through the processor:
+ * files are linted as written, so bare top-level `export NAME = …` (the legacy
+ * form) is a parse error. Declare bindings with `const` / `let`, or use
+ * `configs.recommended` for the processor. A `**\/*.aktion` entry in the config's
+ * ignores is not removed; delete it yourself. The plugin is registered as
+ * `aktion`, so a config that already registers another plugin under that name
+ * needs it renamed.
+ *
+ * ```js
+ * import { withAktion } from "aktion-runtime/eslint";
+ * import xo from "xo/eslint-adapter";
+ *
+ * export default withAktion(xo, { globals: { window: "readonly", document: "readonly" } });
+ * ```
+ */
+export declare function withAktion(config: Iterable<Linter.Config>, options?: WithAktionOptions): Linter.Config[];
 export default aktionEslintPlugin;
