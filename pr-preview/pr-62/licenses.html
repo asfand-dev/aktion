@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/third-party.js"></script>
+  <title>Licenses · Aktion</title>
+  <meta name="description" content="Aktion is released under the MIT licence. This page also lists the licences of the third-party fonts, icons and libraries this website serves, and a note on trademarks." />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('doc-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = (saved === 'light' || saved === 'dark') ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-doc-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/site.css?v=2026.07.31" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" data-rui-font-awesome />
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
+</head>
+<body data-page="licenses">
+  <div class="layout">
+    <aside class="sidebar"></aside>
+
+    <main>
+      <header class="hero">
+        <span class="hero-eyebrow">Legal</span>
+        <h1>Licenses.</h1>
+        <p class="lead">
+          Aktion is open source under the MIT licence. This page also carries the
+          notices for the third-party files the website serves from its own
+          address, and a note on trademarks.
+        </p>
+      </header>
+
+      <h2 id="mit">Aktion &mdash; MIT licence</h2>
+      <p>
+        This applies to the runtime, the editor extensions, the other packages
+        and the documentation. The same text is in the
+        <a href="https://github.com/asfand-dev/aktion/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE file</a>
+        of the repository.
+      </p>
+<pre><code>MIT License
+
+Copyright (c) 2026 Asfandiyar Khan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</code></pre>
+
+      <h2 id="third-party">Third-party files on this website</h2>
+      <p>
+        So that opening a page never contacts a font host or a CDN, the website
+        serves these files itself. Each is used unmodified, and the full licence
+        text and copyright notices are kept next to the files.
+      </p>
+      <table class="signature-table">
+        <thead><tr><th>Component</th><th>Version</th><th>Licence</th><th>Notices</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><a href="https://fontawesome.com" target="_blank" rel="noopener">Font Awesome Free</a> &mdash; icons and icon font</td>
+            <td>6.7.2</td>
+            <td>Icons: CC&nbsp;BY&nbsp;4.0. Fonts: SIL OFL&nbsp;1.1. Code: MIT.</td>
+            <td><a href="assets/vendor/fontawesome/LICENSE.txt">LICENSE.txt</a></td>
+          </tr>
+          <tr>
+            <td>Web fonts: Inter, JetBrains Mono, Geist, Geist Mono, Roboto, Roboto Mono, IBM Plex Sans, IBM Plex Mono, Open Sans, Overpass</td>
+            <td>Latin subsets</td>
+            <td>SIL OFL&nbsp;1.1</td>
+            <td><a href="assets/vendor/fonts/LICENSES.txt">LICENSES.txt</a></td>
+          </tr>
+          <tr>
+            <td><a href="https://codemirror.net" target="_blank" rel="noopener">CodeMirror 6</a> &mdash; the playground&rsquo;s code editor</td>
+            <td>See notices</td>
+            <td>MIT</td>
+            <td><a href="assets/vendor/codemirror.LICENSES.txt">codemirror.LICENSES.txt</a></td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/airbnb/lottie-web" target="_blank" rel="noopener">lottie-web</a> &mdash; animation player</td>
+            <td>5.12.2</td>
+            <td>MIT</td>
+            <td><a href="assets/vendor/lottie/LICENSE.md">LICENSE.md</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        The <code>aktion-runtime</code> package itself bundles no third-party
+        code and declares no dependencies.
+      </p>
+
+      <h2 id="trademarks">Trademarks</h2>
+      <p>
+        Names of other products and companies on this website &mdash; for example
+        GitHub, Apple, Stripe, Vercel, Notion, IONOS, React, Material UI,
+        Bootstrap, Tailwind CSS, shadcn/ui and HeroUI &mdash; are trademarks or
+        registered trademarks of their respective owners. They appear only to
+        identify those products and to show how Aktion themes can approximate
+        a look. Aktion is not affiliated with, endorsed by or sponsored by any of
+        them.
+      </p>
+    </main>
+  </div>
+  <script type="module" src="assets/site.js?v=2026.08.07"></script>
+</body>
+</html>
