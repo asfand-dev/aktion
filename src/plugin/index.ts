@@ -18,7 +18,7 @@
  * Node entry (`dist/plugin.{js,cjs}`) and never enters the browser bundle.
  */
 
-import { randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, relative as relativePath, resolve as resolvePath, sep } from "node:path";
 import type { Plugin, UserConfig } from "vite";
@@ -279,29 +279,35 @@ export function aktionPlugin(options: AktionPluginOptions = {}): Plugin {
       // `type: "url"` assets are not read here: each binds a placeholder that
       // the emitted module swaps for the URL of a normal Vite asset import, so
       // hashing, `base` and `assetsInlineLimit` apply as they do to any asset.
-      const assetPaths: string[] = [];
-      const assetToken = randomBytes(12).toString("hex");
-      const result = linkProgram(
-        code,
-        cleanId,
-        createNodeResolver({
-          ...resolution,
-          root: options.allowOutsideRoot === true ? null : projectRoot,
-          assetUrl: (path) => {
-            let index = assetPaths.indexOf(path);
-            if (index === -1) index = assetPaths.push(path) - 1;
-            return assetUrlPlaceholder(assetToken, index);
-          },
-        }),
-        { frontends },
-      );
+      const linkWith = (assetToken: string, assetPaths: string[]) =>
+        linkProgram(
+          code,
+          cleanId,
+          createNodeResolver({
+            ...resolution,
+            root: options.allowOutsideRoot === true ? null : projectRoot,
+            assetUrl: (path) => {
+              let index = assetPaths.indexOf(path);
+              if (index === -1) index = assetPaths.push(path) - 1;
+              return assetUrlPlaceholder(assetToken, index);
+            },
+          }),
+          { frontends },
+        );
+      let assetPaths: string[] = [];
+      let assetToken = "";
+      let result = linkWith(assetToken, assetPaths);
+      if (assetPaths.length > 0) {
+        assetToken = assetPlaceholderToken(code, cleanId, result);
+        assetPaths = [];
+        result = linkWith(assetToken, assetPaths);
+      }
 
       // Editing an imported module must re-trigger the entry's transform.
       for (const dep of result.dependencies) this.addWatchFile(dep);
 
-      // The token makes a clash with program text astronomically unlikely; a
-      // source that already spells the prefix is refused anyway, so a swap can
-      // never rewrite the author's own string.
+      // A source that already spells the prefix is refused, so a swap can never
+      // rewrite the author's own string; the token only keeps modules apart.
       const clash = findAssetPlaceholderClash(result, code, cleanId);
       if (clash) {
         return this.error({
@@ -1138,6 +1144,19 @@ function emitModule(
 }
 
 const ASSET_URL_PLACEHOLDER_PREFIX = "__AKTION_ASSET_URL_";
+/**
+ * A token derived from the entry and every linked module's path and source, so
+ * the same input always emits the same code (stable chunk hashes) while
+ * different programs get different placeholders.
+ */
+function assetPlaceholderToken(entryCode: string, entryPath: string, result: LinkResult): string {
+  const hash = createHash("sha256");
+  const parts: Array<[string, string]> = [[entryPath, entryCode], ...result.modules.map((m): [string, string] => [m.path, m.originalSource])];
+  parts.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  for (const [path, text] of parts) hash.update(`${path.length}:${path}${text.length}:${text}`);
+  return hash.digest("hex").slice(0, 24);
+}
+
 const assetUrlPlaceholder = (token: string, index: number): string => `${ASSET_URL_PLACEHOLDER_PREFIX}${token}_${index}__`;
 
 /** A JSON string literal that is also safe inside inline `<script>` and pre-ES2019 code. */

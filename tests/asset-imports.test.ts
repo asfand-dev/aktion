@@ -312,12 +312,31 @@ describe("Vite plugin: placeholder safety", () => {
     return new Function("defineCompiledProgram", "__url", body)((x: unknown) => x, url) as { program: unknown; source: string };
   };
 
-  it("uses a different placeholder token for every build", async () => {
+  const token = (code: string) => /__AKTION_ASSET_URL_([0-9a-f]+)_0__/.exec(code)?.[1];
+
+  it("emits byte-identical code for the same input, even from a fresh plugin instance", async () => {
     const source = `${HERO}$app(Image(hero, "Hero"))`;
-    const token = (code: string) => /__AKTION_ASSET_URL_([0-9a-f]+)_0__/.exec(code)?.[1];
-    const [a, b] = [token(await build(source)), token(await build(source))];
-    expect(a).toMatch(/^[0-9a-f]{24}$/);
+    const first = await build(source);
+    expect(await build(source)).toBe(first);
+    expect(token(first)).toMatch(/^[0-9a-f]{24}$/);
+  });
+
+  it("derives a different placeholder when the entry source differs", async () => {
+    const a = token(await build(`${HERO}$app(Image(hero, "Hero"))`));
+    const b = token(await build(`${HERO}$app(Image(hero, "Banner"))`));
     expect(a).not.toBe(b);
+  });
+
+  it("changes the output when a linked module's text changes, and restores it when it is put back", async () => {
+    const source = `${HERO}import { label } from "./det/dep.aktion"\n$app(Col([Image(hero, "Hero"), Text(label)]))`;
+    file("det/dep.aktion", 'export const label = "one"\n');
+    const before = await build(source);
+    file("det/dep.aktion", 'export const label = "two"\n');
+    const changed = await build(source);
+    expect(changed).not.toBe(before);
+    expect(token(changed)).not.toBe(token(before));
+    file("det/dep.aktion", 'export const label = "one"\n');
+    expect(await build(source)).toBe(before);
   });
 
   it.each([
